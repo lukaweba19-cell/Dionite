@@ -249,6 +249,13 @@ int32_t dionite_god_offer(int32_t index) DI_NOEXCEPT;
 int32_t dionite_compendium_count(void) DI_NOEXCEPT;
 int32_t dionite_compendium_info(int32_t index, DICompendiumEntry* out) DI_NOEXCEPT;
 
+// -- Action catalogue (every screen is built from this) ------------------
+// Each row is a real action the runtime already performs; Swift renders the
+// rows, passes the target index and shows `reason` when disabled.
+int32_t dionite_action_count(void) DI_NOEXCEPT;
+int32_t dionite_action_info(int32_t index, int32_t target, DIActionInfo* out) DI_NOEXCEPT;
+int32_t dionite_action_invoke(int32_t index, int32_t target) DI_NOEXCEPT;
+
 // -- Inventory ---------------------------------------------------------------
 
 int32_t dionite_inventory_count(void) DI_NOEXCEPT;

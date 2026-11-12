@@ -1995,6 +1995,339 @@ void GameRuntime::petCycleSlot(int slot, int delta) {
     pets_.cycleSlot(slot, delta, level_);
 }
 
+// Action catalogue
+int GameRuntime::actionCount() const { return ui::kActionCount; }
+
+void GameRuntime::actionState(int index, int target, ActionState& out) const {
+    out.enabled = false;
+    out.reason.clear();
+    const auto& defs = ui::actions();
+    if (index < 0 || index >= (int)defs.size()) {
+        out.reason = "Unknown action";
+        return;
+    }
+    auto fail = [&out](const std::string& reason) { out.reason = reason; };
+    auto win = [&out]() { out.enabled = true; };
+
+    switch (defs[(size_t)index].kind) {
+    case ui::ActionKind::Respawn:
+        if (!dead_) { fail("You are not dead"); return; }
+        win();
+        return;
+    case ui::ActionKind::UsePotion:
+        if (dead_) { fail("You are dead"); return; }
+        if (potions_ <= 0) { fail("No potions left"); return; }
+        win();
+        return;
+    case ui::ActionKind::SaveGame:
+        if (!bootDone_) { fail("No run in progress"); return; }
+        win();
+        return;
+    case ui::ActionKind::SpireEnter:
+        if (spireMode_) { fail("Already inside the Spire"); return; }
+        if (dead_) { fail("You are dead"); return; }
+        win();
+        return;
+    case ui::ActionKind::SpireExit:
+        if (!spireMode_) { fail("Not inside the Spire"); return; }
+        win();
+        return;
+    case ui::ActionKind::EquipItem:
+        if (target < 0 || target >= (int)inventory_.size()) { fail("No such item"); return; }
+        win();
+        return;
+    case ui::ActionKind::TravelRegion: {
+        if (target < 0 || target >= regionCount()) { fail("No such region"); return; }
+        if (spireMode_) { fail("Leave the Spire first"); return; }
+        if (travel_.travelling()) { fail("A trip is already underway"); return; }
+        if (target != region_ && target >= unlockedRegions_) { fail("That region is still sealed"); return; }
+        if (target == region_) { fail("You are already there"); return; }
+        win();
+        return;
+    }
+    case ui::ActionKind::FishCast:
+        if (dead_) { fail("You are dead"); return; }
+        if (travel_.travelling()) { fail("Not while travelling"); return; }
+        if (!nearFishingWater()) { fail("No water in reach"); return; }
+        if (fishing_.phase() != fishing::Phase::Idle) { fail("A line is already out"); return; }
+        win();
+        return;
+    case ui::ActionKind::FishHook:
+        if (fishing_.phase() != fishing::Phase::Bite) { fail("No bite on the line"); return; }
+        win();
+        return;
+    case ui::ActionKind::FishKeep:
+    case ui::ActionKind::FishSell:
+        if (!fishing_.awaitingDecision()) { fail("No fish to land"); return; }
+        win();
+        return;
+    case ui::ActionKind::FishRodNext:
+    case ui::ActionKind::FishBaitNext:
+        if (fishing_.phase() != fishing::Phase::Idle) { fail("A line is already out"); return; }
+        win();
+        return;
+    case ui::ActionKind::PetAdopt: {
+        const auto& species = pets::species();
+        if (target < 0 || target >= (int)species.size()) { fail("No such pet"); return; }
+        if (pets_.owned(target)) { fail("That pet is already yours"); return; }
+        if (level_ < species[(size_t)target].unlockLevel) {
+            fail("Requires level " + std::to_string(species[(size_t)target].unlockLevel));
+            return;
+        }
+        if (gold_ < species[(size_t)target].goldCost) {
+            fail("Need " + std::to_string(species[(size_t)target].goldCost) + " gold");
+            return;
+        }
+        win();
+        return;
+    }
+    case ui::ActionKind::PetSummon:
+        if (!pets_.owned(target)) { fail("You do not own that pet"); return; }
+        win();
+        return;
+    case ui::ActionKind::PetFeed:
+        if (!pets_.owned(target)) { fail("You do not own that pet"); return; }
+        if (gold_ < 40) { fail("Need 40 gold"); return; }
+        win();
+        return;
+    case ui::ActionKind::HuntTrack:
+    case ui::ActionKind::HuntAmbush: {
+        const auto& all = hunting::quarries();
+        if (target < 0 || target >= (int)all.size()) { fail("No such quarry"); return; }
+        if (hunting_.busy()) { fail("A hunt is already running"); return; }
+        if (level_ < all[(size_t)target].levelReq) {
+            fail("Requires level " + std::to_string(all[(size_t)target].levelReq));
+            return;
+        }
+        if (all[(size_t)target].region != region_) { fail("That quarry lives in another region"); return; }
+        win();
+        return;
+    }
+    case ui::ActionKind::HuntStrike:
+        if (hunting_.phase() != hunting::Phase::Encounter) { fail("No quarry in reach"); return; }
+        win();
+        return;
+    case ui::ActionKind::HuntSellTrophies:
+        if (hunting_.totalTrophyUnits() <= 0) { fail("No trophies to sell"); return; }
+        win();
+        return;
+    case ui::ActionKind::HuntSellMaterials:
+        if (hunting_.totalMaterialUnits() <= 0) { fail("No hunt materials to sell"); return; }
+        win();
+        return;
+    case ui::ActionKind::GatherBegin:
+        if (!gatherCan(target)) { fail("Cannot gather that node here"); return; }
+        win();
+        return;
+    case ui::ActionKind::GatherBuyTool: {
+        const auto& defs = gathering::toolDefs();
+        if (target < 0 || target >= (int)defs.size()) { fail("No such tool"); return; }
+        if (gathering_.toolOwned(target)) { fail("That tool is already yours"); return; }
+        if (level_ < defs[(size_t)target].levelReq) {
+            fail("Requires level " + std::to_string(defs[(size_t)target].levelReq));
+            return;
+        }
+        if (gold_ < defs[(size_t)target].price) {
+            fail("Need " + std::to_string(defs[(size_t)target].price) + " gold");
+            return;
+        }
+        win();
+        return;
+    }
+    case ui::ActionKind::GatherEquipTool:
+        if (target != -1 && !gathering_.toolOwned(target)) { fail("You do not own that tool"); return; }
+        if (target == -1 && gathering_.equippedTool() < 0) { fail("No tool is equipped"); return; }
+        win();
+        return;
+    case ui::ActionKind::GatherRepairTool: {
+        const auto& defs = gathering::toolDefs();
+        if (target < 0 || target >= (int)defs.size()) { fail("No such tool"); return; }
+        if (!gathering_.toolOwned(target)) { fail("You do not own that tool"); return; }
+        if (gathering_.toolDurability(target) >= defs[(size_t)target].durability) {
+            fail("That tool is already in good repair");
+            return;
+        }
+        if (gold_ <= 0) { fail("Need gold to repair"); return; }
+        win();
+        return;
+    }
+    case ui::ActionKind::GatherSell:
+        if (gathering_.totalResourceUnits() <= 0) { fail("The pack is empty"); return; }
+        win();
+        return;
+    case ui::ActionKind::BuildPlace: {
+        if (!buildCan(target)) {
+            std::string why = building_.checkPlacement(target, level_, buildLevelKey());
+            fail(why.empty() ? "Cannot build here" : why);
+            return;
+        }
+        win();
+        return;
+    }
+    case ui::ActionKind::BuildCollect:
+        if (building_.incomeStacks().empty()) { fail("Nothing to collect"); return; }
+        win();
+        return;
+    case ui::ActionKind::VehicleBuy: {
+        const auto& all = vehicles::vehicles();
+        if (target < 0 || target >= (int)all.size()) { fail("No such vehicle"); return; }
+        if (travel_.owned(target)) { fail("That vehicle is already yours"); return; }
+        if (level_ < all[(size_t)target].levelReq) {
+            fail("Requires level " + std::to_string(all[(size_t)target].levelReq));
+            return;
+        }
+        if (all[(size_t)target].region >= 0 && all[(size_t)target].region != region_) {
+            fail("That vehicle is sold in another region");
+            return;
+        }
+        if (gold_ < all[(size_t)target].goldCost) {
+            fail("Need " + std::to_string(all[(size_t)target].goldCost) + " gold");
+            return;
+        }
+        win();
+        return;
+    }
+    case ui::ActionKind::VehicleSelect:
+        if (!travel_.owned(target)) { fail("You do not own that vehicle"); return; }
+        win();
+        return;
+    case ui::ActionKind::TravelBegin:
+        if (target < 0 || target >= regionCount()) { fail("No such region"); return; }
+        if (spireMode_) { fail("Leave the Spire first"); return; }
+        if (target >= unlockedRegions_) { fail("That region is still sealed"); return; }
+        if (travel_.travelling()) { fail("A trip is already underway"); return; }
+        if (travel_.selected() < 0) { fail("Select a vehicle first"); return; }
+        if (travel_.stamina() < vehicles::TravelSystem::kTravelCost) {
+            fail("Not enough travel stamina");
+            return;
+        }
+        win();
+        return;
+    case ui::ActionKind::ShipBuild: {
+        std::string why;
+        if (!ship_.canBuildNext(level_, gold_, gathering_.resourcesRef(), &why)) {
+            fail(why.empty() ? "The next stage is not possible yet" : why);
+            return;
+        }
+        win();
+        return;
+    }
+    case ui::ActionKind::ShipLaunch:
+        if (!ship_.ready()) { fail("The ship is not space-worthy yet"); return; }
+        if (spireMode_) { fail("Leave the Spire first"); return; }
+        if (travel_.travelling()) { fail("A trip is already underway"); return; }
+        if (target < 0 || target >= planetCount()) { fail("No such planet on the chart"); return; }
+        win();
+        return;
+    case ui::ActionKind::BazaarBuy: {
+        const auto& all = bazaar::stock();
+        if (target < 0 || target >= (int)all.size()) { fail("No such lot"); return; }
+        const bazaar::StockDef& def = all[(size_t)target];
+        const int vendorRep = def.faction >= 0 ? factions_.rep(def.faction) : 0;
+        const float discount = def.faction >= 0 ? factions_.priceMultiplier(def.faction) : 1.f;
+        std::string why;
+        if (!bazaar_.canBuy(target, level_, vendorRep, gold_, discount, &why)) {
+            fail(why.empty() ? "That lot is not available" : why);
+            return;
+        }
+        win();
+        return;
+    }
+    case ui::ActionKind::FactionDonate: {
+        if (target < 0 || target >= (int)factions::factions().size()) { fail("No such faction"); return; }
+        const auto& nodes = gathering::nodes();
+        if (nodes.empty()) { fail("No resources to donate"); return; }
+        if (gathering_.resourceCount(nodes[0].id) < 5) {
+            fail("Need 5 units of " + nodes[0].name);
+            return;
+        }
+        win();
+        return;
+    }
+    case ui::ActionKind::FateDraw: {
+        if (fate_.drawnCount() >= (int)economy::fateCards().size()) {
+            fail("Every fate card has already been drawn");
+            return;
+        }
+        int cheapest = 999999;
+        for (size_t i = 0; i < economy::fateCards().size(); ++i) {
+            if (fate_.owns((int)i)) continue;
+            cheapest = std::min(cheapest, economy::fateCards()[i].cost);
+        }
+        if (currency_.count(economy::Currency::SoulFragment) < cheapest) {
+            fail("Need " + std::to_string(cheapest) + " Soul Fragments");
+            return;
+        }
+        win();
+        return;
+    }
+    case ui::ActionKind::GodOffer: {
+        const auto& all = economy::gods();
+        if (target < 0 || target >= (int)all.size()) { fail("No such god"); return; }
+        if (currency_.count(all[(size_t)target].offering) < all[(size_t)target].offeringUnits) {
+            fail("Need " + std::to_string(all[(size_t)target].offeringUnits) + " " +
+                 economy::currencyName(all[(size_t)target].offering));
+            return;
+        }
+        win();
+        return;
+    }
+    case ui::ActionKind::Count:
+    default:
+        fail("Unknown action");
+        return;
+    }
+}
+
+bool GameRuntime::invokeAction(int index, int target) {
+    ActionState state;
+    actionState(index, target, state);
+    if (!state.enabled) return false;
+
+    const auto kind = ui::actions()[(size_t)index].kind;
+    switch (kind) {
+    case ui::ActionKind::Respawn: respawn(); return true;
+    case ui::ActionKind::UsePotion: usePotion(); return true;
+    case ui::ActionKind::SaveGame: saveNow(); return true;
+    case ui::ActionKind::SpireEnter: startSpire(); return true;
+    case ui::ActionKind::SpireExit: exitSpire(); return true;
+    case ui::ActionKind::EquipItem: equipItem(target); return true;
+    case ui::ActionKind::TravelRegion: travel(target); return true;
+    case ui::ActionKind::FishCast: fishingCast(true); fishingCast(false); return true;
+    case ui::ActionKind::FishHook: fishingHook(); return true;
+    case ui::ActionKind::FishKeep: return fishingResolve(true);
+    case ui::ActionKind::FishSell: return fishingResolve(false);
+    case ui::ActionKind::FishRodNext: fishingCycleRod(1); return true;
+    case ui::ActionKind::FishBaitNext: fishingCycleBait(1); return true;
+    case ui::ActionKind::PetAdopt: return petAdopt(target);
+    case ui::ActionKind::PetSummon: return petToggle(target);
+    case ui::ActionKind::PetFeed: return petFeed(target);
+    case ui::ActionKind::HuntTrack: return huntingBegin(target, 0);
+    case ui::ActionKind::HuntAmbush: return huntingBegin(target, 1);
+    case ui::ActionKind::HuntStrike: return huntingStrike();
+    case ui::ActionKind::HuntSellTrophies: huntingSellTrophies(); return true;
+    case ui::ActionKind::HuntSellMaterials: huntingSellMaterials(); return true;
+    case ui::ActionKind::GatherBegin: return gatherBegin(target);
+    case ui::ActionKind::GatherBuyTool: return gatherBuyTool(target);
+    case ui::ActionKind::GatherEquipTool: return gatherEquipTool(target);
+    case ui::ActionKind::GatherRepairTool: gatherRepairTool(target); return true;
+    case ui::ActionKind::GatherSell: gatherSellResources(); return true;
+    case ui::ActionKind::BuildPlace: return buildPlace(target);
+    case ui::ActionKind::BuildCollect: buildIncome(); return true;
+    case ui::ActionKind::VehicleBuy: return vehicleAcquire(target);
+    case ui::ActionKind::VehicleSelect: return vehicleSelect(target);
+    case ui::ActionKind::TravelBegin: return vehicleTravel(target);
+    case ui::ActionKind::ShipBuild: return shipBuildNext();
+    case ui::ActionKind::ShipLaunch: return spaceTravel(target);
+    case ui::ActionKind::BazaarBuy: return bazaarBuy(target);
+    case ui::ActionKind::FactionDonate: return factionDonate(target, 0);
+    case ui::ActionKind::FateDraw: return fateDraw();
+    case ui::ActionKind::GodOffer: return pantheonOffer(target);
+    case ui::ActionKind::Count:
+    default: return false;
+    }
+}
+
 // Spaceship & planets
 int GameRuntime::planetCount() const { return space::chartedPlanetCount(); }
 
@@ -3191,6 +3524,14 @@ bool GameRuntime::fillHud(DIHud& out) const {
     {
         const auto* ride = travel_.selectedDef();
         copyStr(out.travelVehicle, sizeof(out.travelVehicle), ride ? ride->name : "");
+    }
+
+    out.actionsTotal = actionCount();
+    out.actionsEnabled = 0;
+    for (int i = 0; i < out.actionsTotal; ++i) {
+        ActionState state;
+        actionState(i, 0, state);
+        if (state.enabled) ++out.actionsEnabled;
     }
 
     out.soulFragments = currency_.count(economy::Currency::SoulFragment);

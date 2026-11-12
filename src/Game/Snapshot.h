@@ -167,6 +167,8 @@ typedef struct DIHud {
     char     bazaarFaction[32];
 
     // -- Currencies / fate / pantheon / compendium --------------------------
+    int32_t  actionsEnabled; // actions the UI can offer right now
+    int32_t  actionsTotal;
     int32_t  soulFragments;
     int32_t  fateDrawn;
     int32_t  fateTotal;
@@ -448,6 +450,18 @@ typedef struct DICompendiumEntry {
     int32_t percent;      // 0..100
     int32_t tiers;        // tiers already rewarded (0..4)
 } DICompendiumEntry;
+
+// -- Action row (every UI action, reachable through the ABI) ----------------
+typedef struct DIActionInfo {
+    char    id[32];
+    char    name[40];
+    char    category[20];
+    char    description[128];
+    int32_t index;
+    int32_t needsTarget;   // 1 when the action takes a target index
+    int32_t enabled;       // 1 when it can run right now
+    char    reason[96];    // why not, when disabled ("" when enabled)
+} DIActionInfo;
 
 // -- Remote players (player hubs / presence) -------------------------------
 #define DI_MAX_REMOTE_PLAYERS 16

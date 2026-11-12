@@ -1291,6 +1291,170 @@ int main() {
         ecoClean.shutdown();
     }
 
+    // --------------------------------------------------------------------
+    // Action catalogue: every screen action reachable through one ABI row.
+    // --------------------------------------------------------------------
+    std::printf("-- action catalogue --\n");
+    {
+        namespace au = dionite::ui;
+
+        checkf(au::actions().size() == (size_t)au::kActionCount,
+               "the action catalogue holds %d actions", (int)au::actions().size());
+        bool idsUnique = true;
+        bool namesPresent = true;
+        bool kindsOrdered = true;
+        for (size_t i = 0; i < au::actions().size(); ++i) {
+            const auto& def = au::actions()[i];
+            if (def.id.empty() || def.name.empty() || def.category.empty() ||
+                def.description.empty()) {
+                namesPresent = false;
+            }
+            if (au::actionIndexOf(def.id) != (int)i) idsUnique = false;
+            if ((int)def.kind != (int)i) kindsOrdered = false;
+        }
+        check(idsUnique, "action ids are unique and round-trip through indexOf");
+        check(namesPresent, "every action carries a name, category and description");
+        check(kindsOrdered, "every catalogue index maps to its own action kind");
+        check(au::actionIndexOf("nope") == -1, "unknown action ids resolve to -1");
+
+        GameRuntime uiRt;
+        uiRt.resize(1707, 960);
+        uiRt.boot(saveDir + "/ws8", /*classId=*/0, /*seed=*/7, /*hasSave=*/false);
+
+        // Data contract: every row is either actionable or explains itself.
+        bool contractHolds = true;
+        int enabledCount = 0;
+        for (int i = 0; i < uiRt.actionCount(); ++i) {
+            GameRuntime::ActionState state;
+            uiRt.actionState(i, 0, state);
+            if (state.enabled) {
+                ++enabledCount;
+            } else if (state.reason.empty()) {
+                contractHolds = false;
+            }
+        }
+        check(contractHolds, "every disabled action names a reason (no dead rows)");
+        checkf(enabledCount > 0, "%d actions are available on a fresh character", enabledCount);
+        GameRuntime::ActionState unknown;
+        uiRt.actionState(9999, 0, unknown);
+        check(!unknown.enabled && !unknown.reason.empty(), "an unknown action is rejected by name");
+
+        // Named rejections that must not change state.
+        const int shipIndex = au::actionIndexOf("ship_build");
+        GameRuntime::ActionState shipState;
+        uiRt.actionState(shipIndex, 0, shipState);
+        check(!shipState.enabled && shipState.reason.find("level") != std::string::npos,
+              "the ship action names its level gate");
+        check(!uiRt.invokeAction(shipIndex, 0) && uiRt.ship().stage() == 0,
+              "a rejected ship action installs nothing");
+
+        const int travelIndex = au::actionIndexOf("travel_region");
+        const int regionBefore = uiRt.hudRegion();
+        GameRuntime::ActionState travelState;
+        uiRt.actionState(travelIndex, 4, travelState);
+        check(!travelState.enabled &&
+              travelState.reason.find("sealed") != std::string::npos,
+              "the travel action names the sealed region");
+        check(!uiRt.invokeAction(travelIndex, 4) && uiRt.hudRegion() == regionBefore,
+              "a rejected travel action moves nobody");
+
+        const int fateIndex = au::actionIndexOf("fate_draw");
+        GameRuntime::ActionState fateState;
+        uiRt.actionState(fateIndex, 0, fateState);
+        check(!fateState.enabled && fateState.reason.find("Soul Fragments") != std::string::npos,
+              "the fate action names the currency it needs");
+        check(!uiRt.invokeAction(fateIndex, 0) && uiRt.fate().drawnCount() == 0,
+              "a rejected draw leaves the deck untouched");
+
+        const int godIndex = au::actionIndexOf("god_offer");
+        GameRuntime::ActionState godState;
+        uiRt.actionState(godIndex, 0, godState);
+        check(!godState.enabled && godState.reason.find("Need") != std::string::npos,
+              "the offering action names its currency cost");
+        check(!uiRt.invokeAction(godIndex, 0) && uiRt.pantheon().favor(0) == 0,
+              "a rejected offering grants no favour");
+
+        const int bazaarIndex = au::actionIndexOf("bazaar_buy");
+        const int lot = dionite::bazaar::indexOf("minor_tonic");
+        const int stockBefore = uiRt.bazaar().stockLeft(lot);
+        GameRuntime::ActionState buyState;
+        uiRt.actionState(bazaarIndex, lot, buyState);
+        check(!buyState.enabled && buyState.reason.find("gold") != std::string::npos,
+              "the bazaar action names the missing gold");
+        check(!uiRt.invokeAction(bazaarIndex, lot) &&
+              uiRt.hudGold() == 0 && uiRt.bazaar().stockLeft(lot) == stockBefore,
+              "a rejected purchase spends and consumes nothing");
+
+        const int gatherIndex = au::actionIndexOf("gather_begin");
+        GameRuntime::ActionState gatherState;
+        uiRt.actionState(gatherIndex, 0, gatherState);
+        check(!gatherState.enabled && !gatherState.reason.empty(),
+              "gathering away from a node is rejected with a reason");
+        check(!uiRt.invokeAction(gatherIndex, 0), "a rejected gather starts nothing");
+
+        const int keepIndex = au::actionIndexOf("fish_keep");
+        GameRuntime::ActionState keepState;
+        uiRt.actionState(keepIndex, 0, keepState);
+        check(!keepState.enabled && keepState.reason.find("No fish") != std::string::npos,
+              "landing a fish with no line out is rejected by name");
+
+        const int huntIndex = au::actionIndexOf("hunt_track");
+        int foreignQuarry = -1;
+        for (int q = 0; q < (int)dionite::hunting::quarries().size(); ++q) {
+            if (dionite::hunting::quarries()[(size_t)q].region != uiRt.hudRegion()) {
+                foreignQuarry = q;
+                break;
+            }
+        }
+        check(foreignQuarry >= 0, "the quarry catalogue spans several regions");
+        GameRuntime::ActionState huntState;
+        uiRt.actionState(huntIndex, foreignQuarry, huntState);
+        check(!huntState.enabled &&
+              huntState.reason.find("another region") != std::string::npos,
+              "a quarry from another region is rejected by name");
+        check(!uiRt.invokeAction(huntIndex, foreignQuarry),
+              "a rejected hunt starts nothing");
+
+        // Accepted actions change real state.
+        DIHud uiBefore{};
+        uiRt.fillHud(uiBefore);
+        check(uiBefore.actionsTotal == uiRt.actionCount() &&
+              uiBefore.actionsEnabled > 0 && uiBefore.actionsEnabled <= uiBefore.actionsTotal,
+              "the HUD reports how many actions are available");
+        const int potionIndex = au::actionIndexOf("use_potion");
+        check(uiRt.invokeAction(potionIndex, 0), "an available potion action runs");
+        DIHud uiAfter{};
+        uiRt.fillHud(uiAfter);
+        check(uiAfter.potions == uiBefore.potions - 1,
+              "the potion action spends a real potion");
+
+        const int saveIndex = au::actionIndexOf("save");
+        check(uiRt.invokeAction(saveIndex, 0), "the save action writes the run");
+
+        // A rich hero can buy through the same action row.
+        const int richLot = dionite::bazaar::indexOf("minor_tonic");
+        const int goldBefore = rt.hudGold();
+        const int richStock = rt.bazaar().stockLeft(richLot);
+        check(rt.invokeAction(bazaarIndex, richLot), "the runtime buys through the action row");
+        check(rt.hudGold() == goldBefore - 120 &&
+              rt.bazaar().stockLeft(richLot) == richStock - 1,
+              "the action spends the real gold and stock");
+
+        // Every action row can be resolved for every handled kind without
+        // leaving an empty state, including target-carrying rows.
+        bool allResolvable = true;
+        for (int i = 0; i < uiRt.actionCount(); ++i) {
+            for (int target : { -1, 0, 1 }) {
+                GameRuntime::ActionState state;
+                uiRt.actionState(i, target, state);
+                if (!state.enabled && state.reason.empty()) allResolvable = false;
+            }
+        }
+        check(allResolvable, "all actions resolve to enabled or a named reason");
+
+        uiRt.shutdown();
+    }
+
     rt2.shutdown();
     rt.shutdown();
 

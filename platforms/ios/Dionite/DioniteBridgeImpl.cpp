@@ -571,6 +571,38 @@ float dionite_travel_stamina_max(void) noexcept {
     return g_rt ? g_rt->travel().staminaMax() : 0.f;
 }
 
+int32_t dionite_action_count(void) noexcept {
+    return (int32_t)dionite::ui::kActionCount;
+}
+
+int32_t dionite_action_info(int32_t index, int32_t target, DIActionInfo* out) noexcept {
+    if (!out || index < 0) return 0;
+    const auto& defs = dionite::ui::actions();
+    if (index >= (int32_t)defs.size()) return 0;
+    const auto& def = defs[(size_t)index];
+    std::memset(out, 0, sizeof(*out));
+    std::snprintf(out->id, sizeof(out->id), "%s", def.id.c_str());
+    std::snprintf(out->name, sizeof(out->name), "%s", def.name.c_str());
+    std::snprintf(out->category, sizeof(out->category), "%s", def.category.c_str());
+    std::snprintf(out->description, sizeof(out->description), "%s", def.description.c_str());
+    out->index = index;
+    out->needsTarget = def.needsTarget ? 1 : 0;
+    if (g_rt) {
+        GameRuntime::ActionState state;
+        g_rt->actionState(index, target, state);
+        out->enabled = state.enabled ? 1 : 0;
+        std::snprintf(out->reason, sizeof(out->reason), "%s", state.reason.c_str());
+    } else {
+        out->enabled = 0;
+        std::snprintf(out->reason, sizeof(out->reason), "%s", "No run in progress");
+    }
+    return 1;
+}
+
+int32_t dionite_action_invoke(int32_t index, int32_t target) noexcept {
+    return g_rt && g_rt->invokeAction(index, target) ? 1 : 0;
+}
+
 int32_t dionite_currency_count(void) noexcept {
     return (int32_t)dionite::economy::kCurrencyCount;
 }

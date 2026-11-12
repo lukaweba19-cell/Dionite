@@ -325,6 +325,25 @@ final class DioniteBridge {
     @discardableResult
     func spaceTravel(_ planetIndex: Int32) -> Bool { dionite_space_travel(planetIndex) != 0 }
 
+    // MARK: Action catalogue
+
+    var actionCount: Int32 { dionite_action_count() }
+
+    func actionInfo(_ index: Int32, target: Int32 = 0) -> DIActionInfo? {
+        var info = DIActionInfo()
+        guard dionite_action_info(index, target, &info) != 0 else { return nil }
+        return info
+    }
+
+    func actionEnabled(_ index: Int32, target: Int32 = 0) -> Bool {
+        dionite_action_info(index, target, nil) != 0 && actionInfo(index, target: target)?.enabled != 0
+    }
+
+    @discardableResult
+    func actionInvoke(_ index: Int32, target: Int32 = 0) -> Bool {
+        dionite_action_invoke(index, target) != 0
+    }
+
     // MARK: Game flow
 
     func respawn() { dionite_respawn() }

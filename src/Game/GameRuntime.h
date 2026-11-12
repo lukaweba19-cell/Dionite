@@ -47,6 +47,7 @@
 #include "Lifestyle/Economy/FateCardSystem.h"
 #include "Lifestyle/Economy/PantheonSystem.h"
 #include "Lifestyle/Economy/CompendiumSystem.h"
+#include "UI/ActionCatalog.h"
 #include "Progression/Levels/LevelSystem.h"
 #include "Progression/Classes/ClassRegistry.h"
 #include "Progression/Skills/LoadoutManager.h"
@@ -166,6 +167,15 @@ public:
     const bazaar::BazaarSystem& bazaar() const { return bazaar_; }
     int  bazaarHealthBonus() const { return bazaarHealthBonus_; }
     int  bazaarResourceBonus() const { return bazaarResourceBonus_; }
+
+    // -- Action catalogue (WS8 UI contract) ----------------------------------
+    struct ActionState {
+        bool enabled = false;
+        std::string reason;
+    };
+    int  actionCount() const;
+    void actionState(int index, int target, ActionState& out) const;
+    bool invokeAction(int index, int target);
 
     // -- Currencies / fate cards / pantheon / compendium ---------------------
     bool fateDraw();
