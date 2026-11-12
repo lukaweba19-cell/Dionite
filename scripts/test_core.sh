@@ -31,6 +31,10 @@ $CXX -std=c++17 -O1 -g -Wall -Wextra -Werror -Wno-missing-field-initializers \
     src/Lifestyle/Vehicles/TravelSystem.cpp \
     src/Lifestyle/Factions/FactionSystem.cpp \
     src/Lifestyle/Bazaar/BazaarSystem.cpp \
+    src/Lifestyle/Economy/CurrencySystem.cpp \
+    src/Lifestyle/Economy/FateCardSystem.cpp \
+    src/Lifestyle/Economy/PantheonSystem.cpp \
+    src/Lifestyle/Economy/CompendiumSystem.cpp \
     src/Space/PlanetGenerator.cpp \
     src/Space/ShipSystem.cpp \
     src/Combat/Weapons/WeaponBase.cpp \

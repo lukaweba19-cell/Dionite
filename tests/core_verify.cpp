@@ -1092,6 +1092,205 @@ int main() {
         clean.shutdown();
     }
 
+    // --------------------------------------------------------------------
+    // Currencies, fate cards, pantheon and compendium.
+    // --------------------------------------------------------------------
+    std::printf("-- currencies + fate + pantheon + compendium --\n");
+    {
+        namespace ec = dionite::economy;
+
+        // Wallet rules.
+        ec::CurrencySystem wallet;
+        check(wallet.count(ec::Currency::SoulFragment) == 0, "a new wallet is empty");
+        check(wallet.add(ec::Currency::SoulFragment, 30) == 30 &&
+              wallet.count(ec::Currency::SoulFragment) == 30, "currency is added");
+        check(wallet.add(ec::Currency::SoulFragment, -5) == 0, "negative grants are ignored");
+        std::string reason;
+        check(!wallet.spend(ec::Currency::SoulFragment, 50, &reason) &&
+              reason.find("more") != std::string::npos,
+              "an overdraw is rejected and names the shortfall");
+        check(wallet.count(ec::Currency::SoulFragment) == 30,
+              "a rejected spend leaves the wallet untouched");
+        check(wallet.spend(ec::Currency::SoulFragment, 10, &reason) &&
+              wallet.count(ec::Currency::SoulFragment) == 20, "a spend deducts exactly");
+        wallet.add(ec::Currency::FishScale, 7);
+        wallet.add(ec::Currency::Pearl, 3);
+        ec::CurrencySystem restoredWallet;
+        check(restoredWallet.deserialize(wallet.serialize()), "wallet save parses");
+        check(restoredWallet.count(ec::Currency::SoulFragment) == 20 &&
+              restoredWallet.count(ec::Currency::FishScale) == 7 &&
+              restoredWallet.count(ec::Currency::Pearl) == 3,
+              "every currency survives save/load");
+
+        // Fate cards: a unique draw, priced in Soul Fragments.
+        checkf(ec::fateCards().size() == 12, "the fate deck holds %d cards",
+               (int)ec::fateCards().size());
+        check(ec::fateIndexOf(ec::fateCards()[0].id) == 0, "fate ids round-trip");
+        check(std::string(ec::fateEffectName(ec::FateEffect::Fortune)) == "Fortune",
+              "fate effect names resolve");
+        ec::FateCardSystem fate;
+        ec::CurrencySystem broke;
+        check(fate.draw(broke, &reason) == -1 &&
+              reason.find("Soul") != std::string::npos,
+              "drawing without Soul Fragments is rejected by name");
+        ec::CurrencySystem purse;
+        purse.add(ec::Currency::SoulFragment, 10000);
+        std::vector<int> drawn;
+        bool unique = true;
+        int spent = 0;
+        for (int i = 0; i < 12; ++i) {
+            const int index = fate.draw(purse, &reason);
+            if (index < 0) { unique = false; break; }
+            for (int prior : drawn) if (prior == index) unique = false;
+            drawn.push_back(index);
+            spent += ec::fateCards()[(size_t)index].cost;
+        }
+        check(drawn.size() == 12 && unique, "twelve draws deal twelve different cards");
+        check(fate.drawnCount() == 12, "the deck reports every drawn card");
+        check(purse.count(ec::Currency::SoulFragment) == 10000 - spent,
+              "each draw spends its card's cost");
+        check(fate.draw(purse, &reason) == -1 &&
+              reason.find("already") != std::string::npos,
+              "an empty deck rejects another draw");
+        check(purse.count(ec::Currency::SoulFragment) == 10000 - spent,
+              "the rejected draw spends nothing");
+        ec::FateCardSystem emptyDeck;
+        ec::FateCardSystem reloadedEmpty;
+        reloadedEmpty.deserialize(emptyDeck.serialize());
+        check(reloadedEmpty.drawnCount() == 0 && !reloadedEmpty.owns(0),
+              "an empty deck reloads empty");
+        ec::FateCardSystem restoredFate;
+        check(restoredFate.deserialize(fate.serialize()), "fate save parses");
+        check(restoredFate.drawnCount() == 12 && restoredFate.owns(drawn[0]),
+              "the drawn deck survives save/load");
+
+        // Pantheon: offerings spend the god's currency for favour and tiers.
+        checkf(ec::gods().size() == 6, "the pantheon has %d gods", (int)ec::gods().size());
+        check(ec::godIndexOf("god_ash") >= 0, "god ids round-trip");
+        ec::PantheonSystem pan;
+        ec::CurrencySystem emptyOfferings;
+        check(!pan.offer(0, emptyOfferings, &reason) &&
+              reason.find("Need") != std::string::npos,
+              "an offering without the currency is rejected by name");
+        check(pan.favor(0) == 0 && pan.tier(0) == 0, "a rejected offering changes nothing");
+        ec::CurrencySystem offerings;
+        offerings.add(ec::Currency::SoulFragment, 1000);
+        offerings.add(ec::Currency::FishScale, 1000);
+        check(pan.offer(0, offerings, &reason), "an offering is accepted");
+        check(pan.favor(0) == 25 && pan.offerings(0) == 1, "an offering grants favour");
+        check(offerings.count(ec::Currency::SoulFragment) == 990,
+              "an offering spends ten units");
+        for (int i = 0; i < 3; ++i) pan.offer(0, offerings, &reason);
+        check(pan.favor(0) == 100 && pan.tier(0) == 1, "100 favour reaches tier one");
+        check(pan.blessing().power > 0.f, "a blessing tier grants power");
+        for (int i = 0; i < 16; ++i) pan.offer(0, offerings, &reason);
+        check(pan.favor(0) == 500 && pan.tier(0) == 3, "500 favour reaches the top tier");
+        check(pan.offer(1, offerings, &reason) &&
+              offerings.count(ec::Currency::FishScale) == 990,
+              "each god takes their own currency");
+        ec::PantheonSystem restoredPantheon;
+        check(restoredPantheon.deserialize(pan.serialize()), "pantheon save parses");
+        check(restoredPantheon.favor(0) == 500 && restoredPantheon.tier(0) == 3,
+              "favour and tiers survive save/load");
+
+        // Compendium: tier rewards are paid once, in order.
+        ec::CompendiumSystem comp;
+        check(comp.percent() == 0, "a new compendium is empty");
+        check(comp.observe(ec::CompendiumCategory::Fish, 0) == 0, "zero progress awards nothing");
+        check(comp.observe(ec::CompendiumCategory::Fish, 80) == 5,
+              "25% of a collection pays its first tier");
+        check(comp.observe(ec::CompendiumCategory::Fish, 79) == 0,
+              "collection progress never regresses");
+        check(comp.observe(ec::CompendiumCategory::Fish, 320) == 70,
+              "the remaining tiers pay out");
+        check(comp.tiersAwarded(ec::CompendiumCategory::Fish) == 4 &&
+              comp.completedCategories() == 1, "a finished collection is recorded");
+        check(comp.percent() == 16, "overall progress reflects the finished collection");
+        ec::CompendiumSystem restoredComp;
+        check(restoredComp.deserialize(comp.serialize()), "compendium save parses");
+        check(restoredComp.observed(ec::CompendiumCategory::Fish) == 320 &&
+              restoredComp.tiersAwarded(ec::CompendiumCategory::Fish) == 4,
+              "collection progress survives save/load");
+
+        // Runtime: drawing and offerings change live state.
+        rt.currencies().add(ec::Currency::SoulFragment, 500);
+        DIHud fateBefore{};
+        rt.fillHud(fateBefore);
+        const int drawnBefore = rt.fate().drawnCount();
+        check(rt.fateDraw(), "the runtime draws a fate card");
+        DIHud fateAfter{};
+        rt.fillHud(fateAfter);
+        check(fateAfter.fateDrawn == fateBefore.fateDrawn + 1 &&
+              rt.fate().drawnCount() == drawnBefore + 1, "the drawn card is recorded");
+        check(fateAfter.soulFragments < fateBefore.soulFragments,
+              "drawing spends the hero's Soul Fragments");
+
+        while (rt.currencies().count(ec::Currency::SoulFragment) >= 10) {
+            rt.currencies().spend(ec::Currency::SoulFragment, 10, nullptr);
+        }
+        const int cardsBeforeBroke = rt.fate().drawnCount();
+        check(!rt.fateDraw() && rt.fate().drawnCount() == cardsBeforeBroke,
+              "a broke hero cannot draw and the deck is unchanged");
+
+        const int ash = ec::godIndexOf("god_ash");
+        const int favorBefore = rt.pantheon().favor(ash);
+        const int soulBefore = rt.currencies().count(ec::Currency::SoulFragment);
+        rt.currencies().add(ec::Currency::SoulFragment, 100);
+        check(rt.pantheonOffer(ash), "the runtime accepts a god offering");
+        check(rt.pantheon().favor(ash) == favorBefore + 25,
+              "the runtime offering grants favour");
+        check(rt.currencies().count(ec::Currency::SoulFragment) == soulBefore + 90,
+              "the runtime offering spends ten Soul Fragments");
+
+        check(rt.compendium().observed(ec::CompendiumCategory::Planets) ==
+              rt.planetCount(), "the compendium tracks charted planets");
+        check(rt.compendium().tiersAwarded(ec::CompendiumCategory::Planets) == 4,
+              "charted planets pay every compendium tier");
+        check(rt.compendium().percent() > 0, "the compendium reports real progress");
+        DIHud ecoHud{};
+        rt.fillHud(ecoHud);
+        check(ecoHud.compendiumPct == rt.compendium().percent() &&
+              ecoHud.fateTotal == (int)ec::fateCards().size(),
+              "the HUD mirrors the compendium and deck size");
+
+        // Persistence of the whole economy slice.
+        rt.saveNow();
+        GameRuntime rt6;
+        rt6.resize(1707, 960);
+        rt6.boot(saveDir, /*classId=*/0, /*seed=*/0, /*hasSave=*/true);
+        DIHud hud6{};
+        rt6.fillHud(hud6);
+        check(rt6.currencies().count(ec::Currency::SoulFragment) ==
+              rt.currencies().count(ec::Currency::SoulFragment),
+              "save/load restores the wallet");
+        check(rt6.fate().drawnCount() == rt.fate().drawnCount(),
+              "save/load restores the fate deck");
+        check(rt6.pantheon().favor(ash) == rt.pantheon().favor(ash),
+              "save/load restores pantheon favour");
+        check(rt6.compendium().observed(ec::CompendiumCategory::Planets) ==
+              rt.compendium().observed(ec::CompendiumCategory::Planets),
+              "save/load restores compendium progress");
+        check(hud6.soulFragments ==
+                  rt.currencies().count(ec::Currency::SoulFragment) &&
+              hud6.compendiumPct == rt.compendium().percent(),
+              "the restored HUD reports the economy state");
+        check(hud6.healthMax >= ecoHud.healthMax,
+              "permanent fate/pantheon bonuses re-apply on load");
+        check(hud6.level == hud.level, "existing save keys still restore alongside the economy");
+        rt6.shutdown();
+
+        GameRuntime ecoClean;
+        ecoClean.resize(1707, 960);
+        ecoClean.boot(saveDir + "/economy_fresh", /*classId=*/0, /*seed=*/5, /*hasSave=*/false);
+        check(ecoClean.currencies().count(ec::Currency::SoulFragment) == 0,
+              "a new hero starts with an empty wallet");
+        check(ecoClean.fate().drawnCount() == 0, "a new hero starts with an undrawn deck");
+        check(ecoClean.pantheon().favor(0) == 0, "a new hero starts with no favour");
+        check(ecoClean.compendium().percent() == 0, "a new hero starts with an empty compendium");
+        check(!ecoClean.fateDraw(), "a new hero cannot draw for free");
+        ecoClean.shutdown();
+    }
+
     rt2.shutdown();
     rt.shutdown();
 

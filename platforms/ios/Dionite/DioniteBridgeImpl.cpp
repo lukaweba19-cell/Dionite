@@ -571,6 +571,104 @@ float dionite_travel_stamina_max(void) noexcept {
     return g_rt ? g_rt->travel().staminaMax() : 0.f;
 }
 
+int32_t dionite_currency_count(void) noexcept {
+    return (int32_t)dionite::economy::kCurrencyCount;
+}
+
+int32_t dionite_currency_info(int32_t index, DICurrencyInfo* out) noexcept {
+    if (!out || index < 0 || !g_rt) return 0;
+    if (index >= (int32_t)dionite::economy::kCurrencyCount) return 0;
+    const auto currency = (dionite::economy::Currency)index;
+    std::memset(out, 0, sizeof(*out));
+    std::snprintf(out->name, sizeof(out->name), "%s",
+                  dionite::economy::currencyName(currency));
+    out->index = index;
+    out->amount = g_rt->currencies().count(currency);
+    return 1;
+}
+
+int32_t dionite_fate_count(void) noexcept {
+    return (int32_t)dionite::economy::fateCards().size();
+}
+
+int32_t dionite_fate_info(int32_t index, DIFateCardInfo* out) noexcept {
+    if (!out || index < 0 || !g_rt) return 0;
+    const auto& cards = dionite::economy::fateCards();
+    if (index >= (int32_t)cards.size()) return 0;
+    const auto& card = cards[(size_t)index];
+    std::memset(out, 0, sizeof(*out));
+    std::snprintf(out->name, sizeof(out->name), "%s", card.name.c_str());
+    std::snprintf(out->lore, sizeof(out->lore), "%s", card.lore.c_str());
+    std::snprintf(out->effectName, sizeof(out->effectName), "%s",
+                  dionite::economy::fateEffectName(card.effect));
+    out->index = index;
+    out->effect = (int32_t)card.effect;
+    out->cost = card.cost;
+    out->rarity = card.rarity;
+    out->value = card.value;
+    out->owned = g_rt->fate().owns(index) ? 1 : 0;
+    out->affordable = g_rt->currencies().count(dionite::economy::Currency::SoulFragment) >=
+                      card.cost ? 1 : 0;
+    return 1;
+}
+
+int32_t dionite_fate_draw(void) noexcept {
+    return g_rt && g_rt->fateDraw() ? 1 : 0;
+}
+
+int32_t dionite_god_count(void) noexcept {
+    return (int32_t)dionite::economy::gods().size();
+}
+
+int32_t dionite_god_info(int32_t index, DIGodInfo* out) noexcept {
+    if (!out || index < 0 || !g_rt) return 0;
+    const auto& list = dionite::economy::gods();
+    if (index >= (int32_t)list.size()) return 0;
+    const auto& god = list[(size_t)index];
+    const int tier = g_rt->pantheon().tier(index);
+    std::memset(out, 0, sizeof(*out));
+    std::snprintf(out->name, sizeof(out->name), "%s", god.name.c_str());
+    std::snprintf(out->domain, sizeof(out->domain), "%s",
+                  dionite::economy::godDomainName(god.godDomain));
+    std::snprintf(out->description, sizeof(out->description), "%s", god.description.c_str());
+    std::snprintf(out->offeringName, sizeof(out->offeringName), "%s",
+                  dionite::economy::currencyName(god.offering));
+    out->index = index;
+    out->favor = g_rt->pantheon().favor(index);
+    out->nextTierFavor = tier < dionite::economy::kGodTierCount
+                       ? dionite::economy::kGodTierFavor[tier] : -1;
+    out->tier = tier;
+    out->offerings = g_rt->pantheon().offerings(index);
+    out->offeringUnits = god.offeringUnits;
+    out->canOffer = g_rt->currencies().count(god.offering) >= god.offeringUnits ? 1 : 0;
+    return 1;
+}
+
+int32_t dionite_god_offer(int32_t index) noexcept {
+    return g_rt && g_rt->pantheonOffer(index) ? 1 : 0;
+}
+
+int32_t dionite_compendium_count(void) noexcept {
+    return (int32_t)dionite::economy::kCompendiumCategoryCount;
+}
+
+int32_t dionite_compendium_info(int32_t index, DICompendiumEntry* out) noexcept {
+    if (!out || index < 0 || !g_rt) return 0;
+    if (index >= (int32_t)dionite::economy::kCompendiumCategoryCount) return 0;
+    const auto category = (dionite::economy::CompendiumCategory)index;
+    const int target = g_rt->compendium().target(category);
+    const int observed = g_rt->compendium().observed(category);
+    std::memset(out, 0, sizeof(*out));
+    std::snprintf(out->name, sizeof(out->name), "%s",
+                  dionite::economy::compendiumName(category));
+    out->index = index;
+    out->observed = observed;
+    out->target = target;
+    out->percent = target > 0 ? observed * 100 / target : 0;
+    out->tiers = g_rt->compendium().tiersAwarded(category);
+    return 1;
+}
+
 int32_t dionite_faction_count(void) noexcept {
     return (int32_t)dionite::factions::factions().size();
 }

@@ -256,6 +256,11 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
         ship_.reset();
         factions_.reset();
         bazaar_.reset();
+        currency_.reset();
+        fate_.reset();
+        pantheon_.reset();
+        compendium_.reset();
+        compendiumTimer_ = 0.f;
         bazaarHealthBonus_ = 0;
         bazaarResourceBonus_ = 0;
         planetActive_ = false;
@@ -270,7 +275,6 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
     audio_.setAmbient(ambientForRegion(region_));
     setupQuests(region_);
     generateLevel(region_, stage_, false);
-    applyBazaarBonuses();
     if (planetActive_ && planetSeed_ != 0) enterPlanet(planetSeed_);
 
     dead_ = false;
@@ -333,6 +337,8 @@ void GameRuntime::buildLoadout() {
     player_.stats().critChance = 0.10f + level_ * 0.004f;
     player_.stats().critMult   = 1.65f;
     player_.stats().lifesteal  = 0.02f;
+
+    applyPermanentBonuses();
 
     // Weapon: equipped item overrides the class signature weapon.
     if (equippedIdx_ >= 0 && equippedIdx_ < (int)inventory_.size()) {
@@ -875,6 +881,13 @@ void GameRuntime::tick(float dt) {
 
     // Bazaar: lots restock on their own timers.
     bazaar_.update(dt);
+
+    // Compendium: fold live collection counts into tier rewards each second.
+    compendiumTimer_ += dt;
+    if (compendiumTimer_ >= 1.f) {
+        compendiumTimer_ = 0.f;
+        compendiumSync();
+    }
 
     // Building: advance construction and collect production income.
     building_.update(dt);
@@ -1543,6 +1556,7 @@ void GameRuntime::killBoss() {
     updateQuests("boss", 1);
 
     gold_ += 140 + region_ * 90 + stage_ * 45;
+    currency_.add(economy::Currency::SoulFragment, 12 + region_ * 4);
     dropLoot(pos, 6, 1.6f + affixLoot_, 1.f);
     awardXp((int)(260.f + (float)(region_ * 4 + stage_) * 60.f));
     potions_ = std::min(3, potions_ + 1);
@@ -2014,15 +2028,139 @@ int GameRuntime::regionFaction() const {
     return std::max(0, std::min(4, region_));
 }
 
-void GameRuntime::applyBazaarBonuses() {
-    if (bazaarHealthBonus_ > 0) {
-        player_.stats().maxHealth += (float)bazaarHealthBonus_;
-        player_.stats().health = player_.stats().maxHealth;
+void GameRuntime::applyPermanentBonuses() {
+    const economy::Blessing blessing = pantheon_.blessing();
+    const float healthBonus = (float)bazaarHealthBonus_ + fateHealthBonus() + blessing.health;
+    const float resourceBonus = (float)bazaarResourceBonus_ + fateResourceBonus();
+    if (healthBonus > 0.f) {
+        player_.stats().maxHealth += healthBonus;
+        player_.stats().health = std::min(player_.stats().maxHealth,
+                                          player_.stats().health + healthBonus);
     }
-    if (bazaarResourceBonus_ > 0) {
-        resource_.maximum += (float)bazaarResourceBonus_;
-        resource_.current = resource_.maximum;
+    if (resourceBonus > 0.f) {
+        resource_.maximum += resourceBonus;
+        resource_.current = std::min(resource_.maximum, resource_.current + resourceBonus);
     }
+    player_.stats().damageMult *= 1.f + fatePowerBonus() + blessing.power;
+}
+
+float GameRuntime::fateHealthBonus() const {
+    float total = 0.f;
+    const auto& cards = economy::fateCards();
+    for (size_t i = 0; i < cards.size(); ++i) {
+        if (fate_.owns((int)i) && cards[i].effect == economy::FateEffect::Health) {
+            total += cards[i].value;
+        }
+    }
+    return total;
+}
+
+float GameRuntime::fateResourceBonus() const {
+    float total = 0.f;
+    const auto& cards = economy::fateCards();
+    for (size_t i = 0; i < cards.size(); ++i) {
+        if (fate_.owns((int)i) && cards[i].effect == economy::FateEffect::Vitality) {
+            total += cards[i].value;
+        }
+    }
+    return total;
+}
+
+float GameRuntime::fatePowerBonus() const {
+    float total = 0.f;
+    const auto& cards = economy::fateCards();
+    for (size_t i = 0; i < cards.size(); ++i) {
+        if (fate_.owns((int)i) && cards[i].effect == economy::FateEffect::Power) {
+            total += cards[i].value;
+        }
+    }
+    return total;
+}
+
+float GameRuntime::fateFortuneBonus() const {
+    float total = 0.f;
+    const auto& cards = economy::fateCards();
+    for (size_t i = 0; i < cards.size(); ++i) {
+        if (fate_.owns((int)i) && cards[i].effect == economy::FateEffect::Fortune) {
+            total += cards[i].value;
+        }
+    }
+    return total;
+}
+
+float GameRuntime::economyFortune() const {
+    return fateFortuneBonus() + pantheon_.blessing().fortune;
+}
+
+bool GameRuntime::fateDraw() {
+    std::string reason;
+    const int index = fate_.draw(currency_, &reason);
+    if (index < 0) {
+        toast(DI_EVENT_INFO, "%s", reason.c_str());
+        return false;
+    }
+    const economy::FateCard& card = economy::fateCards()[(size_t)index];
+    if (card.effect == economy::FateEffect::Health) {
+        player_.stats().maxHealth += card.value;
+        player_.stats().health += card.value;
+    } else if (card.effect == economy::FateEffect::Vitality) {
+        resource_.maximum += card.value;
+        resource_.current += card.value;
+    } else if (card.effect == economy::FateEffect::Power) {
+        player_.stats().damageMult *= 1.f + card.value;
+    }
+    toast(DI_EVENT_LOOT, "Fate deals %s", card.name.c_str());
+    saveDirtyTimer_ = 0.5f;
+    return true;
+}
+
+bool GameRuntime::pantheonOffer(int godIndex) {
+    const auto& all = economy::gods();
+    if (godIndex < 0 || godIndex >= (int)all.size()) return false;
+    const economy::Blessing before = pantheon_.blessing();
+    std::string reason;
+    if (!pantheon_.offer(godIndex, currency_, &reason)) {
+        toast(DI_EVENT_INFO, "%s", reason.c_str());
+        return false;
+    }
+    const economy::Blessing after = pantheon_.blessing();
+    player_.stats().maxHealth += after.health - before.health;
+    player_.stats().health += after.health - before.health;
+    player_.stats().damageMult *= 1.f + (after.power - before.power);
+    if (pantheon_.tier(godIndex) > 0 && after.health == before.health &&
+        after.power == before.power) {
+        toast(DI_EVENT_LOOT, "%s accepts your offering", all[(size_t)godIndex].name.c_str());
+    } else {
+        toast(DI_EVENT_LOOT, "%s blesses you (%d favour)", all[(size_t)godIndex].name.c_str(),
+              pantheon_.favor(godIndex));
+    }
+    saveDirtyTimer_ = 0.5f;
+    return true;
+}
+
+int GameRuntime::compendiumSync() {
+    using economy::CompendiumCategory;
+    int awarded = 0;
+    awarded += compendium_.observe(CompendiumCategory::Fish, fishing_.logCount());
+    awarded += compendium_.observe(CompendiumCategory::Pets, pets_.ownedCount());
+    awarded += compendium_.observe(CompendiumCategory::Quarry, hunting_.discoveredCount());
+    int resourceKinds = 0;
+    for (int i = 0; i < (int)gathering::nodes().size(); ++i) {
+        const gathering::NodeState* state = gathering_.nodeState(i);
+        if (state && state->gathered > 0) ++resourceKinds;
+    }
+    awarded += compendium_.observe(CompendiumCategory::Resources, resourceKinds);
+    awarded += compendium_.observe(CompendiumCategory::Planets, planetCount());
+    int friendly = 0;
+    for (int i = 0; i < (int)factions::factions().size(); ++i) {
+        if (factions_.rankValue(i) >= 1) ++friendly;
+    }
+    awarded += compendium_.observe(CompendiumCategory::Factions, friendly);
+    if (awarded > 0) {
+        currency_.add(economy::Currency::SoulFragment, awarded);
+        toast(DI_EVENT_LOOT, "Compendium tier reached — +%d Soul Fragments", awarded);
+    }
+    return awarded;
 }
 
 bool GameRuntime::bazaarBuy(int index) {
@@ -2330,10 +2468,11 @@ int GameRuntime::gatherRepairTool(int toolIndex) {
 int GameRuntime::gatherSellResources() {
     const int gold = (int)((float)gathering_.sellResources() * (1.f + building_.bonuses().goldFind
                             + travel_.sellBonus() + factions_.bonus().goldFind
-                            + factions_.bonus().saleBonus));
+                            + factions_.bonus().saleBonus + economyFortune()));
     if (gold > 0) {
         gold_ += gold;
         factions_.addRep(0, 3);
+        currency_.add(economy::Currency::BuildToken, std::max(1, gold / 250));
         toast(DI_EVENT_LOOT, "Sold resources for %d gold", gold);
     }
     return gold;
@@ -2379,10 +2518,11 @@ bool GameRuntime::huntingStrike() {
 int GameRuntime::huntingSellTrophies() {
     const int gold = (int)((float)hunting_.sellTrophies() * (1.f + building_.bonuses().goldFind
                             + travel_.sellBonus() + factions_.bonus().goldFind
-                            + factions_.bonus().saleBonus));
+                            + factions_.bonus().saleBonus + economyFortune()));
     if (gold > 0) {
         gold_ += gold;
         factions_.addRep(1, 3);
+        currency_.add(economy::Currency::HuntMark, std::max(1, gold / 300));
         toast(DI_EVENT_LOOT, "Sold trophies for %d gold", gold);
     }
     return gold;
@@ -2391,10 +2531,11 @@ int GameRuntime::huntingSellTrophies() {
 int GameRuntime::huntingSellMaterials() {
     const int gold = (int)((float)hunting_.sellMaterials() * (1.f + building_.bonuses().goldFind
                             + travel_.sellBonus() + factions_.bonus().goldFind
-                            + factions_.bonus().saleBonus));
+                            + factions_.bonus().saleBonus + economyFortune()));
     if (gold > 0) {
         gold_ += gold;
         factions_.addRep(1, 3);
+        currency_.add(economy::Currency::HuntMark, std::max(1, gold / 300));
         toast(DI_EVENT_LOOT, "Sold materials for %d gold", gold);
     }
     return gold;
@@ -2491,6 +2632,8 @@ bool GameRuntime::fishingResolve(bool keep) {
     if (!keep && gold > 0) {
         gold_ += gold;
         factions_.addRep(2, 2);
+        currency_.add(economy::Currency::FishScale, std::max(1, gold / 120));
+        if (gold >= 200) currency_.add(economy::Currency::Pearl, 1);
         saveDirtyTimer_ = 1.f;
     }
     toast(DI_EVENT_LOOT, "%s", fishing_.status().c_str());
@@ -3050,6 +3193,15 @@ bool GameRuntime::fillHud(DIHud& out) const {
         copyStr(out.travelVehicle, sizeof(out.travelVehicle), ride ? ride->name : "");
     }
 
+    out.soulFragments = currency_.count(economy::Currency::SoulFragment);
+    out.fateDrawn = fate_.drawnCount();
+    out.fateTotal = (int)economy::fateCards().size();
+    out.godsBlessed = 0;
+    for (int i = 0; i < (int)economy::gods().size(); ++i) {
+        if (pantheon_.tier(i) > 0) ++out.godsBlessed;
+    }
+    out.compendiumPct = compendium_.percent();
+
     out.bazaarRank = factions_.rankValue(4);
     out.bazaarDiscountPct = (int)((1.f - factions_.priceMultiplier(4)) * 100.f + 0.5f);
     copyStr(out.bazaarFaction, sizeof(out.bazaarFaction),
@@ -3249,6 +3401,22 @@ bool GameRuntime::loadSave() {
                 if (q.done) q.progress = q.target;
             }
         }
+        if (j.contains("currencies")) {
+            if (j["currencies"].is_string()) currency_.deserialize(j["currencies"].get<std::string>());
+            else currency_.deserialize(j["currencies"].dump());
+        }
+        if (j.contains("fate")) {
+            if (j["fate"].is_string()) fate_.deserialize(j["fate"].get<std::string>());
+            else fate_.deserialize(j["fate"].dump());
+        }
+        if (j.contains("pantheon")) {
+            if (j["pantheon"].is_string()) pantheon_.deserialize(j["pantheon"].get<std::string>());
+            else pantheon_.deserialize(j["pantheon"].dump());
+        }
+        if (j.contains("compendium")) {
+            if (j["compendium"].is_string()) compendium_.deserialize(j["compendium"].get<std::string>());
+            else compendium_.deserialize(j["compendium"].dump());
+        }
         if (j.contains("factions")) {
             if (j["factions"].is_string()) factions_.deserialize(j["factions"].get<std::string>());
             else factions_.deserialize(j["factions"].dump());
@@ -3361,6 +3529,10 @@ std::string GameRuntime::buildSaveJson(bool pretty) const {
     j["factions"] = factions_.serialize();
     j["bazaar"] = bazaar_.serialize();
     j["bazaar_bonus"] = { { "hp", bazaarHealthBonus_ }, { "res", bazaarResourceBonus_ } };
+    j["currencies"] = currency_.serialize();
+    j["fate"] = fate_.serialize();
+    j["pantheon"] = pantheon_.serialize();
+    j["compendium"] = compendium_.serialize();
 
     return pretty ? j.dump(2) : j.dump();
 }

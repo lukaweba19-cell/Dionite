@@ -234,6 +234,21 @@ int32_t dionite_bazaar_count(void) DI_NOEXCEPT;
 int32_t dionite_bazaar_info(int32_t index, DIBazaarItem* out) DI_NOEXCEPT;
 int32_t dionite_bazaar_buy(int32_t index) DI_NOEXCEPT;
 
+// -- Currencies, fate cards, pantheon & compendium -----------------------
+// Secondary currencies come from the lifestyle loops and from compendium
+// tiers; fate cards and god offerings are their sinks. Both grant permanent
+// bonuses the runtime applies on load.
+int32_t dionite_currency_count(void) DI_NOEXCEPT;
+int32_t dionite_currency_info(int32_t index, DICurrencyInfo* out) DI_NOEXCEPT;
+int32_t dionite_fate_count(void) DI_NOEXCEPT;
+int32_t dionite_fate_info(int32_t index, DIFateCardInfo* out) DI_NOEXCEPT;
+int32_t dionite_fate_draw(void) DI_NOEXCEPT;
+int32_t dionite_god_count(void) DI_NOEXCEPT;
+int32_t dionite_god_info(int32_t index, DIGodInfo* out) DI_NOEXCEPT;
+int32_t dionite_god_offer(int32_t index) DI_NOEXCEPT;
+int32_t dionite_compendium_count(void) DI_NOEXCEPT;
+int32_t dionite_compendium_info(int32_t index, DICompendiumEntry* out) DI_NOEXCEPT;
+
 // -- Inventory ---------------------------------------------------------------
 
 int32_t dionite_inventory_count(void) DI_NOEXCEPT;

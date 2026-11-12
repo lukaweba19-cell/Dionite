@@ -165,6 +165,13 @@ typedef struct DIHud {
     int32_t  bazaarRank;         // Night Market standing (0..3)
     int32_t  bazaarDiscountPct;  // percent off Night Market lots
     char     bazaarFaction[32];
+
+    // -- Currencies / fate / pantheon / compendium --------------------------
+    int32_t  soulFragments;
+    int32_t  fateDrawn;
+    int32_t  fateTotal;
+    int32_t  godsBlessed;
+    int32_t  compendiumPct;
 } DIHud;
 
 // Identifiers for the string fields of DIHud, consumed through the
@@ -395,6 +402,52 @@ typedef struct DIBazaarItem {
     int32_t canBuy;
     int32_t region;
 } DIBazaarItem;
+
+// -- Wallet row (fate/pantheon sheet) ---------------------------------------
+typedef struct DICurrencyInfo {
+    char    name[24];
+    int32_t index;
+    int32_t amount;
+} DICurrencyInfo;
+
+// -- Fate card row -----------------------------------------------------------
+typedef struct DIFateCardInfo {
+    char    name[36];
+    char    lore[112];
+    char    effectName[16];
+    int32_t index;
+    int32_t effect;      // economy::FateEffect
+    int32_t cost;        // soul fragments
+    int32_t rarity;      // 1..5
+    int32_t owned;
+    int32_t affordable;  // enough soul fragments to draw right now
+    float   value;
+} DIFateCardInfo;
+
+// -- Pantheon god row --------------------------------------------------------
+typedef struct DIGodInfo {
+    char    name[36];
+    char    domain[16];
+    char    description[112];
+    char    offeringName[24];
+    int32_t index;
+    int32_t favor;
+    int32_t nextTierFavor;   // favour needed for the next tier (-1 at the top)
+    int32_t tier;            // blessing tier 0..3
+    int32_t offerings;
+    int32_t offeringUnits;
+    int32_t canOffer;
+} DIGodInfo;
+
+// -- Compendium collection row ----------------------------------------------
+typedef struct DICompendiumEntry {
+    char    name[24];
+    int32_t index;
+    int32_t observed;
+    int32_t target;
+    int32_t percent;      // 0..100
+    int32_t tiers;        // tiers already rewarded (0..4)
+} DICompendiumEntry;
 
 // -- Remote players (player hubs / presence) -------------------------------
 #define DI_MAX_REMOTE_PLAYERS 16

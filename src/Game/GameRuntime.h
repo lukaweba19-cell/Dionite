@@ -43,6 +43,10 @@
 #include "Space/PlanetGenerator.h"
 #include "Lifestyle/Factions/FactionSystem.h"
 #include "Lifestyle/Bazaar/BazaarSystem.h"
+#include "Lifestyle/Economy/CurrencySystem.h"
+#include "Lifestyle/Economy/FateCardSystem.h"
+#include "Lifestyle/Economy/PantheonSystem.h"
+#include "Lifestyle/Economy/CompendiumSystem.h"
 #include "Progression/Levels/LevelSystem.h"
 #include "Progression/Classes/ClassRegistry.h"
 #include "Progression/Skills/LoadoutManager.h"
@@ -162,6 +166,24 @@ public:
     const bazaar::BazaarSystem& bazaar() const { return bazaar_; }
     int  bazaarHealthBonus() const { return bazaarHealthBonus_; }
     int  bazaarResourceBonus() const { return bazaarResourceBonus_; }
+
+    // -- Currencies / fate cards / pantheon / compendium ---------------------
+    bool fateDraw();
+    bool pantheonOffer(int godIndex);
+    int  compendiumSync();
+    economy::CurrencySystem& currencies() { return currency_; }
+    const economy::CurrencySystem& currencies() const { return currency_; }
+    economy::FateCardSystem& fate() { return fate_; }
+    const economy::FateCardSystem& fate() const { return fate_; }
+    economy::PantheonSystem& pantheon() { return pantheon_; }
+    const economy::PantheonSystem& pantheon() const { return pantheon_; }
+    economy::CompendiumSystem& compendium() { return compendium_; }
+    const economy::CompendiumSystem& compendium() const { return compendium_; }
+    float fatePowerBonus() const;
+    float fateFortuneBonus() const;
+    float fateHealthBonus() const;
+    float fateResourceBonus() const;
+    float economyFortune() const;
     bool spaceTravel(int planetIndex);
     void enterPlanet(uint64_t seed);
     space::Planet planetAt(int index) const;
@@ -287,7 +309,7 @@ private:
     void rebuildFishingSpots();
     void rebuildHuntingTracks();
     void rebuildGatherSites();
-    void applyBazaarBonuses();
+    void applyPermanentBonuses();
     int  regionFaction() const;
     gathering::Context gatheringContext() const;
     hunting::Context huntingContext() const;
@@ -474,6 +496,12 @@ private:
     vehicles::TravelSystem travel_;
 
     // bazaar stock, soft reputation and permanent purchases
+    economy::CurrencySystem currency_;
+    economy::FateCardSystem fate_;
+    economy::PantheonSystem pantheon_;
+    economy::CompendiumSystem compendium_;
+    float compendiumTimer_ = 0.f;
+
     factions::FactionSystem factions_;
     bazaar::BazaarSystem bazaar_;
     int bazaarHealthBonus_ = 0;
