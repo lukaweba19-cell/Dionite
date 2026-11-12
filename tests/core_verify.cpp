@@ -682,6 +682,254 @@ int main() {
         check(restored.bond(0) == ps.bond(0), "pet save restores bond");
     }
 
+    // --------------------------------------------------------------------
+    // Spaceship construction & infinite planets.
+    // --------------------------------------------------------------------
+    std::printf("-- spaceship + planets --\n");
+    {
+        using namespace dionite::space;
+
+        // Determinism and bounds: the same seed is always the same planet.
+        const Planet a = generate(42);
+        const Planet b = generate(42);
+        checkf(a.name == b.name && a.biome == b.biome && a.seed == b.seed &&
+               a.difficulty == b.difficulty && a.richness == b.richness &&
+               a.dominantResourceId == b.dominantResourceId &&
+               a.hazard == b.hazard && a.layout == b.layout,
+               "planet generation is deterministic (seed 42 -> %s)", a.name.c_str());
+        check(!a.name.empty() && !a.traits.empty(), "a planet always has a name and traits");
+        check(a.biome >= 0 && a.biome <= 4, "planet biome stays inside the region art range");
+        check(a.difficulty >= 1 && a.difficulty <= 10, "planet difficulty stays in 1..10");
+        check(a.size >= 0 && a.size <= 3, "planet size stays in 0..3");
+        check(a.weather >= 0 && a.weather <= 5, "planet weather stays in 0..5");
+        check(a.richness >= 1.f && a.richness <= 2.6f, "planet richness stays bounded");
+        check(a.hazard >= 0.f && a.hazard <= 3.5f, "planet hazard stays bounded");
+        check(!a.dominantResourceId.empty(), "a planet names a dominant resource");
+
+        // Unbounded: many distinct seeds stay valid and keep varying.
+        int distinctNames = 1;
+        int distinctBiomes = 1;
+        bool allValid = true;
+        const Planet first = generate(1000);
+        for (uint64_t seed = 1001; seed < 1600; ++seed) {
+            const Planet p = generate(seed);
+            if (p.name != first.name) ++distinctNames;
+            if (p.biome != first.biome) ++distinctBiomes;
+            allValid = allValid && p.seed == seed && p.biome >= 0 && p.biome <= 4 &&
+                       p.difficulty >= 1 && p.difficulty <= 10 && !p.name.empty();
+        }
+        check(allValid, "600 further seeds all generate valid planets");
+        checkf(distinctNames > 300, "names vary across seeds (%d distinct)", distinctNames);
+        checkf(distinctBiomes >= 4, "biomes vary across seeds (%d distinct)", distinctBiomes);
+        const Planet chart0 = planetForIndex(7, 0);
+        check(chart0.seed == planetForIndex(7, 0).seed && chart0.name == planetForIndex(7, 0).name,
+              "charted planets are deterministic per campaign seed");
+        check(planetForIndex(7, 1).seed != chart0.seed, "charted planets have distinct seeds");
+        check(chartedPlanetCount() >= 6, "the chart lists several destinations");
+
+        // Construction gates: each rejection names its reason.
+        ShipSystem ship;
+        std::string reason;
+        std::vector<std::pair<std::string, int>> pack;
+        for (const auto& stage : shipStages()) {
+            for (const auto& cost : stage.costs) pack.push_back(cost);
+        }
+        int gold = 0;
+        check(!ship.buildNext(1, &gold, &pack, &reason) &&
+              reason.find("level") != std::string::npos,
+              "the level gate rejects construction and names the level");
+        gold = 1000000;
+        check(!ship.buildNext(1, &gold, &pack, &reason) &&
+              reason.find("Requires level") != std::string::npos,
+              "the level rejection states the required level");
+        gold = 0;
+        check(!ship.buildNext(99, &gold, &pack, &reason) &&
+              reason.find("gold") != std::string::npos,
+              "missing gold is rejected with the gold cost named");
+        std::vector<std::pair<std::string, int>> emptyPack;
+        gold = 1000000;
+        check(!ship.buildNext(99, &gold, &emptyPack, &reason) &&
+              reason.find("more") != std::string::npos,
+              "missing parts are rejected with the resource named");
+        check(gold == 1000000, "a rejected stage spends nothing");
+        check(ship.stage() == 0 && !ship.building(), "a rejected stage does not start building");
+
+        // A full build: every stage installs, then the ship launches.
+        const int stageCount = (int)shipStages().size();
+        int built = 0;
+        for (int i = 0; i < stageCount; ++i) {
+            const int goldBefore = gold;
+            const std::string resId = shipStages()[(size_t)i].costs[0].first;
+            int heldBefore = 0;
+            for (const auto& entry : pack) if (entry.first == resId) heldBefore = entry.second;
+            if (!ship.buildNext(99, &gold, &pack, &reason)) break;
+            if (gold != goldBefore - shipStages()[(size_t)i].goldCost) break;
+            int heldAfter = 0;
+            for (const auto& entry : pack) if (entry.first == resId) heldAfter = entry.second;
+            if (heldAfter != heldBefore - shipStages()[(size_t)i].costs[0].second) break;
+            check(ship.building() && ship.progress() < 1.f, "installing a stage reports progress");
+            ship.update((float)shipStages()[(size_t)i].buildSeconds + 1.f);
+            if (!ship.complete(i)) break;
+            ++built;
+        }
+        checkf(built == stageCount, "all %d construction stages install", stageCount);
+        check(ship.ready(), "a completed ship is space-worthy");
+        check(ship.launch(), "a completed ship launches");
+        check(!ShipSystem().launch(), "an incomplete ship cannot launch");
+
+        // Construction survives a save round-trip.
+        ShipSystem mid;
+        int midGold = 1000000;
+        std::vector<std::pair<std::string, int>> midPack;
+        for (const auto& stage : shipStages()) {
+            for (const auto& cost : stage.costs) midPack.push_back(cost);
+        }
+        mid.buildNext(99, &midGold, &midPack, &reason);
+        mid.update(3.f);
+        ShipSystem loaded;
+        check(loaded.deserialize(mid.serialize()), "ship save parses");
+        check(loaded.stage() == mid.stage() && loaded.building() == mid.building() &&
+              loaded.progress() > 0.f && loaded.progress() == mid.progress(),
+              "ship construction progress survives save/load");
+
+        // Planet yield modifiers reach the gathering system.
+        {
+            using namespace dionite::gathering;
+            GatheringSystem plain;
+            GatheringSystem fertile;
+            Context base;
+            base.playerLevel = 99;
+            base.nearNode = true;
+            Context planetCtx = base;
+            planetCtx.yieldMultiplier = 1.5f;
+            planetCtx.favoredResourceId = nodes()[0].id;
+            auto haul = [](GatheringSystem& g, const Context& c) {
+                if (!g.begin(0, c)) return 0;
+                for (int step = 0; step < 400 && g.busy(); ++step) g.update(0.1f, c);
+                return g.totalResourceUnits();
+            };
+            const int plainHaul = haul(plain, base);
+            const int planetHaul = haul(fertile, planetCtx);
+            checkf(planetHaul > plainHaul,
+                   "planet richness raises gathered yields (%d > %d units)",
+                   planetHaul, plainHaul);
+        }
+
+        // Space travel reuses the travel machinery: stamina, timer, arrival.
+        dionite::vehicles::TravelSystem ts;
+        const float staminaBefore = ts.stamina();
+        check(ts.travelBeginSpace(chart0.seed, &reason), "space travel begins on the normal travel path");
+        check(ts.travelling() && ts.destination() == -2, "space travel holds the ship in transit");
+        check(ts.stamina() < staminaBefore, "space travel spends travel stamina");
+        dionite::vehicles::TravelSystem blocked;
+        blocked.travelBeginSpace(chart0.seed, &reason);
+        check(!blocked.travelBeginSpace(chart0.seed, &reason) &&
+              reason.find("Already travelling") != std::string::npos,
+              "a second launch while travelling is rejected");
+        for (int step = 0; step < 4000 && ts.travelling(); ++step) ts.update(0.1f);
+        check(!ts.travelling() && ts.takeSpaceArrival() == chart0.seed,
+              "the space trip reports the planet seed on arrival");
+
+        // Runtime: an unfinished ship cannot leave, a finished one can.
+        check(!rt.spaceTravel(0), "the runtime refuses to launch an unfinished ship");
+        check(rt.travel().phase() != dionite::vehicles::Phase::Travelling,
+              "the refused launch starts no trip");
+        check(rt.ship().deserialize("{\"v\":1,\"stage\":6,\"building\":0,"
+                                    "\"timer\":0,\"dur\":1,\"launched\":0}"),
+              "a finished ship restores from a save");
+
+        // Arrival changes the world: name, biome, hazard and geometry.
+        const Planet target = generate(90210);
+        const int beforeRegion = hud.region;
+        if (target.hazard <= 0.f) {
+            // Pick any hazard world so the hazard assertion below is meaningful.
+            int found = -1;
+            for (int i = 0; i < rt.planetCount() && found < 0; ++i) {
+                if (rt.planetAt(i).hazard > 0.f) found = i;
+            }
+            check(found >= 0, "the chart contains hazardous worlds");
+            if (found >= 0) {
+                const Planet hostile = rt.planetAt(found);
+                rt.enterPlanet(hostile.seed);
+                DIHud ph{};
+                rt.fillHud(ph);
+                check(ph.planetActive == 1 && std::string(ph.planetName) == hostile.name,
+                      "arrival reports the generated planet in the HUD");
+                check(ph.region == hostile.biome,
+                      "arrival switches the playable biome to the planet's");
+                check(ph.planetSeed == hostile.seed, "arrival records the planet seed");
+                const float hpBefore = ph.health;
+                float minHealth = ph.health;
+                for (int i = 0; i < 360; ++i) {
+                    rt.tick(1.f / 60.f);
+                    if (i % 10 == 0) {
+                        rt.fillHud(ph);
+                        minHealth = std::min(minHealth, ph.health);
+                    }
+                }
+                checkf(minHealth < hpBefore,
+                       "the planet's hazard (%.1f/s) damages the player on the surface (min hp %.1f)",
+                       (double)hostile.hazard, (double)minHealth);
+                check(ph.regionName[0] != '\0' && std::string(ph.regionName) != "Verdant Wilds",
+                      "the HUD region label follows the planet");
+            }
+        } else {
+            rt.enterPlanet(target.seed);
+        }
+        rt.fillHud(hud);
+        check(hud.planetActive == 1, "the player stands on a generated planet");
+        check(hud.region == rt.currentPlanet().biome,
+              "the active region matches the planet biome");
+        int pop = 0, ptr = 0, pad = 0;
+        check(rt.instanceData(pop, ptr, pad) != nullptr && pop + ptr + pad > 0,
+              "the planet generates its own level geometry");
+        (void)beforeRegion;
+
+        // Launch through the runtime into a charted planet.
+        const Planet destination = rt.planetAt(1);
+        check(rt.spaceTravel(1), "a finished ship launches for a charted planet");
+        check(rt.travel().phase() == dionite::vehicles::Phase::Travelling,
+              "the launch runs through the travel system");
+        for (int i = 0; i < 1600 && rt.travel().phase() == dionite::vehicles::Phase::Travelling; ++i) {
+            rt.tick(1.f / 60.f);
+        }
+        DIHud arrived{};
+        rt.fillHud(arrived);
+        check(arrived.planetActive == 1 && arrived.planetSeed == destination.seed,
+              "travel arrival lands on the generated planet");
+        check(std::string(arrived.planetName) == destination.name,
+              "the arrived planet matches its generated name");
+
+        // Persistence: ship and planet survive save/load; a new hero is clean.
+        rt.saveNow();
+        GameRuntime rt3;
+        rt3.resize(1707, 960);
+        rt3.boot(saveDir, /*classId=*/4, /*seed=*/0, /*hasSave=*/true);
+        DIHud hud3{};
+        rt3.fillHud(hud3);
+        check(hud3.planetActive == 1 && hud3.planetSeed == destination.seed,
+              "save/load restores the active planet seed");
+        check(std::string(hud3.planetName) == destination.name,
+              "save/load restores the planet name");
+        check(hud3.region == destination.biome, "save/load restores the planet biome");
+        check(rt3.ship().stage() == rt.ship().stage() && rt3.ship().ready(),
+              "save/load restores ship construction");
+        check(hud3.level == hud.level && hud3.gold == hud.gold,
+              "existing save keys still restore with ship/planet state present");
+
+        GameRuntime fresh;
+        fresh.resize(1707, 960);
+        fresh.boot(saveDir + "/fresh", /*classId=*/0, /*seed=*/1, /*hasSave=*/false);
+        DIHud freshHud{};
+        fresh.fillHud(freshHud);
+        check(freshHud.planetActive == 0 && freshHud.planetSeed == 0,
+              "a new character starts with no planet");
+        check(fresh.ship().stage() == 0 && !fresh.ship().ready(),
+              "a new character starts with no ship");
+        fresh.shutdown();
+        rt3.shutdown();
+    }
+
     rt2.shutdown();
     rt.shutdown();
 

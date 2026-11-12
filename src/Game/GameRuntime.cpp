@@ -138,6 +138,49 @@ constexpr RegionArt kRegions[5] = {
     },
 };
 
+// ---------------------------------------------------------------------------
+// Planet art: the same palette machinery as regions, recoloured per seed so a
+// planet reads differently from the region it borrows its biome from.
+// ---------------------------------------------------------------------------
+namespace {
+RegionArt g_planetArt{};
+bool g_planetArtActive = false;
+
+uint32_t rotateRgb(uint32_t c, int shift) {
+    const uint32_t r = (c >> 16) & 0xFF;
+    const uint32_t g = (c >> 8) & 0xFF;
+    const uint32_t b = c & 0xFF;
+    uint32_t ch[3] = { r, g, b };
+    const int s3 = ((shift % 3) + 3) % 3;
+    return ((ch[s3] & 0xFF) << 16) | ((ch[(s3 + 1) % 3] & 0xFF) << 8) |
+           ((ch[(s3 + 2) % 3] & 0xFF));
+}
+
+RegionArt planetArtFor(const space::Planet& planet) {
+    RegionArt art = kRegions[std::max(0, std::min(4, planet.biome))];
+    const uint64_t h = planet.seed ^ (planet.seed >> 29);
+    const float unit = (float)(h % 1000u) / 1000.f;
+    const float unit2 = (float)((h >> 12) % 1000u) / 1000.f;
+    const int shift = (int)(h % 3u);
+
+    art.accent = shade(rotateRgb(art.accent, shift), 0.75f + 0.55f * unit);
+    art.floorA = shade(rotateRgb(art.floorA, shift), 0.80f + 0.45f * unit2);
+    art.floorB = shade(rotateRgb(art.floorB, shift), 0.78f + 0.45f * unit2);
+    art.wall = shade(rotateRgb(art.wall, shift), 0.85f + 0.35f * unit);
+    art.trim = shade(art.trim, 0.85f + 0.40f * unit2);
+    art.fog = shade(rotateRgb(art.fog, shift), 0.85f + 0.30f * unit);
+    art.fogDensity = art.fogDensity * (0.70f + 0.85f * unit);
+    art.ambient = art.ambient * (0.80f + 0.45f * unit2);
+    art.sunIntensity = art.sunIntensity * (0.85f + 0.30f * unit);
+    return art;
+}
+
+const RegionArt& artFor(int region) {
+    return g_planetArtActive ? g_planetArt
+                             : kRegions[std::max(0, std::min(4, region))];
+}
+} // namespace
+
 // Archetypes: grunt / brute / ranged / stalker
 struct Archetype { bool ranged; float hpMul, dmgMul, speed, size, attackRange; };
 constexpr Archetype kArch[4] = {
@@ -210,6 +253,10 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
         gathering_.reset();
         building_.reset();
         travel_.reset();
+        ship_.reset();
+        planetActive_ = false;
+        planetSeed_ = 0;
+        g_planetArtActive = false;
         playSeconds_ = 0.f;
         buildLoadout();
     }
@@ -219,6 +266,7 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
     audio_.setAmbient(ambientForRegion(region_));
     setupQuests(region_);
     generateLevel(region_, stage_, false);
+    if (planetActive_ && planetSeed_ != 0) enterPlanet(planetSeed_);
 
     dead_ = false;
     bootDone_ = true;
@@ -411,7 +459,7 @@ void GameRuntime::spawnEnemies(const world::Dungeon& d, int region, int floorNo)
     boss_.reset();
 
     region = std::max(0, std::min(4, region));
-    const RegionArt& R = kRegions[region];
+    const RegionArt& R = artFor(region);
     const float lv = (float)std::max(1, floorNo);
 
     auto make = [&](const math::Vec3& pos, int arch, bool elite, const std::string& name) {
@@ -477,7 +525,7 @@ void GameRuntime::spawnEnemies(const world::Dungeon& d, int region, int floorNo)
 
 void GameRuntime::setupBoss(const world::Dungeon& d, int region, int floorNo) {
     region = std::max(0, std::min(4, region));
-    const RegionArt& R = kRegions[region];
+    const RegionArt& R = artFor(region);
 
     math::Vec3 pos = mesh_.spawnWorld;
     for (int y = 0; y < d.height; ++y) {
@@ -541,7 +589,7 @@ void GameRuntime::buildLevelGeometry(const world::Dungeon& d, const std::string&
     levelGeom_.clear();
     levelGeomTrans_.clear();
     levelGeomAdd_.clear();
-    const RegionArt& R = kRegions[std::max(0, std::min(4, region_))];
+    const RegionArt& R = artFor(region_);
 
     levelGeom_.reserve((size_t)d.width * (size_t)d.height / 2);
     levelGeomAdd_.reserve(128);
@@ -636,7 +684,7 @@ void GameRuntime::setupQuests(int region) {
     questRegion_ = region;
     quests_.clear();
 
-    const RegionArt& R = kRegions[std::max(0, std::min(4, region))];
+    const RegionArt& R = artFor(region);
 
     QuestTrack a;
     a.id = std::string("q_kill_") + R.id;
@@ -799,11 +847,25 @@ void GameRuntime::tick(float dt) {
     rebuildGatherSites();
     gathering_.update(dt, gatheringContext());
 
-    // Vehicles: stamina regen, trip progress and arrival into a new region.
+    // Spaceship: stage installation advances while the ship is being built.
+    ship_.update(dt);
+
+    // Vehicles: stamina regen, trip progress, then region/planet arrival.
     travel_.update(dt);
     {
         const int arrival = travel_.takeArrival();
         if (arrival >= 0 && !spireMode_) travel(arrival);
+        const uint64_t planetArrival = travel_.takeSpaceArrival();
+        if (planetArrival != 0 && !spireMode_) enterPlanet(planetArrival);
+    }
+
+    // Planet hazards tick once a second while you are on the surface.
+    if (planetActive_ && planet_.hazard > 0.f) {
+        hazardTimer_ += dt;
+        if (hazardTimer_ >= 1.f) {
+            hazardTimer_ -= 1.f;
+            damagePlayer(planet_.hazard, player_.position());
+        }
     }
 
     // Building: advance construction and collect production income.
@@ -1718,7 +1780,7 @@ void GameRuntime::updateWorldEvents(float dt) {
         bloodMoonTimer_ = 30.f;
         toast(DI_EVENT_DANGER, "Blood Moon rising — the fallen grow bold.");
         postSound(audio::Sound::Thunder, player_.position(), 0.95f, rng_.rangeF(0.85f, 1.f));
-        const RegionArt& R = kRegions[region_];
+        const RegionArt& R = artFor(region_);
         const math::Vec3 pp = player_.position();
         for (int i = 0; i < 6; ++i) {
             const float a = rng_.rangeF(0.f, 6.28318f);
@@ -1795,6 +1857,9 @@ void GameRuntime::travel(int region) {
         return;
     }
     postSound(audio::Sound::Portal, player_.position(), 0.85f, 1.f);
+    planetActive_ = false;
+    planetSeed_ = 0;
+    g_planetArtActive = false;
     region_ = region;
     stage_ = 0;
     setupQuests(region_);
@@ -1905,6 +1970,79 @@ bool GameRuntime::petFeed(int speciesIndex) {
 
 void GameRuntime::petCycleSlot(int slot, int delta) {
     pets_.cycleSlot(slot, delta, level_);
+}
+
+// Spaceship & planets
+int GameRuntime::planetCount() const { return space::chartedPlanetCount(); }
+
+space::Planet GameRuntime::planetAt(int index) const {
+    return space::planetForIndex(campaignSeed_, index);
+}
+
+bool GameRuntime::shipBuildNext() {
+    std::string reason;
+    if (!ship_.buildNext(level_, &gold_, &gathering_.resourcesRef(), &reason)) {
+        toast(DI_EVENT_INFO, "%s", reason.c_str());
+        return false;
+    }
+    toast(DI_EVENT_LOOT, "%s", ship_.status().c_str());
+    return true;
+}
+
+int GameRuntime::currentPlanetIndex() const {
+    if (!planetActive_) return -1;
+    for (int i = 0; i < planetCount(); ++i) {
+        if (planetAt(i).seed == planetSeed_) return i;
+    }
+    return -1;
+}
+
+bool GameRuntime::shipCanBuild() const {
+    return ship_.canBuildNext(level_, gold_, gathering_.resourcesRef());
+}
+
+bool GameRuntime::spaceTravel(int planetIndex) {
+    if (!ship_.ready()) {
+        toast(DI_EVENT_DANGER, "The ship is not space-worthy yet");
+        return false;
+    }
+    if (spireMode_) {
+        toast(DI_EVENT_DANGER, "Leave the Spire before launching.");
+        return false;
+    }
+    if (planetIndex < 0 || planetIndex >= planetCount()) {
+        toast(DI_EVENT_INFO, "No such planet on the chart");
+        return false;
+    }
+    const space::Planet target = planetAt(planetIndex);
+    std::string reason;
+    if (!travel_.travelBeginSpace(target.seed, &reason)) {
+        toast(DI_EVENT_INFO, "%s", reason.c_str());
+        return false;
+    }
+    ship_.launch();
+    toast(DI_EVENT_INFO, "Launching for %s", target.name.c_str());
+    return true;
+}
+
+void GameRuntime::enterPlanet(uint64_t seed) {
+    const space::Planet planet = space::generate(seed);
+    planet_ = planet;
+    planetSeed_ = seed;
+    planetActive_ = true;
+    hazardTimer_ = 0.f;
+
+    // Planets borrow a biome palette and then shift it, so the surface reads as
+    // its own world rather than the region it resembles.
+    g_planetArt = planetArtFor(planet);
+    g_planetArtActive = true;
+
+    generateLevel(planet.biome, 0, false);
+    dead_ = false;
+    player_.stats().health = player_.stats().maxHealth;
+    resource_.current = resource_.maximum;
+    toast(DI_EVENT_INFO, "You land on %s — %s", planet.name.c_str(), planet.traits.c_str());
+    saveDirtyTimer_ = 0.2f;
 }
 
 // Vehicles
@@ -2032,6 +2170,10 @@ gathering::Context GameRuntime::gatheringContext() const {
     context.region = std::max(0, std::min(4, region_));
     context.playerLevel = level_;
     context.nearNode = nearGatherNode();
+    if (planetActive_) {
+        context.yieldMultiplier = planet_.richness;
+        context.favoredResourceId = planet_.dominantResourceId;
+    }
     return context;
 }
 
@@ -2406,7 +2548,7 @@ void GameRuntime::rebuildInstances() {
     instTrans_.clear();
     instAdd_.clear();
 
-    const RegionArt& R = kRegions[std::max(0, std::min(4, region_))];
+    const RegionArt& R = artFor(region_);
 
     // ---- fishing spots ----------------------------------------------------
     // Named water's-edge spots for the current level: a still blue pool with a
@@ -2705,7 +2847,7 @@ bool GameRuntime::fillCamera(DICamera& out) const {
     out.pos[0] = cp.x; out.pos[1] = cp.y; out.pos[2] = cp.z;
     out.time = time_;
 
-    const RegionArt& R = kRegions[std::max(0, std::min(4, region_))];
+    const RegionArt& R = artFor(region_);
     math::Vec3 sun{ 0.42f, 0.82f, 0.38f };
     sun = sun.normalized();
     out.sunDir[0] = sun.x; out.sunDir[1] = sun.y; out.sunDir[2] = sun.z;
@@ -2750,7 +2892,8 @@ bool GameRuntime::fillHud(DIHud& out) const {
     copyStr(out.resourceName, sizeof(out.resourceName), classDef_ ? classDef_->resourceName : "");
     copyStr(out.regionName, sizeof(out.regionName),
             spireMode_ ? std::string("Infinity Spire — Floor ") + std::to_string(spireFloor_)
-                       : std::string(kRegions[region_].name));
+            : planetActive_ ? planet_.name
+                            : std::string(kRegions[region_].name));
 
     const QuestTrack* q = nullptr;
     for (const auto& t : quests_) if (!t.done) { q = &t; break; }
@@ -2801,6 +2944,15 @@ bool GameRuntime::fillHud(DIHud& out) const {
         const auto* ride = travel_.selectedDef();
         copyStr(out.travelVehicle, sizeof(out.travelVehicle), ride ? ride->name : "");
     }
+
+    out.shipStage = ship_.stage();
+    out.shipStageCount = ship_.stageCount();
+    out.shipReady = ship_.ready() ? 1 : 0;
+    out.shipBuilding = ship_.building() ? 1 : 0;
+    out.shipProgress = ship_.progress();
+    out.planetActive = planetActive_ ? 1 : 0;
+    out.planetSeed = planetSeed_;
+    copyStr(out.planetName, sizeof(out.planetName), planetActive_ ? planet_.name : "");
 
     out.gatherNearNode = gathering_.nearNode() ? 1 : 0;
     out.gatherPhase = (int32_t)gathering_.phase();
@@ -2987,6 +3139,14 @@ bool GameRuntime::loadSave() {
                 if (q.done) q.progress = q.target;
             }
         }
+        if (j.contains("ship")) {
+            if (j["ship"].is_string()) ship_.deserialize(j["ship"].get<std::string>());
+            else ship_.deserialize(j["ship"].dump());
+        }
+        if (j.contains("planet")) {
+            planetSeed_ = j["planet"].value("seed", (uint64_t)0);
+            planetActive_ = j["planet"].value("active", 0) != 0 && planetSeed_ != 0;
+        }
         if (j.contains("vehicles")) {
             if (j["vehicles"].is_string()) {
                 travel_.deserialize(j["vehicles"].get<std::string>());
@@ -3074,6 +3234,8 @@ std::string GameRuntime::buildSaveJson(bool pretty) const {
     j["gathering"] = gathering_.serialize();
     j["building"] = building_.serialize();
     j["vehicles"] = travel_.serialize();
+    j["ship"] = ship_.serialize();
+    j["planet"] = { { "seed", (uint64_t)planetSeed_ }, { "active", planetActive_ ? 1 : 0 } };
 
     return pretty ? j.dump(2) : j.dump();
 }

@@ -33,6 +33,8 @@ void TravelSystem::reset() {
     travelDuration_ = kBaseTravelSeconds;
     destination_ = -1;
     arrival_ = -1;
+    spaceSeed_ = 0;
+    spaceArrival_ = 0;
     status_.clear();
 }
 
@@ -133,6 +135,40 @@ bool TravelSystem::travelBegin(int region, int currentRegion, int unlockedRegion
     return true;
 }
 
+bool TravelSystem::travelBeginSpace(uint64_t seed, std::string* reason) {
+    if (seed == 0) {
+        reject("Unknown planet");
+        if (reason) *reason = status_;
+        return false;
+    }
+    if (travelling()) {
+        reject("Already travelling");
+        if (reason) *reason = status_;
+        return false;
+    }
+    if (stamina_ < kTravelCost) {
+        reject("Not enough travel stamina");
+        if (reason) *reason = status_;
+        return false;
+    }
+
+    travelDuration_ = std::max(4.f, 14.f / (1.f + travelSpeed()));
+    travelTimer_ = 0.f;
+    progress_ = 0.f;
+    destination_ = -2;   // space marker; the seed carries the destination
+    spaceSeed_ = seed;
+    stamina_ -= kTravelCost;
+    phase_ = Phase::Travelling;
+    status_ = "Leaving orbit…";
+    return true;
+}
+
+uint64_t TravelSystem::takeSpaceArrival() {
+    const uint64_t arrival = spaceArrival_;
+    spaceArrival_ = 0;
+    return arrival;
+}
+
 void TravelSystem::update(float dt) {
     if (dt <= 0.f) return;
 
@@ -150,7 +186,12 @@ void TravelSystem::update(float dt) {
     if (progress_ < 1.f) return;
 
     phase_ = Phase::Arrived;
-    arrival_ = destination_;
+    if (destination_ == -2) {
+        spaceArrival_ = spaceSeed_;
+        spaceSeed_ = 0;
+    } else {
+        arrival_ = destination_;
+    }
     destination_ = -1;
     progress_ = 1.f;
     status_ = "Arrived";
@@ -213,6 +254,8 @@ std::string TravelSystem::serialize() const {
                   destination_, (double)travelTimer_, (double)travelDuration_,
                   (double)progress_);
     out += buffer;
+    std::snprintf(buffer, sizeof(buffer), ",\"space\":%llu", (unsigned long long)spaceSeed_);
+    out += buffer;
     out += "}";
     return out;
 }
@@ -246,7 +289,17 @@ bool TravelSystem::deserialize(const std::string& json) {
 
     const int dest = readInt(json, "dest", -1);
     const float timer = readFloat(json, "timer", 0.f);
-    if (dest >= 0 && dest <= 4) {
+    const uint64_t spaceSeed = (uint64_t)std::strtoull(
+        json.c_str() + std::max<size_t>(0, json.find("\"space\":") == std::string::npos
+                                                 ? 0 : json.find("\"space\":") + 8), nullptr, 10);
+    if (dest == -2 && spaceSeed != 0) {
+        destination_ = -2;
+        spaceSeed_ = spaceSeed;
+        travelTimer_ = timer;
+        travelDuration_ = std::max(4.f, readFloat(json, "dur", 14.f));
+        progress_ = std::min(0.99f, readFloat(json, "prog", 0.f));
+        phase_ = Phase::Travelling;
+    } else if (dest >= 0 && dest <= 4) {
         destination_ = dest;
         travelTimer_ = timer;
         travelDuration_ = std::max(2.5f, readFloat(json, "dur", kBaseTravelSeconds));

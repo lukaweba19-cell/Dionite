@@ -571,6 +571,108 @@ float dionite_travel_stamina_max(void) noexcept {
     return g_rt ? g_rt->travel().staminaMax() : 0.f;
 }
 
+int32_t dionite_ship_stage_count(void) noexcept {
+    return (int32_t)dionite::space::shipStages().size();
+}
+
+int32_t dionite_ship_stage_info(int32_t index, DIShipStageInfo* out) noexcept {
+    if (!out || index < 0 || !g_rt) return 0;
+    const auto& stages = dionite::space::shipStages();
+    if (index >= (int32_t)stages.size()) return 0;
+    const auto& def = stages[(size_t)index];
+    const auto& ship = g_rt->ship();
+    std::memset(out, 0, sizeof(*out));
+    std::snprintf(out->name, sizeof(out->name), "%s", def.name.c_str());
+    std::snprintf(out->description, sizeof(out->description), "%s", def.description.c_str());
+    std::snprintf(out->costText, sizeof(out->costText), "%s", ship.costText(index).c_str());
+    const bool isNext = ship.stage() == index;
+    out->index = index;
+    out->levelReq = def.levelReq;
+    out->goldCost = def.goldCost;
+    out->buildSeconds = def.buildSeconds;
+    out->complete = ship.complete(index) ? 1 : 0;
+    out->building = (isNext && ship.building()) ? 1 : 0;
+    out->isNext = isNext ? 1 : 0;
+    out->canBuild = (isNext && g_rt->shipCanBuild()) ? 1 : 0;
+    out->progress = isNext ? ship.progress() : 0.f;
+    return 1;
+}
+
+int32_t dionite_ship_build(void) noexcept {
+    return g_rt && g_rt->shipBuildNext() ? 1 : 0;
+}
+
+int32_t dionite_ship_can_build(void) noexcept {
+    return g_rt && g_rt->shipCanBuild() ? 1 : 0;
+}
+
+int32_t dionite_ship_ready(void) noexcept {
+    return g_rt && g_rt->ship().ready() ? 1 : 0;
+}
+
+int32_t dionite_ship_stage(void) noexcept { return g_rt ? g_rt->ship().stage() : 0; }
+
+int32_t dionite_ship_building(void) noexcept {
+    return g_rt && g_rt->ship().building() ? 1 : 0;
+}
+
+float dionite_ship_progress(void) noexcept { return g_rt ? g_rt->ship().progress() : 0.f; }
+
+int32_t dionite_ship_status(char* out, int32_t cap) noexcept {
+    if (!out || cap <= 0) return 0;
+    out[0] = '\0';
+    if (!g_rt) return 0;
+    const std::string status = g_rt->ship().status();
+    std::snprintf(out, (size_t)cap, "%s",
+                  status.empty() ? "The frame is laid out but nothing is built"
+                                 : status.c_str());
+    return out[0] ? 1 : 0;
+}
+
+int32_t dionite_planet_count(void) noexcept {
+    return g_rt ? g_rt->planetCount() : 0;
+}
+
+int32_t dionite_planet_info(int32_t index, DIPlanetInfo* out) noexcept {
+    if (!out || index < 0 || !g_rt) return 0;
+    if (index >= g_rt->planetCount()) return 0;
+    const dionite::space::Planet planet = g_rt->planetAt(index);
+    std::memset(out, 0, sizeof(*out));
+    std::snprintf(out->name, sizeof(out->name), "%s", planet.name.c_str());
+    std::snprintf(out->traits, sizeof(out->traits), "%s", planet.traits.c_str());
+    std::snprintf(out->biomeName, sizeof(out->biomeName), "%s",
+                  g_rt->regionName(planet.biome).c_str());
+    std::snprintf(out->resourceName, sizeof(out->resourceName), "%s",
+                  planet.dominantResourceName.c_str());
+    out->seed = planet.seed;
+    out->index = index;
+    out->biome = planet.biome;
+    out->difficulty = planet.difficulty;
+    out->size = planet.size;
+    out->weather = planet.weather;
+    out->current = (g_rt->planetActive() && g_rt->currentPlanet().seed == planet.seed) ? 1 : 0;
+    out->reachable = g_rt->ship().ready() ? 1 : 0;
+    out->richness = planet.richness;
+    out->hazard = planet.hazard;
+    return 1;
+}
+
+int32_t dionite_planet_current(void) noexcept {
+    return g_rt ? g_rt->currentPlanetIndex() : -1;
+}
+
+int32_t dionite_planet_active(void) noexcept {
+    return g_rt && g_rt->planetActive() ? 1 : 0;
+}
+
+uint64_t dionite_planet_seed(void) noexcept {
+    return g_rt ? g_rt->currentPlanet().seed : 0;
+}
+
+int32_t dionite_space_travel(int32_t planetIndex) noexcept {
+    return g_rt && g_rt->spaceTravel(planetIndex) ? 1 : 0;
+}
+
 int32_t dionite_region_count(void) noexcept {
     return 5;
 }

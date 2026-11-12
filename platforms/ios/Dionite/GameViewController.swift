@@ -272,6 +272,14 @@ final class GameViewController: UIViewController, MTKViewDelegate {
             self.view.addSubview(sheet)
             sheet.present()
         }
+        hud.onShip = { [weak self] in
+            guard let self = self else { return }
+            let sheet = ShipyardSheet(bridge: self.bridge)
+            sheet.frame = self.view.bounds
+            sheet.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            self.view.addSubview(sheet)
+            sheet.present()
+        }
         hud.onGather = { [weak self] in
             guard let self = self else { return }
             let sheet = GatheringSheet(bridge: self.bridge)

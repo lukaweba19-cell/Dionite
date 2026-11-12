@@ -266,6 +266,7 @@ final class HUDView: UIView {
     var onGather: (() -> Void)?
     var onBuild: (() -> Void)?
     var onTravel: (() -> Void)?
+    var onShip: (() -> Void)?
 
     private let bridge = DioniteBridge.shared
 
@@ -317,6 +318,7 @@ final class HUDView: UIView {
     private let gatherLabel = UILabel()
     private let buildLabel = UILabel()
     private let travelLabel = UILabel()
+    private let shipLabel = UILabel()
     private var fishingPhase: Int32 = 0
 
     private let deathOverlay = UIView()
@@ -385,6 +387,13 @@ final class HUDView: UIView {
         travelLabel.addGestureRecognizer(
             UITapGestureRecognizer(target: self, action: #selector(travelTapped)))
         addSubview(travelLabel)
+
+        shipLabel.font = Theme.body(11)
+        shipLabel.textColor = Theme.textSecondary
+        shipLabel.isUserInteractionEnabled = true
+        shipLabel.addGestureRecognizer(
+            UITapGestureRecognizer(target: self, action: #selector(shipTapped)))
+        addSubview(shipLabel)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -621,6 +630,7 @@ final class HUDView: UIView {
         gatherLabel.frame = CGRect(x: 16, y: height - 116, width: 260, height: 16)
         buildLabel.frame = CGRect(x: 16, y: height - 100, width: 260, height: 16)
         travelLabel.frame = CGRect(x: 16, y: height - 84, width: 280, height: 16)
+        shipLabel.frame = CGRect(x: 16, y: height - 68, width: 300, height: 16)
         strikeButton.frame = CGRect(x: (width - 120) / 2, y: height - 366, width: 120, height: 38)
     }
 
@@ -706,6 +716,7 @@ final class HUDView: UIView {
     @objc private func gatherTapped() { onGather?() }
     @objc private func buildTapped() { onBuild?() }
     @objc private func travelTapped() { onTravel?() }
+    @objc private func shipTapped() { onShip?() }
     @objc private func fishingBaitTapped() { onFishBait?() }
 
     // MARK: State
@@ -744,6 +755,20 @@ final class HUDView: UIView {
         } else {
             travelLabel.text = "TRAVEL ▸"
             travelLabel.textColor = Theme.textSecondary
+        }
+
+        if hud.planetActive != 0 {
+            shipLabel.text = "SHIPYARD ▸  \(bridge.planetNameText)"
+            shipLabel.textColor = Theme.goldBright
+        } else if hud.shipReady != 0 {
+            shipLabel.text = "SHIPYARD ▸  space-worthy"
+            shipLabel.textColor = Theme.goldBright
+        } else if hud.shipBuilding != 0 {
+            shipLabel.text = "SHIPYARD ▸  installing \(hud.shipStage + 1)/\(hud.shipStageCount)"
+            shipLabel.textColor = Theme.goldBright
+        } else {
+            shipLabel.text = "SHIPYARD ▸  \(hud.shipStage)/\(hud.shipStageCount)"
+            shipLabel.textColor = Theme.textSecondary
         }
 
         if hud.gatherNearNode != 0 || hud.gatherPhase != 0 {

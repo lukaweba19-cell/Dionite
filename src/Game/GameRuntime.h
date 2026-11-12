@@ -39,6 +39,8 @@
 #include "Lifestyle/Gathering/GatheringSystem.h"
 #include "Lifestyle/Building/BuildingSystem.h"
 #include "Lifestyle/Vehicles/TravelSystem.h"
+#include "Space/ShipSystem.h"
+#include "Space/PlanetGenerator.h"
 #include "Progression/Levels/LevelSystem.h"
 #include "Progression/Classes/ClassRegistry.h"
 #include "Progression/Skills/LoadoutManager.h"
@@ -144,6 +146,19 @@ public:
     int  hudRegion() const { return region_; }
     vehicles::TravelSystem& travel() { return travel_; }
     const vehicles::TravelSystem& travel() const { return travel_; }
+
+    // -- Spaceship / planets ------------------------------------------------
+    bool shipBuildNext();
+    bool shipCanBuild() const;
+    bool spaceTravel(int planetIndex);
+    void enterPlanet(uint64_t seed);
+    space::Planet planetAt(int index) const;
+    int  planetCount() const;
+    int  currentPlanetIndex() const;
+    bool planetActive() const { return planetActive_; }
+    const space::Planet& currentPlanet() const { return planet_; }
+    space::ShipSystem& ship() { return ship_; }
+    const space::ShipSystem& ship() const { return ship_; }
 
     // -- Audio (drained by the platform synthesizer each frame) ------------
     audio::AudioManager& audio() { return audio_; }
@@ -443,6 +458,13 @@ private:
 
     // vehicles: owned rides, travel stamina and any trip in progress
     vehicles::TravelSystem travel_;
+
+    // spaceship construction + the planet currently underfoot
+    space::ShipSystem ship_;
+    bool planetActive_ = false;
+    uint64_t planetSeed_ = 0;
+    space::Planet planet_;
+    float hazardTimer_ = 0.f;
     std::vector<math::Vec3> fishingSpots_;
     int   fishingSpotKey_ = -1;
     int   fishingLastPhase_ = 0;

@@ -1,6 +1,7 @@
 #include "Lifestyle/Gathering/GatheringSystem.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 
@@ -178,6 +179,13 @@ Outcome GatheringSystem::resolve(const Context& context) {
     const float roll = (float)(rng_ % 1000u) / 1000.f;
 
     int units = node.baseYield + (def ? def->yieldBonus : 0);
+    if (context.yieldMultiplier > 1.f || !context.favoredResourceId.empty()) {
+        float mult = context.yieldMultiplier;
+        if (!context.favoredResourceId.empty() && node.id == context.favoredResourceId) {
+            mult *= 1.75f;
+        }
+        units = std::max(1, (int)std::lround((float)units * mult));
+    }
     const float bonusChance = node.bonusChance + (def ? def->doubleChance : 0.f);
     const bool bonus = roll < bonusChance;
     if (bonus) units *= 2;

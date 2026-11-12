@@ -284,6 +284,47 @@ final class DioniteBridge {
         return String(cString: buffer)
     }
 
+    // MARK: Spaceship & planets
+
+    var shipStageCount: Int32 { dionite_ship_stage_count() }
+    var shipStage: Int32 { dionite_ship_stage() }
+    var shipReady: Bool { dionite_ship_ready() != 0 }
+    var shipBuilding: Bool { dionite_ship_building() != 0 }
+    var shipProgress: Float { dionite_ship_progress() }
+    var shipCanBuild: Bool { dionite_ship_can_build() != 0 }
+    var planetCount: Int32 { dionite_planet_count() }
+    var planetActive: Bool { dionite_planet_active() != 0 }
+    var planetSeed: UInt64 { dionite_planet_seed() }
+    var planetCurrent: Int32 { dionite_planet_current() }
+
+    var planetNameText: String {
+        var value = hud.planetName
+        return string(from: &value, capacity: 40)
+    }
+
+    var shipStatusText: String {
+        var buffer = [CChar](repeating: 0, count: 128)
+        guard dionite_ship_status(&buffer, 128) != 0 else { return "" }
+        return String(cString: buffer)
+    }
+
+    func shipStageInfo(_ index: Int32) -> DIShipStageInfo? {
+        var info = DIShipStageInfo()
+        guard dionite_ship_stage_info(index, &info) != 0 else { return nil }
+        return info
+    }
+
+    func planetInfo(_ index: Int32) -> DIPlanetInfo? {
+        var info = DIPlanetInfo()
+        guard dionite_planet_info(index, &info) != 0 else { return nil }
+        return info
+    }
+
+    @discardableResult
+    func shipBuild() -> Bool { dionite_ship_build() != 0 }
+    @discardableResult
+    func spaceTravel(_ planetIndex: Int32) -> Bool { dionite_space_travel(planetIndex) != 0 }
+
     // MARK: Game flow
 
     func respawn() { dionite_respawn() }

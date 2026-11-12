@@ -34,6 +34,10 @@ public:
     /// Start a trip. `region` is the destination, `currentRegion` the one the
     /// player stands in, `unlockedRegions` the count already opened.
     bool travelBegin(int region, int currentRegion, int unlockedRegions, std::string* reason);
+    /// Space trip on the same stamina/time machinery. `seed` identifies the
+    /// destination planet; the arrival is reported separately.
+    bool travelBeginSpace(uint64_t seed, std::string* reason);
+    uint64_t takeSpaceArrival();
 
     bool owned(int index) const;
     int  ownedCount() const { return (int)owned_.size(); }
@@ -70,6 +74,8 @@ private:
     float travelDuration_ = kBaseTravelSeconds;
     int destination_ = -1;
     int arrival_ = -1;
+    uint64_t spaceSeed_ = 0;
+    uint64_t spaceArrival_ = 0;
     std::string status_;
 };
 

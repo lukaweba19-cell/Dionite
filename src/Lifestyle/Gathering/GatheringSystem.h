@@ -24,6 +24,9 @@ struct Context {
     int region = 0;
     int playerLevel = 1;
     bool nearNode = false;
+    /// Planet modifiers: global yield scale plus a favoured node id.
+    float yieldMultiplier = 1.f;
+    std::string favoredResourceId;
 };
 
 struct NodeState {
@@ -80,6 +83,7 @@ public:
     int  totalResourceUnits() const;
     const std::vector<std::pair<std::string, int>>& resources() const { return resources_; }
     std::vector<std::pair<std::string, int>>& resourcesRef() { return resources_; }
+    const std::vector<std::pair<std::string, int>>& resourcesRef() const { return resources_; }
     /// Grant units directly (structure income, rewards).
     void grantResource(const std::string& id, int units) { addStack(id, units); }
 

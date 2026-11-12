@@ -204,6 +204,25 @@ int32_t dionite_region_count(void) DI_NOEXCEPT;
 int32_t dionite_region_label(int32_t index, char* out, int32_t cap) DI_NOEXCEPT;
 int32_t dionite_unlocked_regions(void) DI_NOEXCEPT;
 
+// -- Spaceship & planets ------------------------------------------------------
+// Install the ship stage by stage with gold + gathered resources, then launch
+// through the normal travel machinery to a seed-generated planet.
+int32_t  dionite_ship_stage_count(void) DI_NOEXCEPT;
+int32_t  dionite_ship_stage_info(int32_t index, DIShipStageInfo* out) DI_NOEXCEPT;
+int32_t  dionite_ship_build(void) DI_NOEXCEPT;
+int32_t  dionite_ship_can_build(void) DI_NOEXCEPT;
+int32_t  dionite_ship_ready(void) DI_NOEXCEPT;
+int32_t  dionite_ship_stage(void) DI_NOEXCEPT;
+int32_t  dionite_ship_building(void) DI_NOEXCEPT;
+float    dionite_ship_progress(void) DI_NOEXCEPT;
+int32_t  dionite_ship_status(char* out, int32_t cap) DI_NOEXCEPT;
+int32_t  dionite_planet_count(void) DI_NOEXCEPT;
+int32_t  dionite_planet_info(int32_t index, DIPlanetInfo* out) DI_NOEXCEPT;
+int32_t  dionite_planet_current(void) DI_NOEXCEPT;   // index, -1 when dirtside
+int32_t  dionite_planet_active(void) DI_NOEXCEPT;
+uint64_t dionite_planet_seed(void) DI_NOEXCEPT;
+int32_t  dionite_space_travel(int32_t planetIndex) DI_NOEXCEPT;
+
 // -- Inventory ---------------------------------------------------------------
 
 int32_t dionite_inventory_count(void) DI_NOEXCEPT;

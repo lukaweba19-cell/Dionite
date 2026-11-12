@@ -150,6 +150,16 @@ typedef struct DIHud {
     float    travelStamina;
     float    travelStaminaMax;
     char     travelVehicle[24];
+
+    // -- Spaceship / planets ------------------------------------------------
+    int32_t  shipStage;       // installed stages
+    int32_t  shipStageCount;  // total stages
+    int32_t  shipReady;       // 1 when the ship can launch
+    int32_t  shipBuilding;    // 1 while a stage is being installed
+    int32_t  planetActive;    // 1 while standing on a generated planet
+    float    shipProgress;    // current stage install progress 0..1
+    uint64_t planetSeed;      // seed of the planet underfoot (0 = none)
+    char     planetName[40];
 } DIHud;
 
 // Identifiers for the string fields of DIHud, consumed through the
@@ -310,6 +320,40 @@ typedef struct DIVehicleInfo {
     float   fishingLuck;
     float   sellBonus;
 } DIVehicleInfo;
+
+// -- Ship construction row (shipyard sheet) ---------------------------------
+typedef struct DIShipStageInfo {
+    char    name[32];
+    char    description[112];
+    char    costText[160];
+    int32_t index;
+    int32_t levelReq;
+    int32_t goldCost;
+    int32_t buildSeconds;
+    int32_t complete;
+    int32_t building;
+    int32_t isNext;       // 1 for the stage the shipyard is working on
+    int32_t canBuild;     // gates checked in core
+    float   progress;     // 0..1 for the stage being installed
+} DIShipStageInfo;
+
+// -- Planet row (shipyard destination chart) --------------------------------
+typedef struct DIPlanetInfo {
+    char     name[40];        // generated from the seed
+    char     traits[112];     // generated feature line
+    char     biomeName[24];   // palette / biome family
+    char     resourceName[32];// dominant resource
+    uint64_t seed;
+    int32_t  index;
+    int32_t  biome;
+    int32_t  difficulty;      // 1..10
+    int32_t  size;
+    int32_t  weather;
+    int32_t  current;         // 1 when this is the planet underfoot
+    int32_t  reachable;       // 1 when the ship is space-worthy
+    float    richness;
+    float    hazard;
+} DIPlanetInfo;
 
 // -- Remote players (player hubs / presence) -------------------------------
 #define DI_MAX_REMOTE_PLAYERS 16
