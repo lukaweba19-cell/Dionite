@@ -1,0 +1,82 @@
+// ============================================================================
+// Dionite — ContentDb behaviour test.
+//
+// Proves the runtime content loader actually reads the manifest, validates the
+// packs and fails by name on bad content instead of falling back to C++ tables.
+// ============================================================================
+#include "Core/Content/ContentDb.h"
+
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <string>
+
+namespace {
+
+int g_checks = 0;
+int g_failures = 0;
+
+void check(bool ok, const char* what) {
+    ++g_checks;
+    if (ok) {
+        std::printf("  ok   %s\n", what);
+    } else {
+        ++g_failures;
+        std::printf("  FAIL %s\n", what);
+    }
+}
+
+} // namespace
+
+int main() {
+    using dionite::core::ContentDb;
+
+    ContentDb db;
+    std::string error;
+    check(db.loadFromDirectory("assets/data", error), "content manifest and packs load");
+    if (!error.empty()) std::printf("    error: %s\n", error.c_str());
+    check(db.loaded(), "database reports loaded");
+    check(db.classCount() == 5, "five classes load from JSON");
+    check(db.biomeCount() == 5, "five biomes load from JSON");
+    check(db.weaponCount() == 7, "seven weapon templates load from JSON");
+    check(db.classById("crusader") != nullptr, "class lookup by stable id works");
+    check(db.classById("not_a_class") == nullptr, "unknown class id returns null");
+    check(db.weaponById("pistol") != nullptr, "weapon lookup by stable id works");
+    check(db.biomeById("ashen_wastes") != nullptr, "biome lookup by stable id works");
+
+    // A missing manifest must fail by name, not silently use defaults.
+    const std::string empty = "build/content_empty";
+    std::filesystem::remove_all(empty);
+    std::filesystem::create_directories(empty);
+    ContentDb missing;
+    std::string missingError;
+    check(!missing.loadFromDirectory(empty, missingError), "missing manifest is rejected");
+    check(missingError.find("manifest.json") != std::string::npos,
+          "missing manifest error names the file");
+
+    // A pack with a duplicate id must fail validation.
+    const std::string bad = "build/content_bad";
+    std::filesystem::remove_all(bad);
+    std::filesystem::create_directories(bad);
+    {
+        std::ofstream(bad + "/manifest.json")
+            << R"({"$schema":"dionite-content-manifest-v1","version":1,"packs":[)"
+               R"({"id":"classes","file":"classes.json","root":"classes"},)"
+               R"({"id":"biomes","file":"biomes.json","root":"biomes"},)"
+               R"({"id":"loot","file":"loot_tables.json","arrays":["weapons"]}]})";
+        std::ofstream(bad + "/classes.json") << R"({"classes":[{"id":"a"},{"id":"a"}]})";
+        std::ofstream(bad + "/biomes.json") << R"({"biomes":[{"id":"b","name":"B"}]})";
+        std::ofstream(bad + "/loot_tables.json") << R"({"weapons":[{"id":"w","name":"W"}]})";
+    }
+    ContentDb duplicate;
+    std::string duplicateError;
+    check(!duplicate.loadFromDirectory(bad, duplicateError), "duplicate content id is rejected");
+    check(duplicateError.find("duplicate id") != std::string::npos,
+          "duplicate id error names the problem");
+
+    std::filesystem::remove_all(empty);
+    std::filesystem::remove_all(bad);
+
+    std::printf("CONTENT %d checks / %d failures\n", g_checks, g_failures);
+    return g_failures == 0 ? 0 : 1;
+}

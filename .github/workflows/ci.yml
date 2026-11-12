@@ -41,6 +41,33 @@ jobs:
       - name: Compile gate and verifier
         run: sh ./scripts/ci/core.sh
 
+  content:
+    name: Content packs (manifest, ids, cross-refs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate content
+        run: sh ./scripts/ci/content.sh
+
+  abi:
+    name: C ABI behaviour harness
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run the ABI harness
+        run: sh ./scripts/ci/abi.sh
+
+  sanitize:
+    name: ASan + UBSan
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verifier and ABI harness under sanitizers
+        run: sh ./scripts/ci/sanitize.sh
+
   server:
     name: Server API suite (embedded PostgreSQL)
     runs-on: ubuntu-latest

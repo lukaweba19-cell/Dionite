@@ -1,0 +1,9 @@
+{
+  "$schema": "dionite-content-manifest-v1",
+  "version": 1,
+  "packs": [
+    { "id": "classes", "file": "classes.json", "root": "classes" },
+    { "id": "biomes", "file": "biomes.json", "root": "biomes" },
+    { "id": "loot", "file": "loot_tables.json", "arrays": ["rarities", "weapons", "affixes"] }
+  ]
+}

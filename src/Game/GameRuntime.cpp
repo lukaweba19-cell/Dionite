@@ -464,7 +464,7 @@ void GameRuntime::generateLevel(int region, int stage, bool spire) {
     player_.clearNavTarget();
     player_.stats().invulnTimer = 1.5f;
     camera_ = player::GameCamera();
-    camera_.follow(spawnWorld_, 1.f);
+    camera_.follow(spawnWorld_, 1.f, rng_);
     if (!bootDone_) player_.stats().health = player_.stats().maxHealth;
 }
 
@@ -621,7 +621,7 @@ void GameRuntime::buildLevelGeometry(const world::Dungeon& d, const std::string&
             if (t == world::Tile::Void) continue;
             const float wx = (float)x * kTile;
             const float wz = (float)y * kTile;
-            const uint32_t h = (uint32_t)(x * 73856093) ^ (uint32_t)(y * 19349663);
+            const uint32_t h = ((uint32_t)x * 73856093u) ^ ((uint32_t)y * 19349663u);
             const float jitter = 0.94f + ((h >> 5) & 15) / 150.f;
 
             if (isFloorTile(t)) {
@@ -861,11 +861,25 @@ void GameRuntime::cameraPan(float deltaDeg) {
 // Simulation
 // ===========================================================================
 void GameRuntime::tick(float dt) {
-    if (!bootDone_) return;
-    if (paused_) return;
-    if (dt <= 0.f) return;
-    if (dt > 0.1f) dt = 0.1f;
+    if (!bootDone_ || paused_ || dt <= 0.f) return;
+    // Cap the incoming frame so a debugger pause or background stall cannot
+    // spiral into hundreds of catch-up steps.
+    if (dt > 0.25f) dt = 0.25f;
 
+    accumulator_ += dt;
+    int steps = 0;
+    while (accumulator_ + 1e-6f >= kFixedDt && steps < kMaxFixedSteps) {
+        stepFixed(kFixedDt);
+        accumulator_ -= kFixedDt;
+        ++steps;
+    }
+    // Drop time we could not simulate rather than simulating it forever.
+    if (accumulator_ >= kFixedDt) accumulator_ = 0.f;
+    if (accumulator_ < 0.f) accumulator_ = 0.f;
+    interpolationAlpha_ = accumulator_ / kFixedDt;
+}
+
+void GameRuntime::stepFixed(float dt) {
     time_ += dt;
     playSeconds_ += dt;
 
@@ -903,7 +917,7 @@ void GameRuntime::tick(float dt) {
     updateRemotes(dt);
 
     if (dead_) {
-        camera_.follow(player_.position(), dt);
+        camera_.follow(player_.position(), dt, rng_);
         updateEffects(dt);
         return;
     }
@@ -961,7 +975,7 @@ void GameRuntime::tick(float dt) {
     // the camera keeps following and effects/audio keep running.
     if (fishing_.busy() || fishing_.awaitingDecision()) {
         updateFishing(dt);
-        camera_.follow(player_.position(), dt);
+        camera_.follow(player_.position(), dt, rng_);
         updateEffects(dt);
         updateAudioState(dt);
         return;
@@ -1002,7 +1016,6 @@ void GameRuntime::updateMovement(float dt) {
         pathRepathTimer_ = 1.4f;
     }
 
-    bool navActive = false;
     if (hasNavGoal_) {
         if (!navPath_.empty()) {
             math::Vec3 wp = navPath_.front();
@@ -1030,14 +1043,16 @@ void GameRuntime::updateMovement(float dt) {
             in.clickToMove = true;
             in.hasMouseWorld = true;
             in.mouseWorld = aim;
-            navActive = true;
         } else if (navPath_.empty()) {
             hasNavGoal_ = false;
         }
     }
 
     // ---- auto-aim when no right-stick / cursor is given --------------------
-    if (!navActive && inputAim_.length() <= 0.18f) {
+    // Auto-aim whenever the player is not steering with the right stick, even
+    // while click-to-move navigation is active. Otherwise a stationary player
+    // keeps firing along the last movement direction and misses nearby targets.
+    if (inputAim_.length() <= 0.18f) {
         const math::Vec3 pp = player_.position();
         float best = 18.f * 18.f;
         const Enemy* target = nullptr;
@@ -1073,7 +1088,7 @@ void GameRuntime::updateMovement(float dt) {
         pathRepathTimer_ = 0.f; // blocked: recut the path next frame
     }
 
-    camera_.follow(player_.position(), dt);
+    camera_.follow(player_.position(), dt, rng_);
 }
 
 bool GameRuntime::walkableWorld(const math::Vec3& p) const {
@@ -1118,7 +1133,7 @@ void GameRuntime::updateCombat(float dt) {
     prevFire_ = inputFire_;
 
     if (inputFire_) {
-        weaponSys_.fire(weapon_, aimOrigin(), player_.aimDir(),
+        weaponSys_.fire(weapon_, aimOrigin(), player_.aimDir(), rng_,
             [this](const math::Vec3& o, const math::Vec3& v, float dmg, const std::string& col) {
                 auto* p = playerProj_.spawn();
                 if (!p) return;
@@ -1511,6 +1526,22 @@ void GameRuntime::updateBoss(float dtGame) {
 }
 
 // ---------------------------------------------------------------------------
+namespace {
+// Squared distance from point `p` to the segment [a,b]. Projectiles travel
+// more than a metre per fixed step, so point-in-sphere tests tunnel.
+float segmentDistanceSq(const math::Vec3& a, const math::Vec3& b, const math::Vec3& p) {
+    const math::Vec3 ab = b - a;
+    const math::Vec3 ap = p - a;
+    const float len2 = ab.x * ab.x + ab.y * ab.y + ab.z * ab.z;
+    float t = 0.f;
+    if (len2 > 1e-8f) t = (ap.x * ab.x + ap.y * ab.y + ap.z * ab.z) / len2;
+    t = std::max(0.f, std::min(1.f, t));
+    const math::Vec3 q{a.x + ab.x * t, a.y + ab.y * t, a.z + ab.z * t};
+    const math::Vec3 d = p - q;
+    return d.x * d.x + d.y * d.y + d.z * d.z;
+}
+} // namespace
+
 void GameRuntime::updateProjectiles(float dtGame) {
     playerProj_.update(dtGame);
     enemyProj_.update(dtGame);
@@ -1520,7 +1551,7 @@ void GameRuntime::updateProjectiles(float dtGame) {
             if (en.corpseTimer > 0.f || en.e.stats.hp <= 0.f) continue;
             const math::Vec3 c = en.e.position + math::Vec3(0.f, 1.0f, 0.f);
             const float rr = 1.0f + p.radius;
-            if ((p.position - c).lengthSq() > rr * rr) continue;
+            if (segmentDistanceSq(p.prevPosition, p.position, c) > rr * rr) continue;
             const bool crit = rng_.range01() < player_.stats().critChance;
             float dmg = p.damage * (crit ? player_.stats().critMult : 1.f);
             damageEnemy(en, dmg, crit);
@@ -1534,7 +1565,7 @@ void GameRuntime::updateProjectiles(float dtGame) {
         const math::Vec3 c = player_.position() + math::Vec3(0.f, 1.0f, 0.f);
         enemyProj_.forEachAlive([&](combat::Projectile& p) {
             if (!p.alive) return;
-            if ((p.position - c).lengthSq() > 1.15f * 1.15f) return;
+            if (segmentDistanceSq(p.prevPosition, p.position, c) > 1.15f * 1.15f) return;
             p.alive = false;
             damagePlayer(p.damage, p.position);
         });
@@ -1922,7 +1953,7 @@ void GameRuntime::respawn() {
     potions_ = std::max(1, potions_);
     enemyProj_.clear();
     camera_ = player::GameCamera();
-    camera_.follow(spawnWorld_, 1.f);
+    camera_.follow(spawnWorld_, 1.f, rng_);
     toast(lost > 0 ? DI_EVENT_INFO : DI_EVENT_DANGER,
           "You rise again. %d gold was lost to the dark.", lost);
     postSound(audio::Sound::Shrine, spawnWorld_, 0.85f, 0.92f);

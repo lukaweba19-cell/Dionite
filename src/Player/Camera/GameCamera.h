@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Math/Vector.h"
 #include "Core/Math/Matrix.h"
+#include "Core/Math/Random.h"
 #include <algorithm>
 
 namespace dionite::player {
@@ -29,7 +30,7 @@ public:
     GameCamera() = default;
 
     // Update follow position. `targetWorldPos` is the player feet position.
-    void follow(const math::Vec3& targetWorldPos, float dt) {
+    void follow(const math::Vec3& targetWorldPos, float dt, math::Random& rng) {
         // Apply yaw offset from user pan, clamped
         userYawDeg_ = std::max(-cfg_.maxYawDelta, std::min(cfg_.maxYawDelta, userYawDeg_));
 
@@ -54,9 +55,9 @@ public:
         if (shakeTime_ > 0.f) {
             shakeTime_ -= dt;
             float k = std::max(0.f, shakeTime_) * shakeIntensity_;
-            shakeOffset_ = math::Vec3((std::rand() % 200 - 100) * 0.01f * k,
-                                       (std::rand() % 200 - 100) * 0.01f * k,
-                                       (std::rand() % 200 - 100) * 0.01f * k);
+            shakeOffset_ = math::Vec3(rng.rangeF(-1.f, 1.f) * k,
+                                       rng.rangeF(-1.f, 1.f) * k,
+                                       rng.rangeF(-1.f, 1.f) * k);
         } else {
             shakeOffset_ = {};
         }

@@ -3,6 +3,7 @@
 // ============================================================================
 #pragma once
 #include "Core/Math/Vector.h"
+#include "Core/Math/Random.h"
 #include <string>
 #include <vector>
 #include <memory>
@@ -63,6 +64,7 @@ class WeaponSystem {
 public:
     // Fires the weapon if cooldown allows. Returns true if it fired.
     bool fire(WeaponBase& w, const math::Vec3& origin, const math::Vec3& dir,
+              math::Random& rng,
               std::function<void(const math::Vec3&, const math::Vec3&, float, const std::string&)> spawnProj) {
         if (w.currentFireCd > 0 || w.reloading) return false;
         if (w.currentMagazine <= 0) { w.reloading = true; w.reloadTimer = w.reloadTime; return false; }
@@ -73,7 +75,7 @@ public:
         int pellets = std::max(1, w.pellets);
         for (int i = 0; i < pellets; ++i) {
             math::Vec3 d = dir;
-            float a = ((std::rand() % 1000) / 1000.f - 0.5f) * effSpread * 2.f;
+            float a = (rng.unit() - 0.5f) * effSpread * 2.f;
             float cs = std::cos(a), sn = std::sin(a);
             math::Vec3 rd{ d.x * cs - d.z * sn, d.y, d.x * sn + d.z * cs };
             spawnProj(origin, rd.normalized() * effSpeed, effDmg, w.projColor);

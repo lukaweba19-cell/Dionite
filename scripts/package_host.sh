@@ -38,8 +38,9 @@ $CXX -std=c++17 -O2 -g -Wall -Wextra -Werror -Wno-missing-field-initializers \
 
 # The server bundle only needs its sources; node_modules stays out of the
 # artifact (CI installs from package.json on the target).
-mkdir -p dist/host/server
+mkdir -p dist/host/server dist/host/assets
 cp -R server/src server/migrations server/bench server/test server/package.json dist/host/server/
+cp -R assets/data dist/host/assets/
 
 TARBALL="dist/dionite-core-$OS-$ARCH.tar.gz"
 tar -czf "$TARBALL" -C dist host
@@ -63,6 +64,7 @@ manifest = {
         'dionite_verify': 'dist/host/bin/dionite_verify',
         'dionite_bench': 'dist/host/bin/dionite_bench',
         'server_sources': 'dist/host/server',
+        'content': 'dist/host/assets/data',
         'tarball': tarball,
     },
     'tarball_sha256': h.hexdigest(),

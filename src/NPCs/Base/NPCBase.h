@@ -3,6 +3,7 @@
 // ============================================================================
 #pragma once
 #include "Core/Math/Vector.h"
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -29,7 +30,8 @@ public:
 
     virtual std::string greet() {
         if (greetingLines.empty()) return name_ + ": Welcome, wanderer.";
-        const auto& l = greetingLines[std::rand() % greetingLines.size()];
+        const size_t pick = std::hash<std::string>{}(id_) % greetingLines.size();
+        const auto& l = greetingLines[pick];
         return l.speaker + ": " + l.text;
     }
 

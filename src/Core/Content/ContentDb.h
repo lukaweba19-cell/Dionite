@@ -1,0 +1,42 @@
+// ============================================================================
+// Dionite — Content database.
+//
+// JSON is the source of truth for content. This loader reads the manifest,
+// validates every declared pack, and exposes typed document views. It never
+// falls back to a hardcoded table: a missing or invalid pack is a named error.
+// ============================================================================
+#pragma once
+
+#include <nlohmann/json.hpp>
+#include <string>
+
+namespace dionite::core {
+
+class ContentDb {
+public:
+    /// Loads `<dir>/manifest.json` and every pack it declares. On failure the
+    /// previous contents are left untouched and `error` names the file and
+    /// reason. Returns false; never throws.
+    bool loadFromDirectory(const std::string& dir, std::string& error);
+
+    bool loaded() const { return loaded_; }
+    int  classCount() const;
+    int  biomeCount() const;
+    int  weaponCount() const;
+
+    const nlohmann::json& classes() const { return classes_; }
+    const nlohmann::json& biomes() const { return biomes_; }
+    const nlohmann::json& weapons() const { return weapons_; }
+
+    const nlohmann::json* classById(const std::string& id) const;
+    const nlohmann::json* biomeById(const std::string& id) const;
+    const nlohmann::json* weaponById(const std::string& id) const;
+
+private:
+    bool loaded_ = false;
+    nlohmann::json classes_ = nlohmann::json::array();
+    nlohmann::json biomes_ = nlohmann::json::array();
+    nlohmann::json weapons_ = nlohmann::json::array();
+};
+
+} // namespace dionite::core

@@ -1,0 +1,132 @@
+// ============================================================================
+// Dionite — C ABI behaviour harness.
+//
+// The compile gate only proves the bridge parses. This boots the real ABI,
+// ticks it, drives the action catalogue, pulls generated geometry and audio
+// recipes, saves, reloads and shuts down. It is the host contract test.
+// ============================================================================
+#include "DioniteAPI.h"
+
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+namespace {
+
+int g_checks = 0;
+int g_failures = 0;
+
+void check(bool ok, const char* what) {
+    ++g_checks;
+    if (ok) {
+        std::printf("  ok   %s\n", what);
+    } else {
+        ++g_failures;
+        std::printf("  FAIL %s\n", what);
+    }
+}
+
+std::string saveDir() {
+    const std::string dir = "build/abi_save";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    return dir;
+}
+
+} // namespace
+
+int main() {
+    const std::string dir = saveDir();
+
+    check(dionite_abi_version() >= 2, "ABI version is reported");
+    check(dionite_is_running() == 0, "runtime starts stopped");
+    check(dionite_boot(nullptr) == 0, "null boot params are rejected");
+    check(std::strlen(dionite_last_error()) > 0, "rejected boot names its error");
+
+    DIBootParams params{};
+    params.saveDir = dir.c_str();
+    params.seed = 0x5EED1234ULL;
+    params.classId = 0;
+    params.hasSave = 0;
+    params.width = 1280;
+    params.height = 720;
+    check(dionite_boot(&params) == 1, "boot succeeds");
+    check(dionite_is_running() == 1, "runtime reports running");
+    check(dionite_save_version() >= 4, "save schema version is reported");
+
+    const DIFrame* frame = dionite_frame();
+    check(frame && frame->camera && frame->hud, "first frame has camera and HUD");
+    check(std::strlen(dionite_hud_text(DI_HUD_TEXT_CLASS)) > 0, "HUD class text is populated");
+
+    for (int i = 0; i < 180; ++i) dionite_tick(1.f / 60.f);
+    check(dionite_play_seconds() > 2.0f, "fixed-step ticks advance play time");
+
+    const int actionCount = dionite_action_count();
+    check(actionCount >= 30, "action catalogue is exposed");
+    bool saveAction = false;
+    for (int i = 0; i < actionCount; ++i) {
+        DIActionInfo info{};
+        check(dionite_action_info(i, 0, &info) == 1, "action row resolves");
+        check(info.id[0] != '\0' && info.name[0] != '\0', "action row has id and name");
+        if (std::strcmp(info.id, "save") == 0) {
+            saveAction = info.enabled != 0;
+            check(dionite_action_invoke(i, 0) == 1, "save action dispatches");
+        }
+    }
+    check(saveAction, "save action is enabled on a live run");
+    check(dionite_save_exists(dir.c_str()) == 1, "save action writes the save file");
+
+    const int needed = dionite_save_json(nullptr, 0);
+    check(needed > 16, "save JSON reports its length");
+    std::vector<char> save(static_cast<size_t>(needed) + 1, '\0');
+    check(dionite_save_json(save.data(), static_cast<int>(save.size())) == needed,
+          "save JSON copy returns the full length");
+    check(save.front() == '{' && save[static_cast<size_t>(needed) - 1] == '}',
+          "save JSON is a complete object");
+
+    const int assetCount = dionite_asset_count();
+    check(assetCount == 8, "eight procedural asset kinds are exposed");
+    for (int i = 0; i < assetCount; ++i) {
+        DIAssetInfo info{};
+        check(dionite_asset_info(i, 1234u, 0, &info) == 1, "asset info resolves");
+        check(info.vertexCount > 0 && info.triangleCount > 0, "asset has real geometry");
+        std::vector<DIAssetVertex> vertices(static_cast<size_t>(info.vertexCount));
+        std::vector<uint32_t> indices(static_cast<size_t>(info.triangleCount) * 3);
+        check(dionite_asset_mesh(i, 1234u, 0, vertices.data(),
+                                 static_cast<int>(vertices.size()),
+                                 indices.data(),
+                                 static_cast<int>(indices.size())) == 1,
+              "asset mesh copies");
+        bool inRange = true;
+        for (uint32_t index : indices) {
+            if (index >= vertices.size()) inRange = false;
+        }
+        check(inRange, "asset indices stay inside the vertex buffer");
+    }
+
+    const int recipeCount = dionite_audio_recipe_count();
+    check(recipeCount >= 40, "procedural audio recipes are exposed");
+    DIRecipe recipe{};
+    check(dionite_audio_recipe(1, &recipe) == 1, "recipe for a real sound resolves");
+    check(recipe.duration > 0.f && recipe.gain > 0.f, "recipe has a playable envelope");
+
+    check(dionite_region_count() == 5, "region count matches the runtime");
+    check(dionite_pet_species_count() > 0, "pet catalogue is exposed");
+    check(dionite_build_count() == 12, "build catalogue is exposed");
+    check(dionite_vehicle_count() == 12, "vehicle catalogue is exposed");
+
+    dionite_shutdown();
+    check(dionite_is_running() == 0, "shutdown stops the runtime");
+
+    params.hasSave = 1;
+    check(dionite_boot(&params) == 1, "boot from the written save succeeds");
+    check(dionite_resumed_save() == 1, "the runtime reports a resumed save");
+    dionite_shutdown();
+
+    std::filesystem::remove_all(dir);
+    std::printf("ABI %d checks / %d failures\n", g_checks, g_failures);
+    return g_failures == 0 ? 0 : 1;
+}

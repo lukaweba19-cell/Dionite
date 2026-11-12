@@ -7,6 +7,9 @@ so the same commands are reproducible locally. A failing job names its stage.
 |---|---|---|---|
 | `lint` | `sh scripts/ci/lint.sh` | ubuntu-latest | Shell and JS syntax, JSON validity, workflow YAML parses, no `TODO`/`FIXME` markers |
 | `core` | `sh scripts/ci/core.sh` | ubuntu-latest | Every `src/**/*.cpp` + bridge compiles under `-Wall -Wextra -Werror`; verifier passes |
+| `content` | `sh scripts/ci/content.sh` | ubuntu-latest | Content manifest, pack files, unique stable IDs and cross-references validate |
+| `abi` | `sh scripts/ci/abi.sh` | ubuntu-latest | Real C ABI boots, ticks, saves/reloads, and serves actions, assets and audio recipes |
+| `sanitize` | `sh scripts/ci/sanitize.sh` | ubuntu-latest | Verifier + ABI harness are ASan/UBSan clean |
 | `server` | `sh scripts/ci/server.sh` | ubuntu-latest | API suite runs all migrations and routes against embedded PostgreSQL |
 | `benchmark` | `sh scripts/ci/bench.sh` | ubuntu-latest | Core throughput + API latency meet recorded thresholds |
 | `smoke` | `sh scripts/ci/smoke.sh` | ubuntu-latest | Host package builds, manifest is valid, unpacked verifier passes |
@@ -22,7 +25,10 @@ All non-Apple stages are executed on this host as part of the phase:
 
 ```sh
 sh scripts/ci/lint.sh      # LINT OK
+sh scripts/ci/content.sh   # 13 ContentDb checks / 0 failures
 sh scripts/ci/core.sh      # compile gate clean + 455 checks / 0 failures
+sh scripts/ci/abi.sh       # 134 ABI checks / 0 failures
+sh scripts/ci/sanitize.sh  # 455 + 134 checks under ASan/UBSan (slow, ~5 min locally)
 sh scripts/ci/server.sh    # 9/9 API tests
 sh scripts/ci/bench.sh     # 5/5 core benchmarks + API latency gates
 sh scripts/ci/smoke.sh     # packaged verifier: 455 checks / 0 failures

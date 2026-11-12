@@ -11,6 +11,7 @@ namespace dionite::combat {
 
 struct Projectile {
     math::Vec3 position;
+    math::Vec3 prevPosition;   // start of this step, for swept collisions
     math::Vec3 velocity;
     float damage = 0.f;
     float radius = 6.f;
@@ -34,6 +35,7 @@ public:
     void update(float dt) {
         for (auto& p : pool_) {
             if (!p.alive) continue;
+            p.prevPosition = p.position;
             p.position += p.velocity * dt;
             p.lifetime -= dt;
             if (p.lifetime <= 0) p.alive = false;

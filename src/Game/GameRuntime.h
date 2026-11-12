@@ -68,6 +68,8 @@ public:
     void boot(const std::string& saveDir, int classId, uint64_t seed, bool hasSave);
     void shutdown();
     void tick(float dt);
+    /// Fraction (0..1) through the next fixed step, for render interpolation.
+    float interpolationAlpha() const { return interpolationAlpha_; }
     void resize(int width, int height);
     void setPaused(bool p) { paused_ = p; }
     bool paused() const { return paused_; }
@@ -311,6 +313,7 @@ private:
         bool alive = false;
     };
 
+    void stepFixed(float dt);
     void generateLevel(int region, int stage, bool spire);
     void spawnEnemies(const world::Dungeon& d, int region, int floorNo);
     void buildLevelGeometry(const world::Dungeon& d, const std::string& biomeMat);
@@ -558,6 +561,10 @@ private:
     std::deque<DIEvent> events_;
     float time_ = 0.f;
     float levelAspect_ = 16.f / 9.f;
+    static constexpr float kFixedDt = 1.f / 60.f;
+    static constexpr int   kMaxFixedSteps = 8;
+    float accumulator_ = 0.f;
+    float interpolationAlpha_ = 0.f;
 
     // level static geometry cache (split by blend pass)
     uint32_t assetSeed_ = 0;             // per-save prop variation seed
