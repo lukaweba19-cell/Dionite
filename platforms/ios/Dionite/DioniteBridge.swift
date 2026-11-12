@@ -226,6 +226,25 @@ final class DioniteBridge {
     @discardableResult
     func gatherSell() -> Int32 { dionite_gather_sell() }
 
+    // MARK: Building
+
+    var buildCount: Int32 { dionite_build_count() }
+    var buildPlaced: Int32 { dionite_build_placed() }
+    var buildPhase: Int32 { dionite_build_phase() }
+    var buildProgress: Float { dionite_build_progress() }
+
+    func buildInfo(_ index: Int32) -> DIStructureInfo? {
+        var info = DIStructureInfo()
+        guard dionite_build_info(index, &info) != 0 else { return nil }
+        return info
+    }
+
+    func buildCan(_ index: Int32) -> Bool { dionite_build_can(index) != 0 }
+    @discardableResult
+    func buildPlace(_ index: Int32) -> Bool { dionite_build_place(index) != 0 }
+    @discardableResult
+    func buildCollectIncome() -> Int32 { dionite_build_income() }
+
     // MARK: Game flow
 
     func respawn() { dionite_respawn() }

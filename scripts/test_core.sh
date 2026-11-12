@@ -25,6 +25,8 @@ $CXX -std=c++17 -O1 -g -Wall -Wextra -Werror -Wno-missing-field-initializers \
     src/Lifestyle/Hunting/HuntingSystem.cpp \
     src/Lifestyle/Gathering/GatherDatabase.cpp \
     src/Lifestyle/Gathering/GatheringSystem.cpp \
+    src/Lifestyle/Building/BuildingDatabase.cpp \
+    src/Lifestyle/Building/BuildingSystem.cpp \
     src/Combat/Weapons/WeaponBase.cpp \
     src/Loot/Items/ItemBase.cpp \
     src/Audio/AudioManager.cpp \

@@ -330,11 +330,106 @@ int main() {
         blobOk = parsed.value("version", -1) == (int)GameRuntime::kVersion &&
                  parsed.contains("inventory") && parsed.contains("quests") &&
                  parsed.contains("playSeconds") && parsed.contains("hunting") &&
-                 parsed.contains("pets") && parsed.contains("gathering");
+                 parsed.contains("pets") && parsed.contains("gathering") &&
+                 parsed.contains("building");
     } catch (...) {
         blobOk = false;
     }
     check(blobOk, "saveJson parses and carries the current schema");
+
+    // Building: catalogue, gates, payment, construction, effects and save state.
+    {
+        using namespace dionite::building;
+        checkf(structures().size() >= 12, "structure catalogue has %d entries",
+               (int)structures().size());
+        check(indexOf(structures()[0].id) == 0, "structure ids round-trip through indexOf");
+        check(std::string(categoryName(Category::Production)) == "Production",
+              "structure category names resolve");
+
+        std::vector<std::pair<std::string, int>> pack = {
+            { "res_0_0", 60 }, { "res_0_1", 60 }, { "res_0_2", 60 }, { "res_1_0", 60 },
+            { "res_1_1", 60 }, { "res_1_2", 60 }, { "res_1_3", 60 }, { "res_2_0", 60 },
+            { "res_2_1", 60 }, { "res_2_2", 60 }, { "res_3_0", 60 }, { "res_3_2", 60 },
+            { "res_4_0", 60 }, { "res_4_2", 60 },
+        };
+        BuildingSystem bs;
+        std::string reason;
+        int gold = 0;
+        check(!bs.place(11, 1, 0, 0.f, 0.f, &pack, &gold, &reason) && !reason.empty(),
+              "level gate rejects a trophy hall at level 1");
+        check(reason.find("level") != std::string::npos, "the rejection names the level gate");
+
+        gold = 5000;
+        check(!bs.place(9, 99, 0, 0.f, 0.f, &pack, &gold, &reason),
+              "region gate rejects the crystal array outside its region");
+        check(bs.place(9, 99, 32, 0.f, 0.f, &pack, &gold, &reason),
+              "the crystal array builds inside its region");
+
+        BuildingSystem fresh;
+        std::vector<std::pair<std::string, int>> empty;
+        int emptyGold = 0;
+        check(!fresh.place(0, 99, 0, 0.f, 0.f, &empty, &emptyGold, &reason),
+              "missing resources reject a campfire");
+        check(reason.find("Need") != std::string::npos, "the rejection names missing resources");
+
+        int buildGold = 500;
+        std::vector<std::pair<std::string, int>> buildPack = { { "res_0_0", 20 } };
+        check(fresh.place(0, 99, 0, 1.5f, 2.5f, &buildPack, &buildGold, &reason),
+              "a campfire is placed with resources and gold");
+        check(buildGold == 460, "placement deducts the gold cost");
+        check(buildPack[0].second == 15, "placement deducts the resource cost");
+        check(fresh.placedCount() == 1 && !fresh.placed()[0].complete,
+              "the structure starts under construction");
+        check(fresh.bonuses().fishingLuck == 0.f, "an unfinished structure grants no bonus");
+
+        fresh.update(8.1f);
+        check(fresh.placed()[0].complete, "construction completes after its build time");
+        check(fresh.bonuses().fishingLuck > 0.f, "the campfire feeds fishing luck");
+
+        buildGold = 500;
+        check(fresh.place(0, 99, 0, 3.f, 4.f, &buildPack, &buildGold, &reason),
+              "a second campfire is allowed by maxPerLevel");
+        buildPack = { { "res_0_0", 20 } };
+        buildGold = 500;
+        check(!fresh.place(0, 99, 0, 5.f, 6.f, &buildPack, &buildGold, &reason),
+              "the per-level limit rejects a third campfire");
+        check(reason.find("Already built") != std::string::npos,
+              "the rejection names the per-level limit");
+
+        // Production income.
+        std::vector<std::pair<std::string, int>> incomePack = {
+            { "res_0_2", 20 }, { "res_1_0", 20 },
+        };
+        int incomeGold = 2000;
+        check(fresh.place(6, 99, 0, 7.f, 8.f, &incomePack, &incomeGold, &reason),
+              "a lumber yard is placed");
+        fresh.update(61.f);
+        check(fresh.takeIncome() >= 6, "a completed lumber yard produces income");
+
+        // Save round-trip with one pending structure.
+        std::vector<std::pair<std::string, int>> dockPack = {
+            { "res_0_1", 20 }, { "res_2_1", 20 },
+        };
+        int dockGold = 2000;
+        check(fresh.place(4, 99, 0, 9.f, 10.f, &dockPack, &dockGold, &reason),
+              "a fishing dock starts construction");
+        fresh.update(10.f);
+        const float pending = fresh.placed().back().remaining;
+        check(pending > 0.f, "the dock is still under construction");
+
+        const std::string buildBlob = fresh.serialize();
+        BuildingSystem restored;
+        check(restored.deserialize(buildBlob), "building save parses");
+        check(restored.placedCount() == fresh.placedCount(),
+              "placed structures survive save/load");
+        check(restored.placed().back().remaining == pending,
+              "pending construction progress survives save/load");
+        check(restored.bonuses().fishingLuck == fresh.bonuses().fishingLuck,
+              "structure effects survive save/load");
+        check(restored.countFor(0, 0) == 2, "per-level counts survive save/load");
+        restored.update(pending + 0.5f);
+        check(restored.placed().back().complete, "pending construction still resolves after load");
+    }
 
     // Gathering: catalogue, tool gates, yields, depletion/regrow and save state.
     {

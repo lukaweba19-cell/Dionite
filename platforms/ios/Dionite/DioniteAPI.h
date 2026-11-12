@@ -172,6 +172,18 @@ int32_t dionite_gather_near(void) DI_NOEXCEPT;
 int32_t dionite_gather_resource_units(void) DI_NOEXCEPT;
 int32_t dionite_gather_equipped(void) DI_NOEXCEPT;
 
+// -- Building -----------------------------------------------------------------
+// Pay real gathered resources plus gold to raise a structure next to the
+// player. Construction takes time; completed structures feed existing systems.
+int32_t dionite_build_count(void) DI_NOEXCEPT;
+int32_t dionite_build_info(int32_t index, DIStructureInfo* out) DI_NOEXCEPT;
+int32_t dionite_build_can(int32_t index) DI_NOEXCEPT;
+int32_t dionite_build_place(int32_t index) DI_NOEXCEPT;
+int32_t dionite_build_phase(void) DI_NOEXCEPT;
+float   dionite_build_progress(void) DI_NOEXCEPT;
+int32_t dionite_build_placed(void) DI_NOEXCEPT;
+int32_t dionite_build_income(void) DI_NOEXCEPT;
+
 // -- Inventory ---------------------------------------------------------------
 
 int32_t dionite_inventory_count(void) DI_NOEXCEPT;

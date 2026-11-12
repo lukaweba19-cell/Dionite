@@ -264,6 +264,7 @@ final class HUDView: UIView {
     var onHunt: (() -> Void)?
     var onHuntStrike: (() -> Void)?
     var onGather: (() -> Void)?
+    var onBuild: (() -> Void)?
 
     private let bridge = DioniteBridge.shared
 
@@ -313,6 +314,7 @@ final class HUDView: UIView {
     private let huntLabel = UILabel()
     private let strikeButton = UIButton(type: .system)
     private let gatherLabel = UILabel()
+    private let buildLabel = UILabel()
     private var fishingPhase: Int32 = 0
 
     private let deathOverlay = UIView()
@@ -367,6 +369,13 @@ final class HUDView: UIView {
         gatherLabel.addGestureRecognizer(
             UITapGestureRecognizer(target: self, action: #selector(gatherTapped)))
         addSubview(gatherLabel)
+
+        buildLabel.font = Theme.body(11)
+        buildLabel.textColor = Theme.textSecondary
+        buildLabel.isUserInteractionEnabled = true
+        buildLabel.addGestureRecognizer(
+            UITapGestureRecognizer(target: self, action: #selector(buildTapped)))
+        addSubview(buildLabel)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -601,6 +610,7 @@ final class HUDView: UIView {
         petLabel.frame = CGRect(x: 16, y: height - 148, width: 220, height: 16)
         huntLabel.frame = CGRect(x: 16, y: height - 132, width: 260, height: 16)
         gatherLabel.frame = CGRect(x: 16, y: height - 116, width: 260, height: 16)
+        buildLabel.frame = CGRect(x: 16, y: height - 100, width: 260, height: 16)
         strikeButton.frame = CGRect(x: (width - 120) / 2, y: height - 366, width: 120, height: 38)
     }
 
@@ -684,6 +694,7 @@ final class HUDView: UIView {
     @objc private func huntTapped() { onHunt?() }
     @objc private func strikeTapped() { onHuntStrike?() }
     @objc private func gatherTapped() { onGather?() }
+    @objc private func buildTapped() { onBuild?() }
     @objc private func fishingBaitTapped() { onFishBait?() }
 
     // MARK: State
@@ -709,6 +720,9 @@ final class HUDView: UIView {
             huntLabel.textColor = Theme.textSecondary
         }
         strikeButton.isHidden = hud.huntPhase != 3
+
+        buildLabel.text = "BUILDING ▸"
+        buildLabel.textColor = Theme.textSecondary
 
         if hud.gatherNearNode != 0 || hud.gatherPhase != 0 {
             gatherLabel.text = hud.gatherNearNode != 0

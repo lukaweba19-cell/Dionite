@@ -79,6 +79,9 @@ public:
     int  resourceCount(const std::string& id) const;
     int  totalResourceUnits() const;
     const std::vector<std::pair<std::string, int>>& resources() const { return resources_; }
+    std::vector<std::pair<std::string, int>>& resourcesRef() { return resources_; }
+    /// Grant units directly (structure income, rewards).
+    void grantResource(const std::string& id, int units) { addStack(id, units); }
 
     /// Sell every gathered unit. Returns the gold granted.
     int sellResources();

@@ -208,6 +208,7 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
         pets_.reset();
         hunting_.reset();
         gathering_.reset();
+        building_.reset();
         playSeconds_ = 0.f;
         buildLoadout();
     }
@@ -787,7 +788,7 @@ void GameRuntime::tick(float dt) {
     }
 
     // Companions bond while summoned; their passives feed the rest of the frame.
-    pets_.update(dt, true);
+    pets_.update(dt * (1.f + building_.bonuses().petBond), true);
 
     // Hunting: refresh this level's tracks and advance any active stalk.
     rebuildHuntingTracks();
@@ -796,6 +797,13 @@ void GameRuntime::tick(float dt) {
     // Gathering: refresh the level's resource sites and advance a harvest.
     rebuildGatherSites();
     gathering_.update(dt, gatheringContext());
+
+    // Building: advance construction and collect production income.
+    building_.update(dt);
+    for (const auto& entry : building_.incomeStacks()) {
+        gathering_.grantResource(entry.first, entry.second);
+    }
+    if (!building_.incomeStacks().empty()) building_.clearIncome();
 
     // Fishing owns the frame while a line is out: movement and combat pause,
     // the camera keeps following and effects/audio keep running.
@@ -1890,6 +1898,50 @@ void GameRuntime::petCycleSlot(int slot, int delta) {
     pets_.cycleSlot(slot, delta, level_);
 }
 
+// Building
+int GameRuntime::buildLevelKey() const {
+    return region_ * 16 + std::min(3, stage_) + (spireMode_ ? 64 : 0);
+}
+
+bool GameRuntime::buildCan(int defIndex) const {
+    if (!building_.checkPlacement(defIndex, level_, buildLevelKey()).empty()) return false;
+    const auto& all = building::structures();
+    if (defIndex < 0 || defIndex >= (int)all.size()) return false;
+    const building::StructureDef& def = all[(size_t)defIndex];
+    if (gold_ < def.goldCost) return false;
+    for (const auto& cost : def.costs) {
+        int held = 0;
+        for (const auto& entry : gathering_.resources()) {
+            if (entry.first == cost.first) { held = entry.second; break; }
+        }
+        if (held < cost.second) return false;
+    }
+    return true;
+}
+
+bool GameRuntime::buildPlace(int defIndex) {
+    auto& pack = gathering_.resourcesRef();
+    std::string reason;
+    const math::Vec3 pos = player_.position();
+    if (!building_.place(defIndex, level_, buildLevelKey(), pos.x + 2.5f, pos.z + 1.5f,
+                         &pack, &gold_, &reason)) {
+        toast(DI_EVENT_INFO, "%s", reason.c_str());
+        return false;
+    }
+    toast(DI_EVENT_LOOT, "%s", building_.status().c_str());
+    return true;
+}
+
+int GameRuntime::buildIncome() {
+    int total = 0;
+    for (const auto& entry : building_.incomeStacks()) {
+        gathering_.grantResource(entry.first, entry.second);
+        total += entry.second;
+    }
+    building_.clearIncome();
+    return total;
+}
+
 // Gathering
 void GameRuntime::rebuildGatherSites() {
     const int key = region_ * 16 + std::min(3, stage_) + (spireMode_ ? 64 : 0);
@@ -1993,7 +2045,7 @@ int GameRuntime::gatherRepairTool(int toolIndex) {
 }
 
 int GameRuntime::gatherSellResources() {
-    const int gold = gathering_.sellResources();
+    const int gold = (int)((float)gathering_.sellResources() * (1.f + building_.bonuses().goldFind));
     if (gold > 0) {
         gold_ += gold;
         toast(DI_EVENT_LOOT, "Sold resources for %d gold", gold);
@@ -2039,7 +2091,7 @@ bool GameRuntime::huntingStrike() {
 }
 
 int GameRuntime::huntingSellTrophies() {
-    const int gold = hunting_.sellTrophies();
+    const int gold = (int)((float)hunting_.sellTrophies() * (1.f + building_.bonuses().goldFind));
     if (gold > 0) {
         gold_ += gold;
         toast(DI_EVENT_LOOT, "Sold trophies for %d gold", gold);
@@ -2048,7 +2100,7 @@ int GameRuntime::huntingSellTrophies() {
 }
 
 int GameRuntime::huntingSellMaterials() {
-    const int gold = hunting_.sellMaterials();
+    const int gold = (int)((float)hunting_.sellMaterials() * (1.f + building_.bonuses().goldFind));
     if (gold > 0) {
         gold_ += gold;
         toast(DI_EVENT_LOOT, "Sold materials for %d gold", gold);
@@ -2084,7 +2136,7 @@ hunting::Context GameRuntime::huntingContext() const {
     context.timeOfDay = (int)(time_ / 60.f) % 4;
     context.weather = (int)(time_ / 95.f) % 6;
     context.nearTracks = nearHuntingTracks();
-    context.luckBonus = pets_.bonus().luck;
+    context.luckBonus = pets_.bonus().luck + building_.bonuses().huntLuck;
     context.playerLevel = level_;
     return context;
 }
@@ -2117,7 +2169,7 @@ fishing::Context GameRuntime::fishingContext() const {
     context.timeOfDay = (int)(time_ / 60.f) % 4;
     context.weather = (int)(time_ / 95.f) % 6;
     context.nearWater = nearFishingWater();
-    context.luckBonus = pets_.bonus().luck;
+    context.luckBonus = pets_.bonus().luck + building_.bonuses().fishingLuck;
     context.powerBonus = 0.f;
     return context;
 }
@@ -2344,6 +2396,29 @@ void GameRuntime::rebuildInstances() {
         instAdd_.push_back(mkInst(spot.x, 0.03f, spot.z, 0.f, 3.4f, 1.f, 3.4f,
                                   withAlpha(rgb(150, 226, 190), 58), 0.9f,
                                   DI_MESH_QUAD, DI_FLAG_UNLIT, time_ * 0.7f));
+    }
+
+    // ---- structures -------------------------------------------------------
+    // Completed builds are solid stone-and-timber boxes; anything still rising
+    // reads as pale scaffolding with an amber ring.
+    for (const auto& placed : building_.placed()) {
+        if (placed.def < 0 || placed.def >= (int)building::structures().size()) continue;
+        const building::StructureDef& def = building::structures()[(size_t)placed.def];
+        if (placed.complete) {
+            const float height = 1.2f + 0.02f * (float)def.levelReq;
+            instOpaque_.push_back(mkInst(placed.x, 0.f, placed.z, 0.f,
+                                          1.6f, height, 1.6f,
+                                          rgb(126, 110, 90), 0.f,
+                                          DI_MESH_CAPSULE, 0));
+            instOpaque_.push_back(mkInst(placed.x, height, placed.z, 0.f,
+                                          1.9f, 0.18f, 1.9f,
+                                          withAlpha(rgb(64, 54, 42), 235), 0.f,
+                                          DI_MESH_QUAD, 0));
+        } else {
+            instAdd_.push_back(mkInst(placed.x, 0.02f, placed.z, 0.f, 1.8f, 1.f, 1.8f,
+                                      withAlpha(rgb(206, 176, 120), 90), 0.7f,
+                                      DI_MESH_QUAD, DI_FLAG_UNLIT, time_ * 1.4f));
+        }
     }
 
     // ---- corpses ----------------------------------------------------------
@@ -2857,6 +2932,13 @@ bool GameRuntime::loadSave() {
                 if (q.done) q.progress = q.target;
             }
         }
+        if (j.contains("building")) {
+            if (j["building"].is_string()) {
+                building_.deserialize(j["building"].get<std::string>());
+            } else {
+                building_.deserialize(j["building"].dump());
+            }
+        }
         if (j.contains("gathering")) {
             if (j["gathering"].is_string()) {
                 gathering_.deserialize(j["gathering"].get<std::string>());
@@ -2928,6 +3010,7 @@ std::string GameRuntime::buildSaveJson(bool pretty) const {
     j["pets"] = pets_.serialize();
     j["hunting"] = hunting_.serialize();
     j["gathering"] = gathering_.serialize();
+    j["building"] = building_.serialize();
 
     return pretty ? j.dump(2) : j.dump();
 }

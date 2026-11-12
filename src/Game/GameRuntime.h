@@ -37,6 +37,7 @@
 #include "Lifestyle/Pets/PetSystem.h"
 #include "Lifestyle/Hunting/HuntingSystem.h"
 #include "Lifestyle/Gathering/GatheringSystem.h"
+#include "Lifestyle/Building/BuildingSystem.h"
 #include "Progression/Levels/LevelSystem.h"
 #include "Progression/Classes/ClassRegistry.h"
 #include "Progression/Skills/LoadoutManager.h"
@@ -121,6 +122,14 @@ public:
     bool nearGatherNode() const;
     gathering::GatheringSystem& gathering() { return gathering_; }
     const gathering::GatheringSystem& gathering() const { return gathering_; }
+
+    // -- Building -----------------------------------------------------------
+    int  buildLevelKey() const;
+    bool buildCan(int defIndex) const;
+    bool buildPlace(int defIndex);
+    int  buildIncome();
+    building::BuildingSystem& building() { return building_; }
+    const building::BuildingSystem& building() const { return building_; }
 
     // -- Audio (drained by the platform synthesizer each frame) ------------
     audio::AudioManager& audio() { return audio_; }
@@ -414,6 +423,9 @@ private:
     std::vector<math::Vec3> gatherSpots_;
     std::vector<int> gatherSiteIndices_;
     int   gatherSiteKey_ = -1;
+
+    // building: placed structures + construction progress for this save
+    building::BuildingSystem building_;
     std::vector<math::Vec3> fishingSpots_;
     int   fishingSpotKey_ = -1;
     int   fishingLastPhase_ = 0;

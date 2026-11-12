@@ -492,6 +492,64 @@ int32_t dionite_hunt_sell_materials(void) noexcept {
     return g_rt ? g_rt->huntingSellMaterials() : 0;
 }
 
+int32_t dionite_build_count(void) noexcept {
+    return (int32_t)dionite::building::structures().size();
+}
+
+int32_t dionite_build_info(int32_t index, DIStructureInfo* out) noexcept {
+    if (!out || index < 0) return 0;
+    const auto& all = dionite::building::structures();
+    if (index >= (int32_t)all.size()) return 0;
+    const auto& def = all[(size_t)index];
+    std::memset(out, 0, sizeof(*out));
+    std::snprintf(out->name, sizeof(out->name), "%s", def.name.c_str());
+    std::snprintf(out->category, sizeof(out->category), "%s",
+                  dionite::building::categoryName(def.category));
+    std::snprintf(out->perk, sizeof(out->perk), "%s", def.perk.c_str());
+    out->levelReq = def.levelReq;
+    out->buildMs = def.buildSeconds * 1000;
+    out->goldCost = def.goldCost;
+    out->maxPerLevel = def.maxPerLevel;
+    out->region = def.region;
+    if (g_rt) {
+        std::snprintf(out->costText, sizeof(out->costText), "%s",
+                      g_rt->building().costText(index).c_str());
+        const int levelKey = g_rt->buildLevelKey();
+        out->placedHere = g_rt->building().countFor(index, levelKey);
+        for (const auto& placed : g_rt->building().placed()) {
+            if (placed.def != index || placed.levelKey != levelKey) continue;
+            if (placed.complete) ++out->completeHere;
+            else ++out->buildingHere;
+        }
+        out->canPlace = g_rt->buildCan(index) ? 1 : 0;
+    }
+    return 1;
+}
+
+int32_t dionite_build_can(int32_t index) noexcept {
+    return g_rt && g_rt->buildCan(index) ? 1 : 0;
+}
+
+int32_t dionite_build_place(int32_t index) noexcept {
+    return g_rt && g_rt->buildPlace(index) ? 1 : 0;
+}
+
+int32_t dionite_build_phase(void) noexcept {
+    return g_rt ? (int32_t)g_rt->building().phase() : 0;
+}
+
+float dionite_build_progress(void) noexcept {
+    return g_rt ? g_rt->building().lastProgress() : 0.f;
+}
+
+int32_t dionite_build_placed(void) noexcept {
+    return g_rt ? (int32_t)g_rt->building().placedCount() : 0;
+}
+
+int32_t dionite_build_income(void) noexcept {
+    return g_rt ? g_rt->buildIncome() : 0;
+}
+
 int32_t dionite_gather_count(void) noexcept {
     return (int32_t)dionite::gathering::nodes().size();
 }

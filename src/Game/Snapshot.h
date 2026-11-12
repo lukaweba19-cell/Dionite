@@ -269,6 +269,23 @@ typedef struct DIToolInfo {
     int32_t equipped;
 } DIToolInfo;
 
+// -- Buildable structure row (building sheet) -------------------------------
+typedef struct DIStructureInfo {
+    char    name[32];
+    char    category[16];
+    char    perk[96];
+    char    costText[128];
+    int32_t levelReq;
+    int32_t buildMs;
+    int32_t goldCost;
+    int32_t maxPerLevel;
+    int32_t region;       // -1 = any region
+    int32_t placedHere;
+    int32_t completeHere;
+    int32_t buildingHere;
+    int32_t canPlace;
+} DIStructureInfo;
+
 // -- Remote players (player hubs / presence) -------------------------------
 #define DI_MAX_REMOTE_PLAYERS 16
 
