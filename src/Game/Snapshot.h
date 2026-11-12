@@ -160,6 +160,11 @@ typedef struct DIHud {
     float    shipProgress;    // current stage install progress 0..1
     uint64_t planetSeed;      // seed of the planet underfoot (0 = none)
     char     planetName[40];
+
+    // -- Bazaar / factions --------------------------------------------------
+    int32_t  bazaarRank;         // Night Market standing (0..3)
+    int32_t  bazaarDiscountPct;  // percent off Night Market lots
+    char     bazaarFaction[32];
 } DIHud;
 
 // Identifiers for the string fields of DIHud, consumed through the
@@ -354,6 +359,42 @@ typedef struct DIPlanetInfo {
     float    richness;
     float    hazard;
 } DIPlanetInfo;
+
+// -- Faction row (bazaar sheet) ---------------------------------------------
+typedef struct DIFactionInfo {
+    char    name[32];
+    char    favors[24];       // which loop earns reputation
+    char    description[128];
+    char    rankName[16];
+    int32_t index;
+    int32_t rep;
+    int32_t nextRep;          // reputation needed for the next rank (-1 at top)
+    int32_t rank;             // 0..3
+    int32_t maxRank;
+    float   gatherYield;      // perk granted at this standing
+    float   goldFind;
+    float   saleBonus;
+} DIFactionInfo;
+
+// -- Bazaar lot row (bazaar sheet) ------------------------------------------
+typedef struct DIBazaarItem {
+    char    name[36];
+    char    category[20];
+    char    description[128];
+    char    factionName[32];
+    int32_t index;
+    int32_t kind;             // bazaar::StockKind
+    int32_t amount;
+    int32_t price;            // after the vendor's reputation discount
+    int32_t basePrice;
+    int32_t levelReq;
+    int32_t minRep;
+    int32_t stock;
+    int32_t maxStock;
+    int32_t restockLeft;      // seconds until the lot refills
+    int32_t canBuy;
+    int32_t region;
+} DIBazaarItem;
 
 // -- Remote players (player hubs / presence) -------------------------------
 #define DI_MAX_REMOTE_PLAYERS 16

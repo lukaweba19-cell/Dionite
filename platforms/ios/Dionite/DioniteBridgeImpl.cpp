@@ -571,6 +571,79 @@ float dionite_travel_stamina_max(void) noexcept {
     return g_rt ? g_rt->travel().staminaMax() : 0.f;
 }
 
+int32_t dionite_faction_count(void) noexcept {
+    return (int32_t)dionite::factions::factions().size();
+}
+
+int32_t dionite_faction_info(int32_t index, DIFactionInfo* out) noexcept {
+    if (!out || index < 0 || !g_rt) return 0;
+    const auto& all = dionite::factions::factions();
+    if (index >= (int32_t)all.size()) return 0;
+    const auto& def = all[(size_t)index];
+    const auto& sys = g_rt->factions();
+    const dionite::factions::Rank rank = sys.rank(index);
+    std::memset(out, 0, sizeof(*out));
+    std::snprintf(out->name, sizeof(out->name), "%s", def.name.c_str());
+    std::snprintf(out->favors, sizeof(out->favors), "%s",
+                  dionite::factions::favorName(def.favors));
+    std::snprintf(out->description, sizeof(out->description), "%s", def.description.c_str());
+    std::snprintf(out->rankName, sizeof(out->rankName), "%s",
+                  dionite::factions::rankName(rank));
+    out->index = index;
+    out->rep = sys.rep(index);
+    out->nextRep = dionite::factions::nextRankRep((int)rank);
+    out->rank = (int32_t)rank;
+    out->maxRank = dionite::factions::kRankCount - 1;
+    out->gatherYield = sys.bonus().gatherYield;
+    out->goldFind = sys.bonus().goldFind;
+    out->saleBonus = sys.bonus().saleBonus;
+    return 1;
+}
+
+int32_t dionite_faction_donate(int32_t factionIndex, int32_t resourceIndex) noexcept {
+    return g_rt && g_rt->factionDonate(factionIndex, resourceIndex) ? 1 : 0;
+}
+
+int32_t dionite_bazaar_count(void) noexcept {
+    return (int32_t)dionite::bazaar::stock().size();
+}
+
+int32_t dionite_bazaar_info(int32_t index, DIBazaarItem* out) noexcept {
+    if (!out || index < 0 || !g_rt) return 0;
+    const auto& all = dionite::bazaar::stock();
+    if (index >= (int32_t)all.size()) return 0;
+    const auto& def = all[(size_t)index];
+    const auto& sys = g_rt->bazaar();
+    const float discount = def.faction >= 0 ? g_rt->factions().priceMultiplier(def.faction) : 1.f;
+    const int vendorRep = def.faction >= 0 ? g_rt->factions().rep(def.faction) : 0;
+    std::memset(out, 0, sizeof(*out));
+    std::snprintf(out->name, sizeof(out->name), "%s", def.name.c_str());
+    std::snprintf(out->category, sizeof(out->category), "%s", def.category.c_str());
+    std::snprintf(out->description, sizeof(out->description), "%s", def.description.c_str());
+    std::snprintf(out->factionName, sizeof(out->factionName), "%s",
+                  def.faction >= 0
+                      ? dionite::factions::factions()[(size_t)def.faction].name.c_str()
+                      : "");
+    out->index = index;
+    out->kind = (int32_t)def.kind;
+    out->amount = def.amount;
+    out->price = sys.price(index, discount);
+    out->basePrice = def.basePrice;
+    out->levelReq = def.levelReq;
+    out->minRep = def.minRep;
+    out->stock = sys.stockLeft(index);
+    out->maxStock = def.maxStock;
+    out->restockLeft = sys.restockLeft(index);
+    out->region = def.region;
+    out->canBuy = sys.canBuy(index, g_rt->hudLevel(), vendorRep, g_rt->hudGold(),
+                             discount) ? 1 : 0;
+    return 1;
+}
+
+int32_t dionite_bazaar_buy(int32_t index) noexcept {
+    return g_rt && g_rt->bazaarBuy(index) ? 1 : 0;
+}
+
 int32_t dionite_ship_stage_count(void) noexcept {
     return (int32_t)dionite::space::shipStages().size();
 }

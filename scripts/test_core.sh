@@ -29,6 +29,8 @@ $CXX -std=c++17 -O1 -g -Wall -Wextra -Werror -Wno-missing-field-initializers \
     src/Lifestyle/Building/BuildingSystem.cpp \
     src/Lifestyle/Vehicles/VehicleDatabase.cpp \
     src/Lifestyle/Vehicles/TravelSystem.cpp \
+    src/Lifestyle/Factions/FactionSystem.cpp \
+    src/Lifestyle/Bazaar/BazaarSystem.cpp \
     src/Space/PlanetGenerator.cpp \
     src/Space/ShipSystem.cpp \
     src/Combat/Weapons/WeaponBase.cpp \

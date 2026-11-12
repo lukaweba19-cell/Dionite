@@ -223,6 +223,17 @@ int32_t  dionite_planet_active(void) DI_NOEXCEPT;
 uint64_t dionite_planet_seed(void) DI_NOEXCEPT;
 int32_t  dionite_space_travel(int32_t planetIndex) DI_NOEXCEPT;
 
+// -- Bazaar & factions ---------------------------------------------------
+// Faction standing comes from playing the related loop and from donating
+// gathered resources; the bazaar spends gold on finite lots behind level and
+// reputation gates, and each vendor faction discounts its own stock.
+int32_t dionite_faction_count(void) DI_NOEXCEPT;
+int32_t dionite_faction_info(int32_t index, DIFactionInfo* out) DI_NOEXCEPT;
+int32_t dionite_faction_donate(int32_t factionIndex, int32_t resourceIndex) DI_NOEXCEPT;
+int32_t dionite_bazaar_count(void) DI_NOEXCEPT;
+int32_t dionite_bazaar_info(int32_t index, DIBazaarItem* out) DI_NOEXCEPT;
+int32_t dionite_bazaar_buy(int32_t index) DI_NOEXCEPT;
+
 // -- Inventory ---------------------------------------------------------------
 
 int32_t dionite_inventory_count(void) DI_NOEXCEPT;

@@ -254,6 +254,10 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
         building_.reset();
         travel_.reset();
         ship_.reset();
+        factions_.reset();
+        bazaar_.reset();
+        bazaarHealthBonus_ = 0;
+        bazaarResourceBonus_ = 0;
         planetActive_ = false;
         planetSeed_ = 0;
         g_planetArtActive = false;
@@ -266,6 +270,7 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
     audio_.setAmbient(ambientForRegion(region_));
     setupQuests(region_);
     generateLevel(region_, stage_, false);
+    applyBazaarBonuses();
     if (planetActive_ && planetSeed_ != 0) enterPlanet(planetSeed_);
 
     dead_ = false;
@@ -867,6 +872,9 @@ void GameRuntime::tick(float dt) {
             damagePlayer(planet_.hazard, player_.position());
         }
     }
+
+    // Bazaar: lots restock on their own timers.
+    bazaar_.update(dt);
 
     // Building: advance construction and collect production income.
     building_.update(dt);
@@ -1502,6 +1510,7 @@ void GameRuntime::killEnemy(size_t idx) {
     Enemy& en = enemies_[idx];
 
     ++kills_;
+    factions_.addRep(regionFaction(), en.boss ? 25 : (en.elite ? 4 : 1));
     awardXp((int)en.xp);
     updateQuests("kill", 1);
     if (!en.boss)
@@ -2001,6 +2010,92 @@ bool GameRuntime::shipCanBuild() const {
     return ship_.canBuildNext(level_, gold_, gathering_.resourcesRef());
 }
 
+int GameRuntime::regionFaction() const {
+    return std::max(0, std::min(4, region_));
+}
+
+void GameRuntime::applyBazaarBonuses() {
+    if (bazaarHealthBonus_ > 0) {
+        player_.stats().maxHealth += (float)bazaarHealthBonus_;
+        player_.stats().health = player_.stats().maxHealth;
+    }
+    if (bazaarResourceBonus_ > 0) {
+        resource_.maximum += (float)bazaarResourceBonus_;
+        resource_.current = resource_.maximum;
+    }
+}
+
+bool GameRuntime::bazaarBuy(int index) {
+    const auto& defs = bazaar::stock();
+    if (index < 0 || index >= (int)defs.size()) return false;
+    const bazaar::StockDef& def = defs[(size_t)index];
+    const int vendorRep = def.faction >= 0 ? factions_.rep(def.faction) : 0;
+    const float discount = def.faction >= 0 ? factions_.priceMultiplier(def.faction) : 1.f;
+
+    bazaar::Purchase purchase;
+    std::string reason;
+    if (!bazaar_.buy(index, level_, vendorRep, discount, &gold_, &purchase, &reason)) {
+        toast(DI_EVENT_INFO, "%s", reason.c_str());
+        return false;
+    }
+
+    switch (purchase.kind) {
+    case bazaar::StockKind::Potion:
+        potions_ += purchase.amount;
+        break;
+    case bazaar::StockKind::Resource:
+        gathering_.grantResource(purchase.payload, purchase.amount);
+        break;
+    case bazaar::StockKind::Reputation: {
+        const int factionIndex = factions::indexOf(purchase.payload);
+        factions_.addRep(factionIndex, purchase.amount);
+        break;
+    }
+    case bazaar::StockKind::Upgrade:
+        if (purchase.payload == "max_health") {
+            bazaarHealthBonus_ += purchase.amount;
+            player_.stats().maxHealth += (float)purchase.amount;
+            player_.stats().health = std::min(player_.stats().maxHealth,
+                                              player_.stats().health + (float)purchase.amount);
+        } else if (purchase.payload == "max_resource") {
+            bazaarResourceBonus_ += purchase.amount;
+            resource_.maximum += (float)purchase.amount;
+            resource_.current = std::min(resource_.maximum,
+                                         resource_.current + (float)purchase.amount);
+        }
+        break;
+    }
+
+    if (def.faction >= 0) factions_.addRep(def.faction, 2);
+    toast(DI_EVENT_LOOT, "%s — bought for %d gold", def.name.c_str(),
+          bazaar_.price(index, discount));
+    saveDirtyTimer_ = 0.5f;
+    return true;
+}
+
+bool GameRuntime::factionDonate(int factionIndex, int resourceIndex) {
+    const auto& nodes = gathering::nodes();
+    if (factionIndex < 0 || factionIndex >= (int)factions::factions().size()) return false;
+    if (resourceIndex < 0 || resourceIndex >= (int)nodes.size()) return false;
+    const std::string& resourceId = nodes[(size_t)resourceIndex].id;
+    if (gathering_.resourceCount(resourceId) < 5) {
+        toast(DI_EVENT_INFO, "Donation needs 5 units of %s",
+              nodes[(size_t)resourceIndex].name.c_str());
+        return false;
+    }
+    auto& pack = gathering_.resourcesRef();
+    for (auto& entry : pack) {
+        if (entry.first != resourceId) continue;
+        entry.second -= 5;
+    }
+    const int gained = factions_.addRep(factionIndex, 25);
+    toast(DI_EVENT_LOOT, "Donated 5 %s — %s +%d",
+          nodes[(size_t)resourceIndex].name.c_str(),
+          factions::factions()[(size_t)factionIndex].name.c_str(), gained);
+    saveDirtyTimer_ = 0.5f;
+    return true;
+}
+
 bool GameRuntime::spaceTravel(int planetIndex) {
     if (!ship_.ready()) {
         toast(DI_EVENT_DANGER, "The ship is not space-worthy yet");
@@ -2021,6 +2116,7 @@ bool GameRuntime::spaceTravel(int planetIndex) {
         return false;
     }
     ship_.launch();
+    factions_.addRep(3, 5);
     toast(DI_EVENT_INFO, "Launching for %s", target.name.c_str());
     return true;
 }
@@ -2170,10 +2266,9 @@ gathering::Context GameRuntime::gatheringContext() const {
     context.region = std::max(0, std::min(4, region_));
     context.playerLevel = level_;
     context.nearNode = nearGatherNode();
-    if (planetActive_) {
-        context.yieldMultiplier = planet_.richness;
-        context.favoredResourceId = planet_.dominantResourceId;
-    }
+    context.yieldMultiplier = (planetActive_ ? planet_.richness : 1.f) *
+                              (1.f + factions_.bonus().gatherYield);
+    if (planetActive_) context.favoredResourceId = planet_.dominantResourceId;
     return context;
 }
 
@@ -2233,9 +2328,12 @@ int GameRuntime::gatherRepairTool(int toolIndex) {
 }
 
 int GameRuntime::gatherSellResources() {
-    const int gold = (int)((float)gathering_.sellResources() * (1.f + building_.bonuses().goldFind + travel_.sellBonus()));
+    const int gold = (int)((float)gathering_.sellResources() * (1.f + building_.bonuses().goldFind
+                            + travel_.sellBonus() + factions_.bonus().goldFind
+                            + factions_.bonus().saleBonus));
     if (gold > 0) {
         gold_ += gold;
+        factions_.addRep(0, 3);
         toast(DI_EVENT_LOOT, "Sold resources for %d gold", gold);
     }
     return gold;
@@ -2279,18 +2377,24 @@ bool GameRuntime::huntingStrike() {
 }
 
 int GameRuntime::huntingSellTrophies() {
-    const int gold = (int)((float)hunting_.sellTrophies() * (1.f + building_.bonuses().goldFind + travel_.sellBonus()));
+    const int gold = (int)((float)hunting_.sellTrophies() * (1.f + building_.bonuses().goldFind
+                            + travel_.sellBonus() + factions_.bonus().goldFind
+                            + factions_.bonus().saleBonus));
     if (gold > 0) {
         gold_ += gold;
+        factions_.addRep(1, 3);
         toast(DI_EVENT_LOOT, "Sold trophies for %d gold", gold);
     }
     return gold;
 }
 
 int GameRuntime::huntingSellMaterials() {
-    const int gold = (int)((float)hunting_.sellMaterials() * (1.f + building_.bonuses().goldFind + travel_.sellBonus()));
+    const int gold = (int)((float)hunting_.sellMaterials() * (1.f + building_.bonuses().goldFind
+                            + travel_.sellBonus() + factions_.bonus().goldFind
+                            + factions_.bonus().saleBonus));
     if (gold > 0) {
         gold_ += gold;
+        factions_.addRep(1, 3);
         toast(DI_EVENT_LOOT, "Sold materials for %d gold", gold);
     }
     return gold;
@@ -2386,6 +2490,7 @@ bool GameRuntime::fishingResolve(bool keep) {
     if (!fishing_.resolve(keep, &gold)) return false;
     if (!keep && gold > 0) {
         gold_ += gold;
+        factions_.addRep(2, 2);
         saveDirtyTimer_ = 1.f;
     }
     toast(DI_EVENT_LOOT, "%s", fishing_.status().c_str());
@@ -2945,6 +3050,11 @@ bool GameRuntime::fillHud(DIHud& out) const {
         copyStr(out.travelVehicle, sizeof(out.travelVehicle), ride ? ride->name : "");
     }
 
+    out.bazaarRank = factions_.rankValue(4);
+    out.bazaarDiscountPct = (int)((1.f - factions_.priceMultiplier(4)) * 100.f + 0.5f);
+    copyStr(out.bazaarFaction, sizeof(out.bazaarFaction),
+            bazaar::stock().empty() ? "" : "Night Market");
+
     out.shipStage = ship_.stage();
     out.shipStageCount = ship_.stageCount();
     out.shipReady = ship_.ready() ? 1 : 0;
@@ -3139,6 +3249,18 @@ bool GameRuntime::loadSave() {
                 if (q.done) q.progress = q.target;
             }
         }
+        if (j.contains("factions")) {
+            if (j["factions"].is_string()) factions_.deserialize(j["factions"].get<std::string>());
+            else factions_.deserialize(j["factions"].dump());
+        }
+        if (j.contains("bazaar")) {
+            if (j["bazaar"].is_string()) bazaar_.deserialize(j["bazaar"].get<std::string>());
+            else bazaar_.deserialize(j["bazaar"].dump());
+        }
+        if (j.contains("bazaar_bonus")) {
+            bazaarHealthBonus_ = std::max(0, j["bazaar_bonus"].value("hp", 0));
+            bazaarResourceBonus_ = std::max(0, j["bazaar_bonus"].value("res", 0));
+        }
         if (j.contains("ship")) {
             if (j["ship"].is_string()) ship_.deserialize(j["ship"].get<std::string>());
             else ship_.deserialize(j["ship"].dump());
@@ -3236,6 +3358,9 @@ std::string GameRuntime::buildSaveJson(bool pretty) const {
     j["vehicles"] = travel_.serialize();
     j["ship"] = ship_.serialize();
     j["planet"] = { { "seed", (uint64_t)planetSeed_ }, { "active", planetActive_ ? 1 : 0 } };
+    j["factions"] = factions_.serialize();
+    j["bazaar"] = bazaar_.serialize();
+    j["bazaar_bonus"] = { { "hp", bazaarHealthBonus_ }, { "res", bazaarResourceBonus_ } };
 
     return pretty ? j.dump(2) : j.dump();
 }

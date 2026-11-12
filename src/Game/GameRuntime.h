@@ -41,6 +41,8 @@
 #include "Lifestyle/Vehicles/TravelSystem.h"
 #include "Space/ShipSystem.h"
 #include "Space/PlanetGenerator.h"
+#include "Lifestyle/Factions/FactionSystem.h"
+#include "Lifestyle/Bazaar/BazaarSystem.h"
 #include "Progression/Levels/LevelSystem.h"
 #include "Progression/Classes/ClassRegistry.h"
 #include "Progression/Skills/LoadoutManager.h"
@@ -150,6 +152,16 @@ public:
     // -- Spaceship / planets ------------------------------------------------
     bool shipBuildNext();
     bool shipCanBuild() const;
+
+    // -- Bazaar / factions ---------------------------------------------------
+    bool bazaarBuy(int index);
+    bool factionDonate(int factionIndex, int resourceIndex);
+    factions::FactionSystem& factions() { return factions_; }
+    const factions::FactionSystem& factions() const { return factions_; }
+    bazaar::BazaarSystem& bazaar() { return bazaar_; }
+    const bazaar::BazaarSystem& bazaar() const { return bazaar_; }
+    int  bazaarHealthBonus() const { return bazaarHealthBonus_; }
+    int  bazaarResourceBonus() const { return bazaarResourceBonus_; }
     bool spaceTravel(int planetIndex);
     void enterPlanet(uint64_t seed);
     space::Planet planetAt(int index) const;
@@ -275,6 +287,8 @@ private:
     void rebuildFishingSpots();
     void rebuildHuntingTracks();
     void rebuildGatherSites();
+    void applyBazaarBonuses();
+    int  regionFaction() const;
     gathering::Context gatheringContext() const;
     hunting::Context huntingContext() const;
     fishing::Context fishingContext() const;
@@ -458,6 +472,12 @@ private:
 
     // vehicles: owned rides, travel stamina and any trip in progress
     vehicles::TravelSystem travel_;
+
+    // bazaar stock, soft reputation and permanent purchases
+    factions::FactionSystem factions_;
+    bazaar::BazaarSystem bazaar_;
+    int bazaarHealthBonus_ = 0;
+    int bazaarResourceBonus_ = 0;
 
     // spaceship construction + the planet currently underfoot
     space::ShipSystem ship_;

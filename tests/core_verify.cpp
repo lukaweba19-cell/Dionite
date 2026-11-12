@@ -930,6 +930,168 @@ int main() {
         rt3.shutdown();
     }
 
+    // --------------------------------------------------------------------
+    // Bazaar & factions: standing, discounts, finite lots and purchases.
+    // --------------------------------------------------------------------
+    std::printf("-- bazaar + factions --\n");
+    {
+        namespace fx = dionite::factions;
+        namespace bz = dionite::bazaar;
+        using fx::FactionSystem;
+        using fx::Rank;
+        using bz::BazaarSystem;
+        using bz::Purchase;
+        using bz::StockKind;
+
+        checkf(fx::factions().size() >= 5, "faction catalogue has %d entries",
+               (int)fx::factions().size());
+        check(fx::indexOf("night_market") >= 0, "faction ids round-trip through indexOf");
+        check(fx::indexOf("nope") == -1, "unknown faction ids resolve to -1");
+        check(fx::rankForRep(0) == 0 && fx::rankForRep(200) == 1 &&
+              fx::rankForRep(600) == 2 && fx::rankForRep(1500) == 3, "rank thresholds hold");
+        check(std::string(fx::rankName(Rank::Honored)) == "Honored", "rank names resolve");
+        check(fx::nextRankRep(0) == 200 && fx::nextRankRep(3) == -1, "next-rank thresholds resolve");
+
+        FactionSystem fs;
+        check(fs.rep(0) == 0 && fs.bonus().gatherYield == 0.f, "a new faction slate is empty");
+        check(fs.priceMultiplier(4) == 1.f, "neutral standing pays full price");
+        const int applied = fs.addRep(0, 250);
+        check(applied == 250 && fs.rep(0) == 250, "reputation is added");
+        check(fs.rank(0) == Rank::Friendly, "200 reputation reaches Friendly");
+        check(fs.bonus().gatherYield > 0.f, "a rank grants its perk");
+        check(fs.priceMultiplier(0) < 1.f, "standing discounts the vendor");
+        fs.addRep(0, -50);
+        check(fs.rep(0) == 250, "negative reputation is ignored");
+        fs.addRep(0, 5000);
+        check(fs.rank(0) == Rank::Exalted, "reputation climbs to Exalted");
+        checkf(fs.priceMultiplier(0) <= 0.86f, "Exalted buys at %.2f of list",
+               (double)fs.priceMultiplier(0));
+
+        FactionSystem restoredFactions;
+        check(restoredFactions.deserialize(fs.serialize()), "faction save parses");
+        check(restoredFactions.rep(0) == fs.rep(0) &&
+              restoredFactions.bonus().gatherYield == fs.bonus().gatherYield,
+              "faction reputation and perks survive save/load");
+
+        checkf(bz::stock().size() >= 10, "bazaar catalogue has %d lots",
+               (int)bz::stock().size());
+        check(bz::indexOf("minor_tonic") == 0, "bazaar ids round-trip through indexOf");
+        check(std::string(bz::kindName(StockKind::Reputation)) == "Reputation",
+              "stock kind names resolve");
+
+        BazaarSystem bzr;
+        check(bzr.price(0) == 120, "list price is the catalogue price");
+        check(bzr.price(0, 0.85f) == 102, "standing discounts the price");
+        check(bzr.stockLeft(0) == 3, "lots start stocked");
+
+        const int ore = bz::indexOf("ore_cache");
+        std::string reason;
+        Purchase purchase;
+        int gold = 0;
+        check(!bzr.buy(ore, 1, 1000, 1.f, &gold, &purchase, &reason) &&
+              reason.find("level") != std::string::npos,
+              "the level gate rejects a bazaar purchase and names the level");
+        gold = 100000;
+        check(!bzr.buy(ore, 99, 0, 1.f, &gold, &purchase, &reason) &&
+              reason.find("reputation") != std::string::npos,
+              "the reputation gate rejects a bazaar purchase and names standing");
+        gold = 0;
+        check(!bzr.buy(ore, 99, 1000, 1.f, &gold, &purchase, &reason) &&
+              reason.find("gold") != std::string::npos,
+              "missing gold is rejected with the price named");
+
+        int purse = 500;
+        check(bzr.buy(0, 99, 0, 1.f, &purse, &purchase, &reason),
+              "a stocked lot sells");
+        check(purse == 380 && purchase.kind == StockKind::Potion && purchase.amount == 1,
+              "a purchase spends gold and reports its effect");
+        check(bzr.stockLeft(0) == 2, "a purchase consumes a lot");
+
+        bzr.buy(0, 99, 0, 1.f, &purse, &purchase, &reason);
+        bzr.buy(0, 99, 0, 1.f, &purse, &purchase, &reason);
+        purse = 500;
+        check(!bzr.buy(0, 99, 0, 1.f, &purse, &purchase, &reason) &&
+              reason.find("Sold out") != std::string::npos,
+              "an empty lot is sold out and names the restock");
+        check(purse == 500, "a rejected purchase spends nothing");
+        bzr.update(301.f);
+        check(bzr.stockLeft(0) == 3, "a lot restocks on its timer");
+
+        BazaarSystem restoredBazaar;
+        check(restoredBazaar.deserialize(bzr.serialize()), "bazaar save parses");
+        check(restoredBazaar.stockLeft(0) == bzr.stockLeft(0),
+              "stock survives save/load");
+
+        // Runtime: buying spends real gold and grants the effect.
+        DIHud beforeBuy{};
+        rt.fillHud(beforeBuy);
+        const int potionsBefore = beforeBuy.potions;
+        const int goldBefore = beforeBuy.gold;
+        check(rt.bazaarBuy(bz::indexOf("minor_tonic")), "the runtime sells a potion lot");
+        DIHud afterBuy{};
+        rt.fillHud(afterBuy);
+        checkf(afterBuy.potions == potionsBefore + 1 && afterBuy.gold == goldBefore - 120,
+               "the purchased potion lands in the pack for 120 gold");
+        check(rt.bazaar().stockLeft(bz::indexOf("minor_tonic")) == 2,
+              "the runtime lot depletes");
+
+        // Resource caches feed the donation loop, which earns standing.
+        const int woodNode = dionite::gathering::nodeIndexOf("res_0_0");
+        const int stoneNode = dionite::gathering::nodeIndexOf("res_1_0");
+        check(woodNode >= 0 && stoneNode >= 0, "cache resources exist in the catalogue");
+        for (int i = 0; i < 3; ++i) rt.bazaarBuy(bz::indexOf("timber_cache"));
+        const int circleRepBefore = rt.factions().rep(0);
+        check(rt.factionDonate(0, woodNode), "gathered resources can be donated");
+        checkf(rt.factions().rep(0) > circleRepBefore,
+               "donating raises standing (%d -> %d)", circleRepBefore, rt.factions().rep(0));
+        check(!rt.factionDonate(0, woodNode) || rt.factions().rep(0) > circleRepBefore,
+              "a donation always costs resources");
+
+        for (int i = 0; i < 3; ++i) rt.bazaarBuy(bz::indexOf("stone_cache"));
+        for (int i = 0; i < 8; ++i) rt.factionDonate(1, stoneNode);
+        checkf(rt.factions().rankValue(1) >= 1, "donations reach Friendly standing (%d rep)",
+               rt.factions().rep(1));
+
+        // Standing unlocks stock, and the upgrade applies for real.
+        DIHud beforeUpgrade{};
+        rt.fillHud(beforeUpgrade);
+        check(rt.bazaarBuy(bz::indexOf("reinforced_frame")),
+              "standing unlocks the permanent upgrade lot");
+        DIHud afterUpgrade{};
+        rt.fillHud(afterUpgrade);
+        checkf(afterUpgrade.healthMax == beforeUpgrade.healthMax + 10.f,
+               "the upgrade raises max health (%.0f -> %.0f)",
+               (double)beforeUpgrade.healthMax, (double)afterUpgrade.healthMax);
+        check(rt.bazaarHealthBonus() == 10, "the permanent bonus is tracked");
+
+        // Persistence: standing, stock and permanent purchases survive.
+        rt.saveNow();
+        GameRuntime rt5;
+        rt5.resize(1707, 960);
+        rt5.boot(saveDir, /*classId=*/0, /*seed=*/0, /*hasSave=*/true);
+        DIHud hud5{};
+        rt5.fillHud(hud5);
+        check(rt5.factions().rep(1) == rt.factions().rep(1),
+              "save/load restores faction standing");
+        check(rt5.bazaar().stockLeft(bz::indexOf("minor_tonic")) ==
+              rt.bazaar().stockLeft(bz::indexOf("minor_tonic")),
+              "save/load restores bazaar stock");
+        check(rt5.bazaarHealthBonus() == 10 && hud5.healthMax == afterUpgrade.healthMax,
+              "save/load restores permanent bazaar upgrades");
+        check(hud5.level == afterUpgrade.level && hud5.gold == afterUpgrade.gold,
+              "existing save keys still restore alongside bazaar state");
+        check(hud5.bazaarDiscountPct >= 0, "the HUD reports the bazaar discount");
+        rt5.shutdown();
+
+        GameRuntime clean;
+        clean.resize(1707, 960);
+        clean.boot(saveDir + "/bazaar_fresh", /*classId=*/0, /*seed=*/4, /*hasSave=*/false);
+        check(clean.factions().rep(0) == 0 && clean.bazaarHealthBonus() == 0,
+              "a new character starts with no standing or upgrades");
+        check(clean.bazaar().stockLeft(0) == 3, "a new character sees full bazaar stock");
+        clean.shutdown();
+    }
+
     rt2.shutdown();
     rt.shutdown();
 
