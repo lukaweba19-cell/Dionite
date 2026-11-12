@@ -256,6 +256,14 @@ final class GameViewController: UIViewController, MTKViewDelegate {
             journal.present()
         }
         hud.onHuntStrike = { [weak self] in self?.bridge.huntStrike() }
+        hud.onGather = { [weak self] in
+            guard let self = self else { return }
+            let sheet = GatheringSheet(bridge: self.bridge)
+            sheet.frame = self.view.bounds
+            sheet.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            self.view.addSubview(sheet)
+            sheet.present()
+        }
         hud.onPets = { [weak self] in
             guard let self = self else { return }
             let panel = PetsPanel(bridge: self.bridge)

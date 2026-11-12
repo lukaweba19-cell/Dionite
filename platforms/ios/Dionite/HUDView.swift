@@ -263,6 +263,7 @@ final class HUDView: UIView {
     var onPets: (() -> Void)?
     var onHunt: (() -> Void)?
     var onHuntStrike: (() -> Void)?
+    var onGather: (() -> Void)?
 
     private let bridge = DioniteBridge.shared
 
@@ -311,6 +312,7 @@ final class HUDView: UIView {
     private let petLabel = UILabel()
     private let huntLabel = UILabel()
     private let strikeButton = UIButton(type: .system)
+    private let gatherLabel = UILabel()
     private var fishingPhase: Int32 = 0
 
     private let deathOverlay = UIView()
@@ -358,6 +360,13 @@ final class HUDView: UIView {
         strikeButton.isHidden = true
         strikeButton.addTarget(self, action: #selector(strikeTapped), for: .touchUpInside)
         addSubview(strikeButton)
+
+        gatherLabel.font = Theme.body(11)
+        gatherLabel.textColor = Theme.textSecondary
+        gatherLabel.isUserInteractionEnabled = true
+        gatherLabel.addGestureRecognizer(
+            UITapGestureRecognizer(target: self, action: #selector(gatherTapped)))
+        addSubview(gatherLabel)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -591,6 +600,7 @@ final class HUDView: UIView {
         fishingBait.frame = CGRect(x: fishWidth - 62, y: 4, width: 50, height: 20)
         petLabel.frame = CGRect(x: 16, y: height - 148, width: 220, height: 16)
         huntLabel.frame = CGRect(x: 16, y: height - 132, width: 260, height: 16)
+        gatherLabel.frame = CGRect(x: 16, y: height - 116, width: 260, height: 16)
         strikeButton.frame = CGRect(x: (width - 120) / 2, y: height - 366, width: 120, height: 38)
     }
 
@@ -673,6 +683,7 @@ final class HUDView: UIView {
     @objc private func petsTapped() { onPets?() }
     @objc private func huntTapped() { onHunt?() }
     @objc private func strikeTapped() { onHuntStrike?() }
+    @objc private func gatherTapped() { onGather?() }
     @objc private func fishingBaitTapped() { onFishBait?() }
 
     // MARK: State
@@ -698,6 +709,16 @@ final class HUDView: UIView {
             huntLabel.textColor = Theme.textSecondary
         }
         strikeButton.isHidden = hud.huntPhase != 3
+
+        if hud.gatherNearNode != 0 || hud.gatherPhase != 0 {
+            gatherLabel.text = hud.gatherNearNode != 0
+                ? "GATHERING ▸  site in reach"
+                : "GATHERING ▸  harvesting"
+            gatherLabel.textColor = Theme.goldBright
+        } else {
+            gatherLabel.text = "GATHERING ▸"
+            gatherLabel.textColor = Theme.textSecondary
+        }
         xpFraction = hud.xpFrac
 
         healthOrb.fraction = hud.healthMax > 0 ? hud.health / hud.healthMax : 0

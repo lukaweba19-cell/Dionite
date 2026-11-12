@@ -207,6 +207,7 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
         fishing_.reset();
         pets_.reset();
         hunting_.reset();
+        gathering_.reset();
         playSeconds_ = 0.f;
         buildLoadout();
     }
@@ -791,6 +792,10 @@ void GameRuntime::tick(float dt) {
     // Hunting: refresh this level's tracks and advance any active stalk.
     rebuildHuntingTracks();
     hunting_.update(dt, huntingContext());
+
+    // Gathering: refresh the level's resource sites and advance a harvest.
+    rebuildGatherSites();
+    gathering_.update(dt, gatheringContext());
 
     // Fishing owns the frame while a line is out: movement and combat pause,
     // the camera keeps following and effects/audio keep running.
@@ -1885,6 +1890,117 @@ void GameRuntime::petCycleSlot(int slot, int delta) {
     pets_.cycleSlot(slot, delta, level_);
 }
 
+// Gathering
+void GameRuntime::rebuildGatherSites() {
+    const int key = region_ * 16 + std::min(3, stage_) + (spireMode_ ? 64 : 0);
+    if (key == gatherSiteKey_) return;
+    gatherSiteKey_ = key;
+    gatherSpots_.clear();
+    gatherSiteIndices_.clear();
+
+    const auto& all = gathering::nodes();
+    const int region = std::max(0, std::min(4, region_));
+    std::vector<int> regional;
+    for (int i = 0; i < (int)all.size(); ++i) {
+        if (all[(size_t)i].region == region) regional.push_back(i);
+    }
+    if (regional.empty()) {
+        for (int i = 0; i < (int)all.size(); ++i) regional.push_back(i);
+    }
+
+    const math::Vec3 offsets[3] = { { -3.5f, 0.f, -7.5f }, { 8.5f, 0.f, -2.5f }, { -2.5f, 0.f, 8.5f } };
+    for (int site = 0; site < 3; ++site) {
+        math::Vec3 spot = snapWalkable(spawnWorld_ + offsets[site]);
+        if (distanceTo(spot, spawnWorld_) <= 1.2f) continue;
+        gatherSpots_.push_back(spot);
+        gatherSiteIndices_.push_back(regional[((size_t)site * 2 + (size_t)stage_) % regional.size()]);
+    }
+}
+
+int GameRuntime::gatherSiteResource(int site) const {
+    if (site < 0 || site >= (int)gatherSiteIndices_.size()) return -1;
+    return gatherSiteIndices_[(size_t)site];
+}
+
+bool GameRuntime::nearGatherNode() const {
+    for (const auto& spot : gatherSpots_) {
+        if (distanceTo(spot, player_.position()) < 4.5f) return true;
+    }
+    return false;
+}
+
+gathering::Context GameRuntime::gatheringContext() const {
+    gathering::Context context;
+    context.region = std::max(0, std::min(4, region_));
+    context.playerLevel = level_;
+    context.nearNode = nearGatherNode();
+    return context;
+}
+
+bool GameRuntime::gatherCan(int nodeIndex) const {
+    const auto& all = gathering::nodes();
+    if (nodeIndex < 0 || nodeIndex >= (int)all.size()) return false;
+    const gathering::ResourceNode& node = all[(size_t)nodeIndex];
+    if (!nearGatherNode() || gathering_.busy()) return false;
+    if (level_ < node.levelReq) return false;
+    const auto* state = gathering_.nodeState(nodeIndex);
+    if (!state || state->charges <= 0) return false;
+    const auto* tool = gathering_.equippedDef();
+    if (!tool || tool->family != node.toolFamily) return false;
+    if (tool->tier < node.requiredTier) return false;
+    if (gathering_.toolDurability(gathering_.equippedTool()) <= 0) return false;
+    return true;
+}
+
+bool GameRuntime::gatherBegin(int nodeIndex) {
+    rebuildGatherSites();
+    bool site = false;
+    for (int index : gatherSiteIndices_) {
+        if (index == nodeIndex) { site = true; break; }
+    }
+    if (!site) {
+        toast(DI_EVENT_INFO, "No such resource node here");
+        return false;
+    }
+    if (!gathering_.begin(nodeIndex, gatheringContext())) {
+        toast(DI_EVENT_INFO, "%s", gathering_.status().c_str());
+        return false;
+    }
+    const auto& all = gathering::nodes();
+    toast(DI_EVENT_INFO, "Gathering %s", all[(size_t)nodeIndex].name.c_str());
+    return true;
+}
+
+bool GameRuntime::gatherBuyTool(int toolIndex) {
+    if (!gathering_.buyTool(toolIndex, level_, &gold_)) return false;
+    toast(DI_EVENT_LOOT, "Bought %s", gathering::toolDefs()[(size_t)toolIndex].name.c_str());
+    return true;
+}
+
+bool GameRuntime::gatherEquipTool(int toolIndex) {
+    if (!gathering_.equipTool(toolIndex)) return false;
+    const auto* def = gathering_.equippedDef();
+    toast(DI_EVENT_INFO, "Equipped %s", def ? def->name.c_str() : "nothing");
+    return true;
+}
+
+int GameRuntime::gatherRepairTool(int toolIndex) {
+    const int spent = gathering_.repairTool(toolIndex, &gold_);
+    if (spent > 0) {
+        toast(DI_EVENT_INFO, "Repaired for %d gold", spent);
+    }
+    return spent;
+}
+
+int GameRuntime::gatherSellResources() {
+    const int gold = gathering_.sellResources();
+    if (gold > 0) {
+        gold_ += gold;
+        toast(DI_EVENT_LOOT, "Sold resources for %d gold", gold);
+    }
+    return gold;
+}
+
 // Hunting
 bool GameRuntime::huntingBegin(int quarryIndex, int approach) {
     rebuildHuntingTracks();
@@ -2219,6 +2335,17 @@ void GameRuntime::rebuildInstances() {
                                   DI_MESH_QUAD, DI_FLAG_UNLIT, time_ * 0.6f));
     }
 
+    // ---- gathering sites --------------------------------------------------
+    // Resource outcrops: a mossy stone patch inside a pale jade ring.
+    for (const auto& spot : gatherSpots_) {
+        instTrans_.push_back(mkInst(spot.x, 0.02f, spot.z, 0.f, 2.2f, 1.f, 2.2f,
+                                    withAlpha(rgb(74, 88, 70), 165), 0.14f,
+                                    DI_MESH_QUAD, DI_FLAG_UNLIT, time_ * 0.3f));
+        instAdd_.push_back(mkInst(spot.x, 0.03f, spot.z, 0.f, 3.4f, 1.f, 3.4f,
+                                  withAlpha(rgb(150, 226, 190), 58), 0.9f,
+                                  DI_MESH_QUAD, DI_FLAG_UNLIT, time_ * 0.7f));
+    }
+
     // ---- corpses ----------------------------------------------------------
     for (const auto& en : enemies_) {
         if (en.e.stats.state != combat::AIState::Dead) continue;
@@ -2545,6 +2672,14 @@ bool GameRuntime::fillHud(DIHud& out) const {
     copyStr(out.fishingName, sizeof(out.fishingName), fishing_.hookedName());
     copyStr(out.fishingStatus, sizeof(out.fishingStatus), fishing_.status());
 
+    out.gatherNearNode = gathering_.nearNode() ? 1 : 0;
+    out.gatherPhase = (int32_t)gathering_.phase();
+    out.gatherResourceUnits = gathering_.totalResourceUnits();
+    {
+        const auto* tool = gathering_.equippedDef();
+        out.gatherToolTier = tool ? tool->tier : 0;
+    }
+
     out.huntNearTracks = hunting_.nearTracks() ? 1 : 0;
     out.huntPhase = (int32_t)hunting_.phase();
     out.huntTrophyCount = hunting_.totalTrophyUnits();
@@ -2722,6 +2857,13 @@ bool GameRuntime::loadSave() {
                 if (q.done) q.progress = q.target;
             }
         }
+        if (j.contains("gathering")) {
+            if (j["gathering"].is_string()) {
+                gathering_.deserialize(j["gathering"].get<std::string>());
+            } else {
+                gathering_.deserialize(j["gathering"].dump());
+            }
+        }
         if (j.contains("hunting")) {
             if (j["hunting"].is_string()) {
                 hunting_.deserialize(j["hunting"].get<std::string>());
@@ -2785,6 +2927,7 @@ std::string GameRuntime::buildSaveJson(bool pretty) const {
     j["fishing"] = fishing_.serialize();
     j["pets"] = pets_.serialize();
     j["hunting"] = hunting_.serialize();
+    j["gathering"] = gathering_.serialize();
 
     return pretty ? j.dump(2) : j.dump();
 }

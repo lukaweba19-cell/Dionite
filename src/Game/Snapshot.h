@@ -137,6 +137,12 @@ typedef struct DIHud {
     int32_t  huntPhase;          // hunting::Phase
     int32_t  huntTrophyCount;    // total trophy units held
     int32_t  huntMaterialCount;  // total material units held
+
+    // -- Gathering ----------------------------------------------------------
+    int32_t  gatherNearNode;     // 1 when standing at a resource node
+    int32_t  gatherPhase;        // gathering::Phase
+    int32_t  gatherResourceUnits;
+    int32_t  gatherToolTier;     // equipped tool tier (0 = no tool)
 } DIHud;
 
 // Identifiers for the string fields of DIHud, consumed through the
@@ -227,6 +233,41 @@ typedef struct DIHuntInfo {
     int32_t trophiesHeld;
     int32_t materialsHeld;
 } DIHuntInfo;
+
+// -- Gathering catalogue row (gathering sheet) ------------------------------
+typedef struct DIGatherInfo {
+    char    name[32];
+    char    category[16];
+    char    terrain[20];
+    char    toolFamily[16];
+    char    rareName[32];
+    int32_t rarity;        // 1..5
+    int32_t levelReq;
+    int32_t region;
+    int32_t requiredTier;
+    int32_t maxCharges;
+    int32_t baseYield;
+    int32_t value;
+    int32_t gatherMs;      // base gather time in milliseconds
+    int32_t regrowSeconds;
+    int32_t charges;       // current charges
+    int32_t gathered;
+    int32_t depleted;
+    int32_t isSite;        // 1 when this node is one of the level's sites
+    int32_t held;          // units of this resource in the pack
+} DIGatherInfo;
+
+typedef struct DIToolInfo {
+    char    name[32];
+    char    family[20];
+    int32_t tier;
+    int32_t price;
+    int32_t levelReq;
+    int32_t durability;
+    int32_t maxDurability;
+    int32_t owned;
+    int32_t equipped;
+} DIToolInfo;
 
 // -- Remote players (player hubs / presence) -------------------------------
 #define DI_MAX_REMOTE_PLAYERS 16

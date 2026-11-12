@@ -492,6 +492,134 @@ int32_t dionite_hunt_sell_materials(void) noexcept {
     return g_rt ? g_rt->huntingSellMaterials() : 0;
 }
 
+int32_t dionite_gather_count(void) noexcept {
+    return (int32_t)dionite::gathering::nodes().size();
+}
+
+int32_t dionite_gather_info(int32_t index, DIGatherInfo* out) noexcept {
+    if (!out || index < 0) return 0;
+    const auto& all = dionite::gathering::nodes();
+    if (index >= (int32_t)all.size()) return 0;
+    const auto& node = all[(size_t)index];
+    std::memset(out, 0, sizeof(*out));
+    std::snprintf(out->name, sizeof(out->name), "%s", node.name.c_str());
+    std::snprintf(out->category, sizeof(out->category), "%s",
+                  dionite::gathering::categoryName(node.category));
+    std::snprintf(out->terrain, sizeof(out->terrain), "%s", node.terrain.c_str());
+    std::snprintf(out->toolFamily, sizeof(out->toolFamily), "%s",
+                  dionite::gathering::toolFamilyName(node.toolFamily));
+    if (!node.rareId.empty()) {
+        if (const auto* rare = dionite::gathering::findNode(node.rareId)) {
+            std::snprintf(out->rareName, sizeof(out->rareName), "%s", rare->name.c_str());
+        }
+    }
+    out->rarity = node.rarity;
+    out->levelReq = node.levelReq;
+    out->region = node.region;
+    out->requiredTier = node.requiredTier;
+    out->maxCharges = node.maxCharges;
+    out->baseYield = node.baseYield;
+    out->value = node.value;
+    out->gatherMs = (int32_t)(node.gatherTime * 1000.f);
+    out->regrowSeconds = (int32_t)(node.regrowSeconds + 0.5f);
+    out->charges = node.maxCharges;
+    if (g_rt) {
+        if (const auto* state = g_rt->gathering().nodeState(index)) {
+            out->charges = state->charges;
+            out->gathered = state->gathered;
+            out->depleted = state->depleted;
+        }
+        out->held = g_rt->gathering().resourceCount(node.id);
+        for (int site = 0; site < g_rt->gatheringSiteCount(); ++site) {
+            if (g_rt->gatherSiteResource(site) == index) { out->isSite = 1; break; }
+        }
+    }
+    return 1;
+}
+
+int32_t dionite_gather_site_count(void) noexcept {
+    if (g_rt) {
+        int count = 0;
+        while (g_rt->gatherSiteResource(count) >= 0) ++count;
+        return count;
+    }
+    return 0;
+}
+
+int32_t dionite_gather_site_resource(int32_t site) noexcept {
+    return g_rt ? g_rt->gatherSiteResource(site) : -1;
+}
+
+int32_t dionite_gather_can(int32_t index) noexcept {
+    return g_rt && g_rt->gatherCan(index) ? 1 : 0;
+}
+
+int32_t dionite_gather_begin(int32_t index) noexcept {
+    return g_rt && g_rt->gatherBegin(index) ? 1 : 0;
+}
+
+int32_t dionite_gather_tool_count(void) noexcept {
+    return (int32_t)dionite::gathering::toolDefs().size();
+}
+
+int32_t dionite_gather_tool_info(int32_t index, DIToolInfo* out) noexcept {
+    if (!out || index < 0) return 0;
+    const auto& all = dionite::gathering::toolDefs();
+    if (index >= (int32_t)all.size()) return 0;
+    const auto& tool = all[(size_t)index];
+    std::memset(out, 0, sizeof(*out));
+    std::snprintf(out->name, sizeof(out->name), "%s", tool.name.c_str());
+    std::snprintf(out->family, sizeof(out->family), "%s",
+                  dionite::gathering::toolFamilyName(tool.family));
+    out->tier = tool.tier;
+    out->price = tool.price;
+    out->levelReq = tool.levelReq;
+    out->maxDurability = tool.durability;
+    out->durability = tool.durability;
+    if (g_rt) {
+        out->owned = g_rt->gathering().toolOwned(index) ? 1 : 0;
+        out->equipped = g_rt->gathering().equippedTool() == index ? 1 : 0;
+        if (out->owned) out->durability = g_rt->gathering().toolDurability(index);
+    }
+    return 1;
+}
+
+int32_t dionite_gather_buy_tool(int32_t index) noexcept {
+    return g_rt && g_rt->gatherBuyTool(index) ? 1 : 0;
+}
+
+int32_t dionite_gather_equip_tool(int32_t index) noexcept {
+    return g_rt && g_rt->gatherEquipTool(index) ? 1 : 0;
+}
+
+int32_t dionite_gather_repair_tool(int32_t index) noexcept {
+    return g_rt ? g_rt->gatherRepairTool(index) : 0;
+}
+
+int32_t dionite_gather_sell(void) noexcept {
+    return g_rt ? g_rt->gatherSellResources() : 0;
+}
+
+int32_t dionite_gather_phase(void) noexcept {
+    return g_rt ? (int32_t)g_rt->gathering().phase() : 0;
+}
+
+float dionite_gather_progress(void) noexcept {
+    return g_rt ? g_rt->gathering().progress() : 0.f;
+}
+
+int32_t dionite_gather_near(void) noexcept {
+    return g_rt && g_rt->gathering().nearNode() ? 1 : 0;
+}
+
+int32_t dionite_gather_resource_units(void) noexcept {
+    return g_rt ? g_rt->gathering().totalResourceUnits() : 0;
+}
+
+int32_t dionite_gather_equipped(void) noexcept {
+    return g_rt ? g_rt->gathering().equippedTool() : -1;
+}
+
 int32_t dionite_hunt_trophy_units(void) noexcept {
     return g_rt ? g_rt->hunting().totalTrophyUnits() : 0;
 }

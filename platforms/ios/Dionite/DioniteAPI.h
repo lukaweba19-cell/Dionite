@@ -151,6 +151,27 @@ int32_t dionite_hunt_sell_materials(void) DI_NOEXCEPT;
 int32_t dionite_hunt_trophy_units(void) DI_NOEXCEPT;
 int32_t dionite_hunt_material_units(void) DI_NOEXCEPT;
 
+// -- Gathering ----------------------------------------------------------------
+// Stand at one of the level's resource sites and gather with an equipped tool.
+// Nodes hold charges and regrow; tools wear down and can be repaired.
+int32_t dionite_gather_count(void) DI_NOEXCEPT;
+int32_t dionite_gather_info(int32_t index, DIGatherInfo* out) DI_NOEXCEPT;
+int32_t dionite_gather_site_count(void) DI_NOEXCEPT;
+int32_t dionite_gather_site_resource(int32_t site) DI_NOEXCEPT;
+int32_t dionite_gather_can(int32_t index) DI_NOEXCEPT;
+int32_t dionite_gather_begin(int32_t index) DI_NOEXCEPT;
+int32_t dionite_gather_tool_count(void) DI_NOEXCEPT;
+int32_t dionite_gather_tool_info(int32_t index, DIToolInfo* out) DI_NOEXCEPT;
+int32_t dionite_gather_buy_tool(int32_t index) DI_NOEXCEPT;
+int32_t dionite_gather_equip_tool(int32_t index) DI_NOEXCEPT;
+int32_t dionite_gather_repair_tool(int32_t index) DI_NOEXCEPT;
+int32_t dionite_gather_sell(void) DI_NOEXCEPT;
+int32_t dionite_gather_phase(void) DI_NOEXCEPT;
+float   dionite_gather_progress(void) DI_NOEXCEPT;
+int32_t dionite_gather_near(void) DI_NOEXCEPT;
+int32_t dionite_gather_resource_units(void) DI_NOEXCEPT;
+int32_t dionite_gather_equipped(void) DI_NOEXCEPT;
+
 // -- Inventory ---------------------------------------------------------------
 
 int32_t dionite_inventory_count(void) DI_NOEXCEPT;

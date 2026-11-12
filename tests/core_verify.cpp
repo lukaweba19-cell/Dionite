@@ -330,11 +330,89 @@ int main() {
         blobOk = parsed.value("version", -1) == (int)GameRuntime::kVersion &&
                  parsed.contains("inventory") && parsed.contains("quests") &&
                  parsed.contains("playSeconds") && parsed.contains("hunting") &&
-                 parsed.contains("pets");
+                 parsed.contains("pets") && parsed.contains("gathering");
     } catch (...) {
         blobOk = false;
     }
     check(blobOk, "saveJson parses and carries the current schema");
+
+    // Gathering: catalogue, tool gates, yields, depletion/regrow and save state.
+    {
+        using namespace dionite::gathering;
+        checkf(nodes().size() >= 30, "resource catalogue has %d nodes", (int)nodes().size());
+        checkf(toolDefs().size() == 20, "tool catalogue has %d entries", (int)toolDefs().size());
+        check(nodeIndexOf(nodes()[0].id) == 0, "resource ids round-trip through indexOf");
+        check(std::string(categoryName(Category::Ore)) == "Ore", "category names resolve");
+        check(std::string(toolFamilyName(ToolFamily::Pickaxe)) == "Pickaxe",
+              "tool family names resolve");
+
+        GatheringSystem gs;
+        Context ctx;
+        ctx.playerLevel = 99;
+        ctx.nearNode = false;
+        check(!gs.begin(0, ctx), "gathering needs a nearby node");
+        ctx.nearNode = true;
+        check(gs.equippedTool() == 0 && gs.toolOwned(0),
+              "a new character starts with the primitive axe equipped");
+        check(gs.equipTool(-1), "unequipping a tool works");
+        check(!gs.begin(0, ctx), "gathering without a tool fails");
+        check(gs.equipTool(0), "re-equipping the starter axe works");
+        int gold = 1000;
+        check(gs.buyTool(1, 99, &gold), "buying an iron axe works");
+        check(gold < 1000, "buying a tool spends gold");
+        check(gs.toolOwned(1) && gs.equippedTool() == 0,
+              "buying a second tool keeps the current one equipped");
+        check(gs.buyTool(1, 99, &gold) == false, "duplicate tool purchase is rejected");
+        check(gs.begin(4, ctx) == false, "tool tier gates the hardest nodes");
+        check(gs.begin(0, ctx), "a matching node starts gathering");
+        check(gs.busy(), "gathering is in progress");
+
+        for (int step = 0; step < 200 && gs.busy(); ++step) gs.update(0.1f, ctx);
+        check(!gs.busy() && (gs.phase() == Phase::Success || gs.phase() == Phase::Bonus),
+              "gathering resolves to a haul");
+        check(gs.totalResourceUnits() > 0, "a haul lands in the resource pack");
+
+        const int chargesAfterFirst = gs.nodeState(0) ? gs.nodeState(0)->charges : -1;
+        check(chargesAfterFirst == nodes()[0].maxCharges - 1, "a gather consumes one charge");
+        check(gs.toolDurability(0) == toolDefs()[0].durability - 1, "gathering wears the tool");
+
+        while (gs.nodeState(0) && gs.nodeState(0)->charges > 0) {
+            if (!gs.begin(0, ctx)) break;
+            for (int step = 0; step < 300 && gs.busy(); ++step) gs.update(0.1f, ctx);
+        }
+        check(gs.nodeState(0)->charges == 0, "a node depletes after its charges");
+        check(!gs.begin(0, ctx), "a depleted node cannot be gathered");
+
+        gs.update(nodes()[0].regrowSeconds + 1.f, ctx);
+        check(gs.nodeState(0)->charges == nodes()[0].maxCharges, "a depleted node regrows");
+
+        const int durabilityBefore = gs.toolDurability(0);
+        gold = 1000;
+        const int repairCost = gs.repairTool(0, &gold);
+        check(repairCost > 0 && gold == 1000 - repairCost, "repairing a worn tool costs gold");
+        check(gs.toolDurability(0) == toolDefs()[0].durability,
+              "repairing restores durability");
+
+        const std::string gatherBlob = gs.serialize();
+        GatheringSystem restored;
+        check(restored.deserialize(gatherBlob), "gathering save parses");
+        check(restored.totalResourceUnits() == gs.totalResourceUnits(),
+              "resources survive save/load");
+        check(restored.nodeState(0) && gs.nodeState(0) &&
+              restored.nodeState(0)->gathered == gs.nodeState(0)->gathered,
+              "node state survives save/load");
+        check(restored.toolOwned(0) && restored.equippedTool() == 0,
+              "owned/equipped tool survives save/load");
+        check(restored.toolDurability(0) == gs.toolDurability(0),
+              "tool condition survives save/load");
+        check(restored.nodeState(0) && restored.nodeState(0)->depleted == gs.nodeState(0)->depleted,
+              "depletion counters survive save/load");
+        (void)durabilityBefore;
+
+        const int resourceGold = restored.sellResources();
+        checkf(resourceGold > 0 && restored.totalResourceUnits() == 0,
+               "resources sell for %d gold", resourceGold);
+    }
 
     // Hunting: catalogue, gates, track/ambush resolution, rewards, persistence.
     {

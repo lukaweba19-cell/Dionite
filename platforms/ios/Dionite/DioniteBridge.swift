@@ -188,6 +188,44 @@ final class DioniteBridge {
     @discardableResult
     func huntSellMaterials() -> Int32 { dionite_hunt_sell_materials() }
 
+    // MARK: Gathering
+
+    var gatherCount: Int32 { dionite_gather_count() }
+    var gatherToolCount: Int32 { dionite_gather_tool_count() }
+    var gatherSiteCount: Int32 { dionite_gather_site_count() }
+    var gatherPhase: Int32 { dionite_gather_phase() }
+    var gatherProgress: Float { dionite_gather_progress() }
+    var gatherNearNode: Bool { dionite_gather_near() != 0 }
+    var gatherResourceUnits: Int32 { dionite_gather_resource_units() }
+    var gatherEquipped: Int32 { dionite_gather_equipped() }
+
+    func gatherInfo(_ index: Int32) -> DIGatherInfo? {
+        var info = DIGatherInfo()
+        guard dionite_gather_info(index, &info) != 0 else { return nil }
+        return info
+    }
+
+    func gatherToolInfo(_ index: Int32) -> DIToolInfo? {
+        var info = DIToolInfo()
+        guard dionite_gather_tool_info(index, &info) != 0 else { return nil }
+        return info
+    }
+
+    func gatherSiteResource(_ site: Int32) -> Int32 { dionite_gather_site_resource(site) }
+
+    func gatherCan(_ index: Int32) -> Bool { dionite_gather_can(index) != 0 }
+
+    @discardableResult
+    func gatherBegin(_ index: Int32) -> Bool { dionite_gather_begin(index) != 0 }
+    @discardableResult
+    func gatherBuyTool(_ index: Int32) -> Bool { dionite_gather_buy_tool(index) != 0 }
+    @discardableResult
+    func gatherEquipTool(_ index: Int32) -> Bool { dionite_gather_equip_tool(index) != 0 }
+    @discardableResult
+    func gatherRepairTool(_ index: Int32) -> Int32 { dionite_gather_repair_tool(index) }
+    @discardableResult
+    func gatherSell() -> Int32 { dionite_gather_sell() }
+
     // MARK: Game flow
 
     func respawn() { dionite_respawn() }

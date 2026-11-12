@@ -36,6 +36,7 @@
 #include "Lifestyle/Fishing/FishingSystem.h"
 #include "Lifestyle/Pets/PetSystem.h"
 #include "Lifestyle/Hunting/HuntingSystem.h"
+#include "Lifestyle/Gathering/GatheringSystem.h"
 #include "Progression/Levels/LevelSystem.h"
 #include "Progression/Classes/ClassRegistry.h"
 #include "Progression/Skills/LoadoutManager.h"
@@ -107,6 +108,19 @@ public:
     bool nearHuntingTracks() const;
     hunting::HuntingSystem& hunting() { return hunting_; }
     const hunting::HuntingSystem& hunting() const { return hunting_; }
+
+    // -- Gathering ----------------------------------------------------------
+    bool gatherCan(int nodeIndex) const;
+    bool gatherBegin(int nodeIndex);
+    bool gatherBuyTool(int toolIndex);
+    bool gatherEquipTool(int toolIndex);
+    int  gatherRepairTool(int toolIndex);
+    int  gatherSellResources();
+    int  gatherSiteResource(int site) const;
+    int  gatheringSiteCount() const { return (int)gatherSiteIndices_.size(); }
+    bool nearGatherNode() const;
+    gathering::GatheringSystem& gathering() { return gathering_; }
+    const gathering::GatheringSystem& gathering() const { return gathering_; }
 
     // -- Audio (drained by the platform synthesizer each frame) ------------
     audio::AudioManager& audio() { return audio_; }
@@ -222,6 +236,8 @@ private:
     void updateFishing(float dt);
     void rebuildFishingSpots();
     void rebuildHuntingTracks();
+    void rebuildGatherSites();
+    gathering::Context gatheringContext() const;
     hunting::Context huntingContext() const;
     fishing::Context fishingContext() const;
     /// Posts a sound at a world position: distance fades it, camera yaw pans it.
@@ -392,6 +408,12 @@ private:
     hunting::HuntingSystem hunting_;
     std::vector<math::Vec3> huntingSpots_;
     int   huntingSpotKey_ = -1;
+
+    // gathering: three resource sites per level + the active harvest
+    gathering::GatheringSystem gathering_;
+    std::vector<math::Vec3> gatherSpots_;
+    std::vector<int> gatherSiteIndices_;
+    int   gatherSiteKey_ = -1;
     std::vector<math::Vec3> fishingSpots_;
     int   fishingSpotKey_ = -1;
     int   fishingLastPhase_ = 0;
