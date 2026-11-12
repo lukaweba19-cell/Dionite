@@ -265,6 +265,7 @@ final class HUDView: UIView {
     var onHuntStrike: (() -> Void)?
     var onGather: (() -> Void)?
     var onBuild: (() -> Void)?
+    var onTravel: (() -> Void)?
 
     private let bridge = DioniteBridge.shared
 
@@ -315,6 +316,7 @@ final class HUDView: UIView {
     private let strikeButton = UIButton(type: .system)
     private let gatherLabel = UILabel()
     private let buildLabel = UILabel()
+    private let travelLabel = UILabel()
     private var fishingPhase: Int32 = 0
 
     private let deathOverlay = UIView()
@@ -376,6 +378,13 @@ final class HUDView: UIView {
         buildLabel.addGestureRecognizer(
             UITapGestureRecognizer(target: self, action: #selector(buildTapped)))
         addSubview(buildLabel)
+
+        travelLabel.font = Theme.body(11)
+        travelLabel.textColor = Theme.textSecondary
+        travelLabel.isUserInteractionEnabled = true
+        travelLabel.addGestureRecognizer(
+            UITapGestureRecognizer(target: self, action: #selector(travelTapped)))
+        addSubview(travelLabel)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -611,6 +620,7 @@ final class HUDView: UIView {
         huntLabel.frame = CGRect(x: 16, y: height - 132, width: 260, height: 16)
         gatherLabel.frame = CGRect(x: 16, y: height - 116, width: 260, height: 16)
         buildLabel.frame = CGRect(x: 16, y: height - 100, width: 260, height: 16)
+        travelLabel.frame = CGRect(x: 16, y: height - 84, width: 280, height: 16)
         strikeButton.frame = CGRect(x: (width - 120) / 2, y: height - 366, width: 120, height: 38)
     }
 
@@ -695,6 +705,7 @@ final class HUDView: UIView {
     @objc private func strikeTapped() { onHuntStrike?() }
     @objc private func gatherTapped() { onGather?() }
     @objc private func buildTapped() { onBuild?() }
+    @objc private func travelTapped() { onTravel?() }
     @objc private func fishingBaitTapped() { onFishBait?() }
 
     // MARK: State
@@ -723,6 +734,17 @@ final class HUDView: UIView {
 
         buildLabel.text = "BUILDING ▸"
         buildLabel.textColor = Theme.textSecondary
+
+        if hud.travelPhase == 1 {
+            travelLabel.text = "TRAVEL ▸  on the road"
+            travelLabel.textColor = Theme.goldBright
+        } else if hud.travelVehicle.0 != 0 {
+            travelLabel.text = "TRAVEL ▸  \(bridge.travelVehicleText)"
+            travelLabel.textColor = Theme.goldBright
+        } else {
+            travelLabel.text = "TRAVEL ▸"
+            travelLabel.textColor = Theme.textSecondary
+        }
 
         if hud.gatherNearNode != 0 || hud.gatherPhase != 0 {
             gatherLabel.text = hud.gatherNearNode != 0

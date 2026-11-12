@@ -209,6 +209,7 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
         hunting_.reset();
         gathering_.reset();
         building_.reset();
+        travel_.reset();
         playSeconds_ = 0.f;
         buildLoadout();
     }
@@ -798,6 +799,13 @@ void GameRuntime::tick(float dt) {
     rebuildGatherSites();
     gathering_.update(dt, gatheringContext());
 
+    // Vehicles: stamina regen, trip progress and arrival into a new region.
+    travel_.update(dt);
+    {
+        const int arrival = travel_.takeArrival();
+        if (arrival >= 0 && !spireMode_) travel(arrival);
+    }
+
     // Building: advance construction and collect production income.
     building_.update(dt);
     for (const auto& entry : building_.incomeStacks()) {
@@ -900,7 +908,8 @@ void GameRuntime::updateMovement(float dt) {
     // ---- stats driven by level / affixes ----------------------------------
     auto& st = player_.stats();
     const float baseSpeed = classDef_ ? classDef_->movementSpeed : 4.8f;
-    st.moveSpeed = baseSpeed * affixSpeed_ * (ultBuffTimer_ > 0.f ? 1.30f : 1.f);
+    st.moveSpeed = baseSpeed * affixSpeed_ * (1.f + travel_.speedBonus())
+                 * (ultBuffTimer_ > 0.f ? 1.30f : 1.f);
 
     // ---- integrate + resolve against the tile grid -------------------------
     const math::Vec3 before = player_.position();
@@ -1898,6 +1907,43 @@ void GameRuntime::petCycleSlot(int slot, int delta) {
     pets_.cycleSlot(slot, delta, level_);
 }
 
+// Vehicles
+std::string GameRuntime::regionName(int index) const {
+    if (index < 0 || index >= 5) return std::string();
+    return kRegions[index].name;
+}
+
+bool GameRuntime::vehicleAcquire(int vehicleIndex) {
+    std::string reason;
+    if (!travel_.acquire(vehicleIndex, level_, region_, &gold_, &reason)) {
+        toast(DI_EVENT_INFO, "%s", reason.c_str());
+        return false;
+    }
+    toast(DI_EVENT_LOOT, "%s", travel_.status().c_str());
+    return true;
+}
+
+bool GameRuntime::vehicleSelect(int vehicleIndex) {
+    if (!travel_.select(vehicleIndex)) return false;
+    const auto* def = travel_.selectedDef();
+    toast(DI_EVENT_INFO, "Riding %s", def ? def->name.c_str() : "nothing");
+    return true;
+}
+
+bool GameRuntime::vehicleTravel(int region) {
+    if (spireMode_) {
+        toast(DI_EVENT_DANGER, "Leave the Spire before travelling.");
+        return false;
+    }
+    std::string reason;
+    if (!travel_.travelBegin(region, region_, unlockedRegions_, &reason)) {
+        toast(DI_EVENT_INFO, "%s", reason.c_str());
+        return false;
+    }
+    toast(DI_EVENT_INFO, "Departing for the %s", kRegions[region].name);
+    return true;
+}
+
 // Building
 int GameRuntime::buildLevelKey() const {
     return region_ * 16 + std::min(3, stage_) + (spireMode_ ? 64 : 0);
@@ -2045,7 +2091,7 @@ int GameRuntime::gatherRepairTool(int toolIndex) {
 }
 
 int GameRuntime::gatherSellResources() {
-    const int gold = (int)((float)gathering_.sellResources() * (1.f + building_.bonuses().goldFind));
+    const int gold = (int)((float)gathering_.sellResources() * (1.f + building_.bonuses().goldFind + travel_.sellBonus()));
     if (gold > 0) {
         gold_ += gold;
         toast(DI_EVENT_LOOT, "Sold resources for %d gold", gold);
@@ -2091,7 +2137,7 @@ bool GameRuntime::huntingStrike() {
 }
 
 int GameRuntime::huntingSellTrophies() {
-    const int gold = (int)((float)hunting_.sellTrophies() * (1.f + building_.bonuses().goldFind));
+    const int gold = (int)((float)hunting_.sellTrophies() * (1.f + building_.bonuses().goldFind + travel_.sellBonus()));
     if (gold > 0) {
         gold_ += gold;
         toast(DI_EVENT_LOOT, "Sold trophies for %d gold", gold);
@@ -2100,7 +2146,7 @@ int GameRuntime::huntingSellTrophies() {
 }
 
 int GameRuntime::huntingSellMaterials() {
-    const int gold = (int)((float)hunting_.sellMaterials() * (1.f + building_.bonuses().goldFind));
+    const int gold = (int)((float)hunting_.sellMaterials() * (1.f + building_.bonuses().goldFind + travel_.sellBonus()));
     if (gold > 0) {
         gold_ += gold;
         toast(DI_EVENT_LOOT, "Sold materials for %d gold", gold);
@@ -2169,7 +2215,7 @@ fishing::Context GameRuntime::fishingContext() const {
     context.timeOfDay = (int)(time_ / 60.f) % 4;
     context.weather = (int)(time_ / 95.f) % 6;
     context.nearWater = nearFishingWater();
-    context.luckBonus = pets_.bonus().luck + building_.bonuses().fishingLuck;
+    context.luckBonus = pets_.bonus().luck + building_.bonuses().fishingLuck + travel_.fishingLuck();
     context.powerBonus = 0.f;
     return context;
 }
@@ -2747,6 +2793,15 @@ bool GameRuntime::fillHud(DIHud& out) const {
     copyStr(out.fishingName, sizeof(out.fishingName), fishing_.hookedName());
     copyStr(out.fishingStatus, sizeof(out.fishingStatus), fishing_.status());
 
+    out.travelPhase = (int32_t)travel_.phase();
+    out.travelDestination = travel_.destination();
+    out.travelStamina = travel_.stamina();
+    out.travelStaminaMax = travel_.staminaMax();
+    {
+        const auto* ride = travel_.selectedDef();
+        copyStr(out.travelVehicle, sizeof(out.travelVehicle), ride ? ride->name : "");
+    }
+
     out.gatherNearNode = gathering_.nearNode() ? 1 : 0;
     out.gatherPhase = (int32_t)gathering_.phase();
     out.gatherResourceUnits = gathering_.totalResourceUnits();
@@ -2932,6 +2987,13 @@ bool GameRuntime::loadSave() {
                 if (q.done) q.progress = q.target;
             }
         }
+        if (j.contains("vehicles")) {
+            if (j["vehicles"].is_string()) {
+                travel_.deserialize(j["vehicles"].get<std::string>());
+            } else {
+                travel_.deserialize(j["vehicles"].dump());
+            }
+        }
         if (j.contains("building")) {
             if (j["building"].is_string()) {
                 building_.deserialize(j["building"].get<std::string>());
@@ -3011,6 +3073,7 @@ std::string GameRuntime::buildSaveJson(bool pretty) const {
     j["hunting"] = hunting_.serialize();
     j["gathering"] = gathering_.serialize();
     j["building"] = building_.serialize();
+    j["vehicles"] = travel_.serialize();
 
     return pretty ? j.dump(2) : j.dump();
 }

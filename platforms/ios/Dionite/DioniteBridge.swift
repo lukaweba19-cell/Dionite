@@ -245,6 +245,45 @@ final class DioniteBridge {
     @discardableResult
     func buildCollectIncome() -> Int32 { dionite_build_income() }
 
+    // MARK: Vehicles & travel
+
+    var vehicleCount: Int32 { dionite_vehicle_count() }
+    var vehicleOwned: Int32 { dionite_vehicle_owned() }
+    var vehicleSelected: Int32 { dionite_vehicle_selected() }
+
+    var travelPhase: Int32 { dionite_travel_phase() }
+    var travelProgress: Float { dionite_travel_progress() }
+    var travelDestination: Int32 { dionite_travel_destination() }
+    var travelStamina: Float { dionite_travel_stamina() }
+    var travelStaminaMax: Float { dionite_travel_stamina_max() }
+    var travelVehicleText: String {
+        var value = hud.travelVehicle
+        return string(from: &value, capacity: 24)
+    }
+
+    var regionCount: Int32 { dionite_region_count() }
+    var unlockedRegions: Int32 { dionite_unlocked_regions() }
+
+    func vehicleInfo(_ index: Int32) -> DIVehicleInfo? {
+        var info = DIVehicleInfo()
+        guard dionite_vehicle_info(index, &info) != 0 else { return nil }
+        return info
+    }
+
+    func vehicleCanBuy(_ index: Int32) -> Bool { dionite_vehicle_can_buy(index) != 0 }
+    @discardableResult
+    func vehicleAcquire(_ index: Int32) -> Bool { dionite_vehicle_acquire(index) != 0 }
+    @discardableResult
+    func vehicleSelect(_ index: Int32) -> Bool { dionite_vehicle_select(index) != 0 }
+    @discardableResult
+    func travelBegin(_ region: Int32) -> Bool { dionite_travel_begin(region) != 0 }
+
+    func regionLabel(_ index: Int32) -> String {
+        var buffer = [CChar](repeating: 0, count: 48)
+        guard dionite_region_label(index, &buffer, 48) != 0 else { return "" }
+        return String(cString: buffer)
+    }
+
     // MARK: Game flow
 
     func respawn() { dionite_respawn() }

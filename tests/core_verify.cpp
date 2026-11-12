@@ -331,11 +331,82 @@ int main() {
                  parsed.contains("inventory") && parsed.contains("quests") &&
                  parsed.contains("playSeconds") && parsed.contains("hunting") &&
                  parsed.contains("pets") && parsed.contains("gathering") &&
-                 parsed.contains("building");
+                 parsed.contains("building") && parsed.contains("vehicles");
     } catch (...) {
         blobOk = false;
     }
     check(blobOk, "saveJson parses and carries the current schema");
+
+    // Vehicles & travel: catalogue, gates, trips, effects and persistence.
+    {
+        using namespace dionite::vehicles;
+        checkf(vehicles().size() >= 12, "vehicle catalogue has %d entries",
+               (int)vehicles().size());
+        check(indexOf(vehicles()[0].id) == 0, "vehicle ids round-trip through indexOf");
+        check(std::string(categoryName(Category::Boat)) == "Boat",
+              "vehicle category names resolve");
+
+        TravelSystem ts;
+        std::string reason;
+        int gold = 0;
+        check(!ts.acquire(0, 1, 0, &gold, &reason) && !reason.empty(),
+              "insufficient gold rejects a purchase");
+        check(reason.find("gold") != std::string::npos, "the rejection names the gold cost");
+
+        gold = 5000;
+        check(!ts.acquire(2, 1, 0, &gold, &reason),
+              "the level gate rejects a sky drake at level 1");
+        gold = 5000;
+        check(!ts.acquire(9, 99, 0, &gold, &reason),
+              "the region gate rejects the steamship outside region 4");
+        check(!ts.travelBegin(1, 0, 2, &reason) && !reason.empty(),
+              "travel without a vehicle is rejected");
+
+        gold = 1000;
+        check(ts.acquire(0, 99, 0, &gold, &reason), "the steppe pony is acquired");
+        check(gold == 700, "acquisition deducts the gold cost");
+        check(ts.owned(0) && ts.selected() == 0, "the first vehicle auto-selects");
+        check(ts.speedBonus() > 0.f, "the pony grants a movement speed bonus");
+        check(!ts.acquire(0, 99, 0, &gold, &reason), "duplicate acquisition is rejected");
+        check(!ts.travelBegin(2, 0, 2, &reason), "a sealed region is rejected");
+        check(!ts.travelBegin(0, 0, 2, &reason), "travelling to the current region is rejected");
+
+        check(ts.travelBegin(1, 0, 2, &reason), "travel to an unlocked region starts");
+        const float spentStamina = ts.stamina();
+        check(spentStamina < ts.staminaMax(), "travel spends stamina");
+        ts.update(1.f);
+        check(ts.travelling() && ts.progress() > 0.f, "travel progresses over time");
+        check(ts.takeArrival() == -1, "there is no arrival before the timer completes");
+        ts.update(30.f);
+        check(ts.phase() == Phase::Arrived, "travel resolves into an arrival");
+        check(ts.takeArrival() == 1, "the arrival reports its destination once");
+        check(ts.takeArrival() == -1, "the arrival is consumed");
+        ts.update(10.f);
+        check(ts.stamina() > spentStamina, "stamina regenerates after a trip");
+
+        int boatGold = 5000;
+        TravelSystem boat;
+        check(boat.acquire(6, 99, 1, &boatGold, &reason), "the raft is bought in region 1");
+        check(boat.select(6), "the raft can be selected");
+        check(boat.fishingLuck() > 0.f, "a boat feeds fishing luck");
+
+        TravelSystem saved;
+        int savedGold = 5000;
+        saved.acquire(0, 99, 0, &savedGold, &reason);
+        saved.travelBegin(1, 0, 2, &reason);
+        saved.update(3.f);
+        const float pending = saved.progress();
+        const std::string rideBlob = saved.serialize();
+        TravelSystem loaded;
+        check(loaded.deserialize(rideBlob), "vehicle save parses");
+        check(loaded.owned(0) && loaded.selected() == 0,
+              "ownership and selection survive save/load");
+        check(loaded.travelling() && loaded.destination() == 1,
+              "pending travel survives save/load");
+        check(loaded.progress() >= pending - 0.01f, "pending travel progress survives save/load");
+        loaded.update(60.f);
+        check(loaded.takeArrival() == 1, "pending travel still resolves after load");
+    }
 
     // Building: catalogue, gates, payment, construction, effects and save state.
     {

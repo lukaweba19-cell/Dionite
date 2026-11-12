@@ -256,6 +256,14 @@ final class GameViewController: UIViewController, MTKViewDelegate {
             journal.present()
         }
         hud.onHuntStrike = { [weak self] in self?.bridge.huntStrike() }
+        hud.onTravel = { [weak self] in
+            guard let self = self else { return }
+            let sheet = TravelSheet(bridge: self.bridge)
+            sheet.frame = self.view.bounds
+            sheet.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            self.view.addSubview(sheet)
+            sheet.present()
+        }
         hud.onBuild = { [weak self] in
             guard let self = self else { return }
             let sheet = BuildingSheet(bridge: self.bridge)

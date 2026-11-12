@@ -143,6 +143,13 @@ typedef struct DIHud {
     int32_t  gatherPhase;        // gathering::Phase
     int32_t  gatherResourceUnits;
     int32_t  gatherToolTier;     // equipped tool tier (0 = no tool)
+
+    // -- Vehicles / travel --------------------------------------------------
+    int32_t  travelPhase;        // vehicles::Phase
+    int32_t  travelDestination;  // -1 when not travelling
+    float    travelStamina;
+    float    travelStaminaMax;
+    char     travelVehicle[24];
 } DIHud;
 
 // Identifiers for the string fields of DIHud, consumed through the
@@ -285,6 +292,24 @@ typedef struct DIStructureInfo {
     int32_t buildingHere;
     int32_t canPlace;
 } DIStructureInfo;
+
+// -- Vehicle row (travel sheet) ---------------------------------------------
+typedef struct DIVehicleInfo {
+    char    name[32];
+    char    category[16];
+    char    description[112];
+    int32_t levelReq;
+    int32_t region;       // -1 = purchasable anywhere
+    int32_t goldCost;
+    int32_t owned;
+    int32_t selected;
+    int32_t canBuy;
+    float   speedBonus;
+    float   staminaBonus;
+    float   travelSpeed;
+    float   fishingLuck;
+    float   sellBonus;
+} DIVehicleInfo;
 
 // -- Remote players (player hubs / presence) -------------------------------
 #define DI_MAX_REMOTE_PLAYERS 16

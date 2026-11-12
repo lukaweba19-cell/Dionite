@@ -492,6 +492,101 @@ int32_t dionite_hunt_sell_materials(void) noexcept {
     return g_rt ? g_rt->huntingSellMaterials() : 0;
 }
 
+int32_t dionite_vehicle_count(void) noexcept {
+    return (int32_t)dionite::vehicles::vehicles().size();
+}
+
+int32_t dionite_vehicle_info(int32_t index, DIVehicleInfo* out) noexcept {
+    if (!out || index < 0) return 0;
+    const auto& all = dionite::vehicles::vehicles();
+    if (index >= (int32_t)all.size()) return 0;
+    const auto& def = all[(size_t)index];
+    std::memset(out, 0, sizeof(*out));
+    std::snprintf(out->name, sizeof(out->name), "%s", def.name.c_str());
+    std::snprintf(out->category, sizeof(out->category), "%s",
+                  dionite::vehicles::categoryName(def.category));
+    std::snprintf(out->description, sizeof(out->description), "%s", def.description.c_str());
+    out->levelReq = def.levelReq;
+    out->region = def.region;
+    out->goldCost = def.goldCost;
+    out->speedBonus = def.speedBonus;
+    out->staminaBonus = def.staminaBonus;
+    out->travelSpeed = def.travelSpeed;
+    out->fishingLuck = def.fishingLuck;
+    out->sellBonus = def.sellBonus;
+    if (g_rt) {
+        out->owned = g_rt->travel().owned(index) ? 1 : 0;
+        out->selected = g_rt->travel().selected() == index ? 1 : 0;
+        out->canBuy = (!out->owned && g_rt->hudLevel() >= def.levelReq &&
+                       (def.region < 0 || def.region == g_rt->hudRegion()) &&
+                       g_rt->hudGold() >= def.goldCost) ? 1 : 0;
+    }
+    return 1;
+}
+
+int32_t dionite_vehicle_can_buy(int32_t index) noexcept {
+    if (!g_rt) return 0;
+    DIVehicleInfo info{};
+    if (!dionite_vehicle_info(index, &info)) return 0;
+    return info.canBuy;
+}
+
+int32_t dionite_vehicle_acquire(int32_t index) noexcept {
+    return g_rt && g_rt->vehicleAcquire(index) ? 1 : 0;
+}
+
+int32_t dionite_vehicle_select(int32_t index) noexcept {
+    return g_rt && g_rt->vehicleSelect(index) ? 1 : 0;
+}
+
+int32_t dionite_vehicle_selected(void) noexcept {
+    return g_rt ? g_rt->travel().selected() : -1;
+}
+
+int32_t dionite_vehicle_owned(void) noexcept {
+    return g_rt ? g_rt->travel().ownedCount() : 0;
+}
+
+int32_t dionite_travel_begin(int32_t region) noexcept {
+    return g_rt && g_rt->vehicleTravel(region) ? 1 : 0;
+}
+
+int32_t dionite_travel_phase(void) noexcept {
+    return g_rt ? (int32_t)g_rt->travel().phase() : 0;
+}
+
+float dionite_travel_progress(void) noexcept {
+    return g_rt ? g_rt->travel().progress() : 0.f;
+}
+
+int32_t dionite_travel_destination(void) noexcept {
+    return g_rt ? g_rt->travel().destination() : -1;
+}
+
+float dionite_travel_stamina(void) noexcept {
+    return g_rt ? g_rt->travel().stamina() : 0.f;
+}
+
+float dionite_travel_stamina_max(void) noexcept {
+    return g_rt ? g_rt->travel().staminaMax() : 0.f;
+}
+
+int32_t dionite_region_count(void) noexcept {
+    return 5;
+}
+
+int32_t dionite_region_label(int32_t index, char* out, int32_t cap) noexcept {
+    if (!out || cap <= 0) return 0;
+    out[0] = '\0';
+    if (!g_rt) return 0;
+    std::snprintf(out, (size_t)cap, "%s", g_rt->regionName(index).c_str());
+    return out[0] ? 1 : 0;
+}
+
+int32_t dionite_unlocked_regions(void) noexcept {
+    return g_rt ? g_rt->unlockedRegionCount() : 1;
+}
+
 int32_t dionite_build_count(void) noexcept {
     return (int32_t)dionite::building::structures().size();
 }

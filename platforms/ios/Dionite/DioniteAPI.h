@@ -184,6 +184,26 @@ float   dionite_build_progress(void) DI_NOEXCEPT;
 int32_t dionite_build_placed(void) DI_NOEXCEPT;
 int32_t dionite_build_income(void) DI_NOEXCEPT;
 
+// -- Vehicles & travel --------------------------------------------------------
+// Buy a vehicle with gold at its level/region gate, select one, then ride it to
+// an unlocked region. Travel spends stamina and takes time; stamina regenerates.
+int32_t dionite_vehicle_count(void) DI_NOEXCEPT;
+int32_t dionite_vehicle_info(int32_t index, DIVehicleInfo* out) DI_NOEXCEPT;
+int32_t dionite_vehicle_can_buy(int32_t index) DI_NOEXCEPT;
+int32_t dionite_vehicle_acquire(int32_t index) DI_NOEXCEPT;
+int32_t dionite_vehicle_select(int32_t index) DI_NOEXCEPT;
+int32_t dionite_vehicle_selected(void) DI_NOEXCEPT;
+int32_t dionite_vehicle_owned(void) DI_NOEXCEPT;
+int32_t dionite_travel_begin(int32_t region) DI_NOEXCEPT;
+int32_t dionite_travel_phase(void) DI_NOEXCEPT;
+float   dionite_travel_progress(void) DI_NOEXCEPT;
+int32_t dionite_travel_destination(void) DI_NOEXCEPT;
+float   dionite_travel_stamina(void) DI_NOEXCEPT;
+float   dionite_travel_stamina_max(void) DI_NOEXCEPT;
+int32_t dionite_region_count(void) DI_NOEXCEPT;
+int32_t dionite_region_label(int32_t index, char* out, int32_t cap) DI_NOEXCEPT;
+int32_t dionite_unlocked_regions(void) DI_NOEXCEPT;
+
 // -- Inventory ---------------------------------------------------------------
 
 int32_t dionite_inventory_count(void) DI_NOEXCEPT;

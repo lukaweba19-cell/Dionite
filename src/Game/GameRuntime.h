@@ -38,6 +38,7 @@
 #include "Lifestyle/Hunting/HuntingSystem.h"
 #include "Lifestyle/Gathering/GatheringSystem.h"
 #include "Lifestyle/Building/BuildingSystem.h"
+#include "Lifestyle/Vehicles/TravelSystem.h"
 #include "Progression/Levels/LevelSystem.h"
 #include "Progression/Classes/ClassRegistry.h"
 #include "Progression/Skills/LoadoutManager.h"
@@ -130,6 +131,19 @@ public:
     int  buildIncome();
     building::BuildingSystem& building() { return building_; }
     const building::BuildingSystem& building() const { return building_; }
+
+    // -- Vehicles / travel --------------------------------------------------
+    bool vehicleAcquire(int vehicleIndex);
+    bool vehicleSelect(int vehicleIndex);
+    bool vehicleTravel(int region);
+    int  regionCount() const { return 5; }
+    std::string regionName(int index) const;
+    int  unlockedRegionCount() const { return unlockedRegions_; }
+    int  hudLevel() const { return level_; }
+    int  hudGold() const { return gold_; }
+    int  hudRegion() const { return region_; }
+    vehicles::TravelSystem& travel() { return travel_; }
+    const vehicles::TravelSystem& travel() const { return travel_; }
 
     // -- Audio (drained by the platform synthesizer each frame) ------------
     audio::AudioManager& audio() { return audio_; }
@@ -426,6 +440,9 @@ private:
 
     // building: placed structures + construction progress for this save
     building::BuildingSystem building_;
+
+    // vehicles: owned rides, travel stamina and any trip in progress
+    vehicles::TravelSystem travel_;
     std::vector<math::Vec3> fishingSpots_;
     int   fishingSpotKey_ = -1;
     int   fishingLastPhase_ = 0;
