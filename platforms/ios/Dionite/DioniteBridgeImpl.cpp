@@ -427,6 +427,79 @@ int32_t dionite_pet_summoned(void) noexcept {
     return g_rt ? (int32_t)g_rt->pets().summonedCount() : 0;
 }
 
+int32_t dionite_hunt_count(void) noexcept {
+    return (int32_t)dionite::hunting::quarries().size();
+}
+
+int32_t dionite_hunt_info(int32_t index, DIHuntInfo* out) noexcept {
+    if (!out || index < 0) return 0;
+    const auto& all = dionite::hunting::quarries();
+    if (index >= (int32_t)all.size()) return 0;
+    const auto& quarry = all[(size_t)index];
+    std::memset(out, 0, sizeof(*out));
+    std::snprintf(out->name, sizeof(out->name), "%s", quarry.name.c_str());
+    std::snprintf(out->family, sizeof(out->family), "%s", quarry.family.c_str());
+    std::snprintf(out->habitat, sizeof(out->habitat), "%s", quarry.habitat.c_str());
+    std::snprintf(out->behaviour, sizeof(out->behaviour), "%s",
+                  dionite::hunting::behaviourName(quarry.behaviour));
+    std::snprintf(out->materialName, sizeof(out->materialName), "%s",
+                  quarry.materialName.c_str());
+    std::snprintf(out->trophyName, sizeof(out->trophyName), "%s",
+                  quarry.trophyName.c_str());
+    out->rarity = quarry.rarity;
+    out->levelReq = quarry.levelReq;
+    out->region = quarry.region;
+    out->trophyValue = quarry.trophyValue;
+    out->materialCount = quarry.materialCount;
+    if (g_rt) {
+        const auto* progress = g_rt->hunting().progressFor(index);
+        if (progress) {
+            out->discovered = progress->discovered;
+            out->defeats = progress->defeats;
+            out->attempts = progress->attempts;
+        }
+        out->trophiesHeld = g_rt->hunting().trophyUnits(quarry.trophyName);
+        out->materialsHeld = g_rt->hunting().materialUnits(quarry.materialId);
+    }
+    return 1;
+}
+
+int32_t dionite_hunt_begin(int32_t index, int32_t approach) noexcept {
+    return g_rt && g_rt->huntingBegin(index, approach) ? 1 : 0;
+}
+
+int32_t dionite_hunt_strike(void) noexcept {
+    return g_rt && g_rt->huntingStrike() ? 1 : 0;
+}
+
+int32_t dionite_hunt_phase(void) noexcept {
+    return g_rt ? (int32_t)g_rt->hunting().phase() : 0;
+}
+
+float dionite_hunt_progress(void) noexcept {
+    return g_rt ? g_rt->hunting().stalkProgress() : 0.f;
+}
+
+int32_t dionite_hunt_near_tracks(void) noexcept {
+    return g_rt && g_rt->hunting().nearTracks() ? 1 : 0;
+}
+
+int32_t dionite_hunt_sell_trophies(void) noexcept {
+    return g_rt ? g_rt->huntingSellTrophies() : 0;
+}
+
+int32_t dionite_hunt_sell_materials(void) noexcept {
+    return g_rt ? g_rt->huntingSellMaterials() : 0;
+}
+
+int32_t dionite_hunt_trophy_units(void) noexcept {
+    return g_rt ? g_rt->hunting().totalTrophyUnits() : 0;
+}
+
+int32_t dionite_hunt_material_units(void) noexcept {
+    return g_rt ? g_rt->hunting().totalMaterialUnits() : 0;
+}
+
 int32_t dionite_pet_info(int32_t species, DIPetInfo* out) noexcept {
     if (!out || !g_rt) return 0;
     const auto& all = dionite::pets::species();

@@ -247,6 +247,15 @@ final class GameViewController: UIViewController, MTKViewDelegate {
         hud.onFishResolve = { [weak self] keep in self?.bridge.fishingResolve(keep: keep) }
         hud.onFishRod = { [weak self] in self?.bridge.fishingCycleRod(1) }
         hud.onFishBait = { [weak self] in self?.bridge.fishingCycleBait(1) }
+        hud.onHunt = { [weak self] in
+            guard let self = self else { return }
+            let journal = HuntJournal(bridge: self.bridge)
+            journal.frame = self.view.bounds
+            journal.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            self.view.addSubview(journal)
+            journal.present()
+        }
+        hud.onHuntStrike = { [weak self] in self?.bridge.huntStrike() }
         hud.onPets = { [weak self] in
             guard let self = self else { return }
             let panel = PetsPanel(bridge: self.bridge)

@@ -131,6 +131,12 @@ typedef struct DIHud {
     int32_t  petSlots;       // slots unlocked by player level
     int32_t  petLevel;       // level of the companion in slot 0 (0 = none)
     char     petName[24];
+
+    // -- Hunting ------------------------------------------------------------
+    int32_t  huntNearTracks;     // 1 when standing on fresh tracks
+    int32_t  huntPhase;          // hunting::Phase
+    int32_t  huntTrophyCount;    // total trophy units held
+    int32_t  huntMaterialCount;  // total material units held
 } DIHud;
 
 // Identifiers for the string fields of DIHud, consumed through the
@@ -201,6 +207,26 @@ typedef struct DIPetInfo {
     float   goldFind;
     float   luck;
 } DIPetInfo;
+
+// -- Quarry catalogue row (hunting journal) --------------------------------
+typedef struct DIHuntInfo {
+    char    name[32];
+    char    family[20];
+    char    habitat[24];
+    char    behaviour[20];
+    char    materialName[32];
+    char    trophyName[32];
+    int32_t rarity;        // 1..5
+    int32_t levelReq;
+    int32_t region;        // 0..4
+    int32_t trophyValue;   // gold per trophy
+    int32_t materialCount; // units per clean kill
+    int32_t discovered;
+    int32_t defeats;
+    int32_t attempts;
+    int32_t trophiesHeld;
+    int32_t materialsHeld;
+} DIHuntInfo;
 
 // -- Remote players (player hubs / presence) -------------------------------
 #define DI_MAX_REMOTE_PLAYERS 16

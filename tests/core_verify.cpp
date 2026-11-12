@@ -329,11 +329,85 @@ int main() {
         const auto parsed = nlohmann::json::parse(blob);
         blobOk = parsed.value("version", -1) == (int)GameRuntime::kVersion &&
                  parsed.contains("inventory") && parsed.contains("quests") &&
-                 parsed.contains("playSeconds");
+                 parsed.contains("playSeconds") && parsed.contains("hunting") &&
+                 parsed.contains("pets");
     } catch (...) {
         blobOk = false;
     }
     check(blobOk, "saveJson parses and carries the current schema");
+
+    // Hunting: catalogue, gates, track/ambush resolution, rewards, persistence.
+    {
+        using namespace dionite::hunting;
+        checkf(quarries().size() >= 30, "quarry catalogue has %d entries",
+               (int)quarries().size());
+        check(indexOf(quarries()[0].id) == 0, "quarry ids round-trip through indexOf");
+        check(std::string(behaviourName(Behaviour::Aggressive)) == "Aggressive",
+              "behaviour names resolve");
+
+        HuntingSystem hs;
+        Context ctx;
+        ctx.playerLevel = 99;
+        ctx.nearTracks = false;
+        check(!hs.begin(0, Approach::Track, ctx), "hunting needs tracks to begin");
+        check(hs.phase() == Phase::Idle, "a failed begin leaves the system idle");
+
+        ctx.nearTracks = true;
+        bool reached = false;
+        for (int attempt = 0; attempt < 40 && !reached; ++attempt) {
+            if (!hs.begin(0, Approach::Track, ctx)) break;
+            for (int step = 0; step < 40; ++step) {
+                hs.update(0.2f, ctx);
+                if (hs.phase() == Phase::Encounter) { reached = true; break; }
+                if (hs.phase() != Phase::Stalking) break;
+            }
+        }
+        check(reached, "tracking a quarry reaches the encounter");
+        check(hs.progressFor(0) && hs.progressFor(0)->attempts > 0,
+              "hunt attempts are recorded");
+
+        Outcome outcome = Outcome::None;
+        for (int attempt = 0; attempt < 60; ++attempt) {
+            if (!hs.busy()) {
+                if (!hs.begin(0, Approach::Track, ctx)) break;
+                for (int step = 0; step < 40 && hs.phase() == Phase::Stalking; ++step) {
+                    hs.update(0.2f, ctx);
+                }
+            }
+            if (hs.phase() != Phase::Encounter) continue;
+            const int before = hs.totalTrophyUnits();
+            outcome = hs.strike(ctx, nullptr, nullptr);
+            if (outcome == Outcome::Success) {
+                check(hs.totalTrophyUnits() > before, "a kill yields a trophy");
+                break;
+            }
+            check(outcome == Outcome::Escaped || outcome == Outcome::Injured,
+                  "a failed strike is an escape or an injury");
+        }
+        check(outcome == Outcome::Success, "a clean kill is reachable");
+        check(hs.totalMaterialUnits() > 0, "success yields materials");
+        check(hs.progressFor(0) && hs.progressFor(0)->defeats > 0, "defeats are recorded");
+        check(hs.discoveredCount() >= 1, "a hunted quarry is marked discovered");
+
+        const std::string huntBlob = hs.serialize();
+        HuntingSystem restored;
+        check(restored.deserialize(huntBlob), "hunting save parses");
+        check(restored.totalTrophyUnits() == hs.totalTrophyUnits(),
+              "trophies survive save/load");
+        check(restored.totalMaterialUnits() == hs.totalMaterialUnits(),
+              "materials survive save/load");
+        check(restored.progressFor(0) && hs.progressFor(0) &&
+              restored.progressFor(0)->defeats == hs.progressFor(0)->defeats,
+              "journal progress survives save/load");
+
+        const int trophyGold = restored.sellTrophies();
+        checkf(trophyGold > 0 && restored.totalTrophyUnits() == 0,
+               "trophies sell for %d gold", trophyGold);
+        const int materialGold = restored.sellMaterials();
+        checkf(materialGold > 0 && restored.totalMaterialUnits() == 0,
+               "materials sell for %d gold", materialGold);
+        check(!restored.begin(-1, Approach::Track, ctx), "invalid quarry index is rejected");
+    }
 
     // Pets: catalogue, gates, bonding, slots and save round-trip.
     {

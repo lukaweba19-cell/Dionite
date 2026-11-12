@@ -261,6 +261,8 @@ final class HUDView: UIView {
     var onFishRod: (() -> Void)?
     var onFishBait: (() -> Void)?
     var onPets: (() -> Void)?
+    var onHunt: (() -> Void)?
+    var onHuntStrike: (() -> Void)?
 
     private let bridge = DioniteBridge.shared
 
@@ -307,6 +309,8 @@ final class HUDView: UIView {
     private let fishingBait = UIButton(type: .system)
 
     private let petLabel = UILabel()
+    private let huntLabel = UILabel()
+    private let strikeButton = UIButton(type: .system)
     private var fishingPhase: Int32 = 0
 
     private let deathOverlay = UIView()
@@ -338,6 +342,22 @@ final class HUDView: UIView {
         petLabel.addGestureRecognizer(
             UITapGestureRecognizer(target: self, action: #selector(petsTapped)))
         addSubview(petLabel)
+
+        huntLabel.font = Theme.body(11)
+        huntLabel.textColor = Theme.textSecondary
+        huntLabel.isUserInteractionEnabled = true
+        huntLabel.addGestureRecognizer(
+            UITapGestureRecognizer(target: self, action: #selector(huntTapped)))
+        addSubview(huntLabel)
+
+        strikeButton.setTitle("STRIKE", for: .normal)
+        strikeButton.titleLabel?.font = Theme.display(13)
+        strikeButton.setTitleColor(Theme.void, for: .normal)
+        strikeButton.backgroundColor = Theme.danger
+        Theme.decorate(strikeButton, cornerRadius: 6)
+        strikeButton.isHidden = true
+        strikeButton.addTarget(self, action: #selector(strikeTapped), for: .touchUpInside)
+        addSubview(strikeButton)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -570,6 +590,8 @@ final class HUDView: UIView {
         fishingRod.frame = CGRect(x: fishWidth - 112, y: 4, width: 46, height: 20)
         fishingBait.frame = CGRect(x: fishWidth - 62, y: 4, width: 50, height: 20)
         petLabel.frame = CGRect(x: 16, y: height - 148, width: 220, height: 16)
+        huntLabel.frame = CGRect(x: 16, y: height - 132, width: 260, height: 16)
+        strikeButton.frame = CGRect(x: (width - 120) / 2, y: height - 366, width: 120, height: 38)
     }
 
     // MARK: Fishing UI
@@ -649,6 +671,8 @@ final class HUDView: UIView {
     @objc private func fishingSellTapped() { onFishResolve?(false) }
     @objc private func fishingRodTapped() { onFishRod?() }
     @objc private func petsTapped() { onPets?() }
+    @objc private func huntTapped() { onHunt?() }
+    @objc private func strikeTapped() { onHuntStrike?() }
     @objc private func fishingBaitTapped() { onFishBait?() }
 
     // MARK: State
@@ -664,6 +688,16 @@ final class HUDView: UIView {
         petLabel.text = hud.petCount > 0
             ? "\(bridge.petStatusText)  ·  Lv \(hud.petLevel)  ▸"
             : "COMPANIONS ▸"
+        if hud.huntNearTracks != 0 || hud.huntPhase != 0 {
+            huntLabel.text = hud.huntNearTracks != 0
+                ? "HUNTING ▸  tracks nearby"
+                : "HUNTING ▸  stalking"
+            huntLabel.textColor = Theme.goldBright
+        } else {
+            huntLabel.text = "HUNTING ▸"
+            huntLabel.textColor = Theme.textSecondary
+        }
+        strikeButton.isHidden = hud.huntPhase != 3
         xpFraction = hud.xpFrac
 
         healthOrb.fraction = hud.healthMax > 0 ? hud.health / hud.healthMax : 0

@@ -35,6 +35,7 @@
 #include "GameSystems/InfinitySpire.h"
 #include "Lifestyle/Fishing/FishingSystem.h"
 #include "Lifestyle/Pets/PetSystem.h"
+#include "Lifestyle/Hunting/HuntingSystem.h"
 #include "Progression/Levels/LevelSystem.h"
 #include "Progression/Classes/ClassRegistry.h"
 #include "Progression/Skills/LoadoutManager.h"
@@ -97,6 +98,15 @@ public:
     void petCycleSlot(int slot, int delta);
     pets::PetSystem& pets() { return pets_; }
     const pets::PetSystem& pets() const { return pets_; }
+
+    // -- Hunting ------------------------------------------------------------
+    bool huntingBegin(int quarryIndex, int approach);
+    bool huntingStrike();
+    int  huntingSellTrophies();
+    int  huntingSellMaterials();
+    bool nearHuntingTracks() const;
+    hunting::HuntingSystem& hunting() { return hunting_; }
+    const hunting::HuntingSystem& hunting() const { return hunting_; }
 
     // -- Audio (drained by the platform synthesizer each frame) ------------
     audio::AudioManager& audio() { return audio_; }
@@ -211,6 +221,8 @@ private:
     void updateQuests(const std::string& what, int delta = 1);
     void updateFishing(float dt);
     void rebuildFishingSpots();
+    void rebuildHuntingTracks();
+    hunting::Context huntingContext() const;
     fishing::Context fishingContext() const;
     /// Posts a sound at a world position: distance fades it, camera yaw pans it.
     void postSound(audio::Sound id, const math::Vec3& at,
@@ -375,6 +387,11 @@ private:
 
     // companions: owned pets, bond and the three summon slots
     pets::PetSystem pets_;
+
+    // hunting: track markers for the level + the active stalk
+    hunting::HuntingSystem hunting_;
+    std::vector<math::Vec3> huntingSpots_;
+    int   huntingSpotKey_ = -1;
     std::vector<math::Vec3> fishingSpots_;
     int   fishingSpotKey_ = -1;
     int   fishingLastPhase_ = 0;

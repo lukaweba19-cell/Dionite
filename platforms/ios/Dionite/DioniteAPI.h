@@ -136,6 +136,21 @@ int32_t dionite_pet_summoned(void) DI_NOEXCEPT;
 /// Fill `out` with one catalogue row. Returns 0 when the index is invalid.
 int32_t dionite_pet_info(int32_t species, DIPetInfo* out) DI_NOEXCEPT;
 
+// -- Hunting ------------------------------------------------------------------
+// Track or ambush a quarry found at the tracks. A clean kill yields a trophy
+// and materials, both sellable from the journal for gold.
+int32_t dionite_hunt_count(void) DI_NOEXCEPT;
+int32_t dionite_hunt_info(int32_t index, DIHuntInfo* out) DI_NOEXCEPT;
+int32_t dionite_hunt_begin(int32_t index, int32_t approach) DI_NOEXCEPT;
+int32_t dionite_hunt_strike(void) DI_NOEXCEPT;
+int32_t dionite_hunt_phase(void) DI_NOEXCEPT;
+float   dionite_hunt_progress(void) DI_NOEXCEPT;
+int32_t dionite_hunt_near_tracks(void) DI_NOEXCEPT;
+int32_t dionite_hunt_sell_trophies(void) DI_NOEXCEPT;
+int32_t dionite_hunt_sell_materials(void) DI_NOEXCEPT;
+int32_t dionite_hunt_trophy_units(void) DI_NOEXCEPT;
+int32_t dionite_hunt_material_units(void) DI_NOEXCEPT;
+
 // -- Inventory ---------------------------------------------------------------
 
 int32_t dionite_inventory_count(void) DI_NOEXCEPT;

@@ -204,6 +204,9 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
         region_ = 0; stage_ = 0; unlockedRegions_ = 1;
         level_ = 1; xp_ = 0; gold_ = 0; skillPoints_ = 0; kills_ = 0; potions_ = 3;
         inventory_.clear(); equippedIdx_ = -1;
+        fishing_.reset();
+        pets_.reset();
+        hunting_.reset();
         playSeconds_ = 0.f;
         buildLoadout();
     }
@@ -784,6 +787,10 @@ void GameRuntime::tick(float dt) {
 
     // Companions bond while summoned; their passives feed the rest of the frame.
     pets_.update(dt, true);
+
+    // Hunting: refresh this level's tracks and advance any active stalk.
+    rebuildHuntingTracks();
+    hunting_.update(dt, huntingContext());
 
     // Fishing owns the frame while a line is out: movement and combat pause,
     // the camera keeps following and effects/audio keep running.
@@ -1878,6 +1885,94 @@ void GameRuntime::petCycleSlot(int slot, int delta) {
     pets_.cycleSlot(slot, delta, level_);
 }
 
+// Hunting
+bool GameRuntime::huntingBegin(int quarryIndex, int approach) {
+    rebuildHuntingTracks();
+    const auto& all = hunting::quarries();
+    if (quarryIndex < 0 || quarryIndex >= (int)all.size()) return false;
+    const hunting::Approach mode =
+        approach == 1 ? hunting::Approach::Ambush : hunting::Approach::Track;
+    if (!hunting_.begin(quarryIndex, mode, huntingContext())) {
+        toast(DI_EVENT_INFO, "%s", hunting_.status().c_str());
+        return false;
+    }
+    toast(DI_EVENT_INFO, "Hunting %s", all[(size_t)quarryIndex].name.c_str());
+    return true;
+}
+
+bool GameRuntime::huntingStrike() {
+    const int quarryIndex = hunting_.quarryIndex();
+    int trophies = 0;
+    int materials = 0;
+    const hunting::Outcome outcome = hunting_.strike(huntingContext(), &trophies, &materials);
+    if (outcome == hunting::Outcome::None) return false;
+
+    const auto& all = hunting::quarries();
+    if (outcome == hunting::Outcome::Success) {
+        toast(DI_EVENT_LOOT, "%s  ·  +%d %s  ·  +%d %s",
+              hunting_.status().c_str(), trophies, all[(size_t)quarryIndex].trophyName.c_str(),
+              materials, all[(size_t)quarryIndex].materialName.c_str());
+    } else if (outcome == hunting::Outcome::Injured) {
+        const int rarity = all[(size_t)quarryIndex].rarity;
+        damagePlayer(10.f + 6.f * (float)rarity, player_.position());
+        toast(DI_EVENT_DANGER, "%s", hunting_.status().c_str());
+    } else {
+        toast(DI_EVENT_INFO, "%s", hunting_.status().c_str());
+    }
+    return true;
+}
+
+int GameRuntime::huntingSellTrophies() {
+    const int gold = hunting_.sellTrophies();
+    if (gold > 0) {
+        gold_ += gold;
+        toast(DI_EVENT_LOOT, "Sold trophies for %d gold", gold);
+    }
+    return gold;
+}
+
+int GameRuntime::huntingSellMaterials() {
+    const int gold = hunting_.sellMaterials();
+    if (gold > 0) {
+        gold_ += gold;
+        toast(DI_EVENT_LOOT, "Sold materials for %d gold", gold);
+    }
+    return gold;
+}
+
+void GameRuntime::rebuildHuntingTracks() {
+    const int key = region_ * 16 + std::min(3, stage_) + (spireMode_ ? 64 : 0);
+    if (key == huntingSpotKey_) return;
+    huntingSpotKey_ = key;
+    huntingSpots_.clear();
+
+    // Tracks sit off the main path so they read as a detour, not a doorway.
+    const math::Vec3 offsets[3] = { { -7.5f, 0.f, 3.5f }, { 4.5f, 0.f, 7.5f }, { 0.5f, 0.f, -4.5f } };
+    for (const auto& offset : offsets) {
+        math::Vec3 spot = snapWalkable(spawnWorld_ + offset);
+        if (distanceTo(spot, spawnWorld_) > 1.2f) huntingSpots_.push_back(spot);
+    }
+    if (huntingSpots_.empty()) huntingSpots_.push_back(spawnWorld_);
+}
+
+bool GameRuntime::nearHuntingTracks() const {
+    for (const auto& spot : huntingSpots_) {
+        if (distanceTo(spot, player_.position()) < 5.f) return true;
+    }
+    return false;
+}
+
+hunting::Context GameRuntime::huntingContext() const {
+    hunting::Context context;
+    context.region = std::max(0, std::min(4, region_));
+    context.timeOfDay = (int)(time_ / 60.f) % 4;
+    context.weather = (int)(time_ / 95.f) % 6;
+    context.nearTracks = nearHuntingTracks();
+    context.luckBonus = pets_.bonus().luck;
+    context.playerLevel = level_;
+    return context;
+}
+
 void GameRuntime::rebuildFishingSpots() {
     fishingSpots_.clear();
     const int key = region_ * 16 + std::min(3, stage_) + (spireMode_ ? 64 : 0);
@@ -1906,8 +2001,7 @@ fishing::Context GameRuntime::fishingContext() const {
     context.timeOfDay = (int)(time_ / 60.f) % 4;
     context.weather = (int)(time_ / 95.f) % 6;
     context.nearWater = nearFishingWater();
-    context.luckBonus += pets_.bonus().luck;
-    context.luckBonus = 0.f;
+    context.luckBonus = pets_.bonus().luck;
     context.powerBonus = 0.f;
     return context;
 }
@@ -2111,6 +2205,18 @@ void GameRuntime::rebuildInstances() {
         instAdd_.push_back(mkInst(spot.x, 0.03f, spot.z, 0.f, 4.4f, 1.f, 4.4f,
                                   withAlpha(rgb(120, 220, 255), 70), 0.9f,
                                   DI_MESH_QUAD, DI_FLAG_UNLIT, time_ * 0.8f));
+    }
+
+    // ---- hunting tracks ---------------------------------------------------
+    // Fresh tracks: a dark earth patch inside a slow amber ring. Standing on
+    // one lets the journal start a stalk.
+    for (const auto& spot : huntingSpots_) {
+        instTrans_.push_back(mkInst(spot.x, 0.02f, spot.z, 0.f, 2.6f, 1.f, 2.6f,
+                                    withAlpha(rgb(84, 62, 40), 165), 0.12f,
+                                    DI_MESH_QUAD, DI_FLAG_UNLIT, time_ * 0.25f));
+        instAdd_.push_back(mkInst(spot.x, 0.03f, spot.z, 0.f, 3.8f, 1.f, 3.8f,
+                                  withAlpha(rgb(214, 168, 92), 62), 0.85f,
+                                  DI_MESH_QUAD, DI_FLAG_UNLIT, time_ * 0.6f));
     }
 
     // ---- corpses ----------------------------------------------------------
@@ -2439,6 +2545,11 @@ bool GameRuntime::fillHud(DIHud& out) const {
     copyStr(out.fishingName, sizeof(out.fishingName), fishing_.hookedName());
     copyStr(out.fishingStatus, sizeof(out.fishingStatus), fishing_.status());
 
+    out.huntNearTracks = hunting_.nearTracks() ? 1 : 0;
+    out.huntPhase = (int32_t)hunting_.phase();
+    out.huntTrophyCount = hunting_.totalTrophyUnits();
+    out.huntMaterialCount = hunting_.totalMaterialUnits();
+
     out.petCount = pets_.summonedCount();
     out.petSlots = pets_.unlockedSlots(level_);
     {
@@ -2611,6 +2722,13 @@ bool GameRuntime::loadSave() {
                 if (q.done) q.progress = q.target;
             }
         }
+        if (j.contains("hunting")) {
+            if (j["hunting"].is_string()) {
+                hunting_.deserialize(j["hunting"].get<std::string>());
+            } else {
+                hunting_.deserialize(j["hunting"].dump());
+            }
+        }
         if (j.contains("pets")) {
             if (j["pets"].is_string()) {
                 pets_.deserialize(j["pets"].get<std::string>());
@@ -2666,6 +2784,7 @@ std::string GameRuntime::buildSaveJson(bool pretty) const {
     j["quests"] = qs;
     j["fishing"] = fishing_.serialize();
     j["pets"] = pets_.serialize();
+    j["hunting"] = hunting_.serialize();
 
     return pretty ? j.dump(2) : j.dump();
 }

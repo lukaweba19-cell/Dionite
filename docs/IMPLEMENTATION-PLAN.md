@@ -55,7 +55,7 @@ binary art or audio**. Everything visual and audible is generated procedurally.
 | WS2 | Open world: streaming terrain, 9 biomes, water, weather, POIs | Not started | 9 biomes traversable in budget |
 | WS3 | Combat breadth: 10 weapon families, damage types, charms, duels, bosses | Not started | every family damages; every boss telegraphs |
 | WS4 | 12 classes, ranks, skill web, paragon, respec | Not started | bot clears campaign on all 12 |
-| WS5 | Fishing, pets, hunting, tools/gathering | In progress (fishing + pets core done) | 320 fish catchable; 44 pets adoptable/bondable |
+| WS5 | Fishing, pets, hunting, tools/gathering | In progress (fishing, pets, hunting done) | 320 fish, 44 pets, 30 quarry; tools/gathering next |
 | WS6 | Building, vehicles, spaceship, infinite planets | Not started | base→ship→1000 planets, no gen collisions |
 | WS7 | Bazaar, factions, currencies, fate cards, pantheon, compendium | Not started | every currency has sources + sinks |
 | WS8 | Full UIKit UI on the new ABI (all screens) | Not started | every action reachable by touch |
@@ -128,6 +128,7 @@ binary art or audio**. Everything visual and audible is generated procedurally.
 | Date | WS | Change | Gate | Next |
 |---|---|---|---|---|
 | 2026-11-11 | WS0 | Purged desktop/CMake scaffolding, rewrote ABI 2 + Swift bridge, added tracker and split CI | 41 TUs compile, verifier 83/83, Core CI green | iOS CI still needs a started run |
+| 2026-11-12 | WS5 | Hunting complete: 30-entry quarry catalogue (6 families × 5 rarities) with habitat/behaviour/level gates; track vs ambush stalk state machine (spook checks, 12s encounter window); clean kill grants trophy + materials, failures escape or injure the player; trophies/materials sell for gold; `hunting` save key; world track markers; `dionite_hunt_*` ABI + `DIHuntInfo` rows; HUD hunting line, STRIKE button and the journal sheet (catalogue, per-quarry attempts/defeats, held counts, sell buttons) | Verifier 119 checks / 0 failures; core compile `-Werror` clean; Swift needs the macOS build | tools and gathering |
 | 2026-11-12 | WS5 | Pets UI: `PetsPanel` catalogue sheet (rarity-coloured rows, adopt/summon/feed, live gold/slot summary), `DIPetInfo` ABI row, HUD companion line as the entry point | Core green; Swift panel needs the macOS build | hunting |
 | 2026-11-12 | WS5 | Pets core: 44-species catalogue (12 families, 4 roles), gold+level adoption gate, bond growth while summoned, feeding, pet levels/XP, three slots unlocked at levels 1/10/25, passive bonuses (damage/armour/speed/gold find/luck), luck feeding fishing, save key `pets`, ABI + Swift bridge, HUD companion line. Verifier grew to 100 checks | Core compile + verifier 100/100 green; pet panel UI still to wire | pet panel UI, then hunting |
 | 2026-11-11 | WS5 | Fishing complete: 320-species catalogue, 12 rods, 8 baits, cast→bite→hook→reel minigame, keep/sell, collection log, aquarium bonuses, save v4 with v3 migration, ABI, world water-spot rendering and the touch overlay (cast/hook/reel/keep/sell, rod+bait cycling) | C++ compile + verifier green; Swift overlay needs the iOS build to confirm | pets → hunting → gathering |

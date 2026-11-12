@@ -162,6 +162,32 @@ final class DioniteBridge {
         return info
     }
 
+    // MARK: Hunting
+
+    var huntCount: Int32 { dionite_hunt_count() }
+    var huntPhase: Int32 { dionite_hunt_phase() }
+    var huntProgress: Float { dionite_hunt_progress() }
+    var huntNearTracks: Bool { dionite_hunt_near_tracks() != 0 }
+    var huntTrophyUnits: Int32 { dionite_hunt_trophy_units() }
+    var huntMaterialUnits: Int32 { dionite_hunt_material_units() }
+
+    func huntInfo(_ index: Int32) -> DIHuntInfo? {
+        var info = DIHuntInfo()
+        guard dionite_hunt_info(index, &info) != 0 else { return nil }
+        return info
+    }
+
+    @discardableResult
+    func huntBegin(_ index: Int32, ambush: Bool) -> Bool {
+        dionite_hunt_begin(index, ambush ? 1 : 0) != 0
+    }
+    @discardableResult
+    func huntStrike() -> Bool { dionite_hunt_strike() != 0 }
+    @discardableResult
+    func huntSellTrophies() -> Int32 { dionite_hunt_sell_trophies() }
+    @discardableResult
+    func huntSellMaterials() -> Int32 { dionite_hunt_sell_materials() }
+
     // MARK: Game flow
 
     func respawn() { dionite_respawn() }
