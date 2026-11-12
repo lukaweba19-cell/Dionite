@@ -1,0 +1,125 @@
+# ============================================================================
+# Dionite — CI, split into independent stages.
+#
+# Each stage is also a script under scripts/ci/, so the exact commands CI runs
+# can be executed locally. A failure names its stage: lint, core, server,
+# benchmark, smoke or ios.
+# ============================================================================
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint (scripts, JS, JSON, workflows)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Lint
+        run: sh ./scripts/ci/lint.sh
+
+  core:
+    name: C++ core (compile gate + verifier)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile gate and verifier
+        run: sh ./scripts/ci/core.sh
+
+  server:
+    name: Server API suite (embedded PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: API suite
+        run: sh ./scripts/ci/server.sh
+
+  benchmark:
+    name: Benchmarks (core + API)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install server dependencies
+        run: cd server && npm install --no-audit --no-fund --loglevel=error
+      - name: Run benchmarks
+        run: sh ./scripts/ci/bench.sh
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmarks
+          path: build/bench/*.json
+          if-no-files-found: error
+
+  smoke:
+    name: Packaging smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package host artifacts and run them
+        run: sh ./scripts/ci/smoke.sh
+      - name: Upload host artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dionite-core-host
+          path: |
+            dist/dionite-core-*.tar.gz
+            dist/manifest.json
+          if-no-files-found: error
+
+  ios:
+    name: iOS unsigned IPA (macOS/Xcode)
+    runs-on: macos-14
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: SwiftLint (strict)
+        run: |
+          set -eu
+          command -v swiftlint >/dev/null 2>&1 || brew install swiftlint
+          swiftlint lint --strict
+      - name: Install XcodeGen
+        run: |
+          set -eu
+          command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen --version
+      - name: Build unsigned IPA
+        run: sh ./scripts/ci/ios.sh
+      - name: Upload xcodebuild log (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: build/xcodebuild.log
+          if-no-files-found: ignore
+      - name: Upload Dionite.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dionite-ipa
+          path: |
+            dist/Dionite.ipa
+            dist/symbols/**
+          if-no-files-found: error
