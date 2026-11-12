@@ -9,6 +9,7 @@
 #include "DioniteAPI.h"
 
 #include "Game/GameRuntime.h"
+#include "Audio/SoundRecipes.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -569,6 +570,104 @@ float dionite_travel_stamina(void) noexcept {
 
 float dionite_travel_stamina_max(void) noexcept {
     return g_rt ? g_rt->travel().staminaMax() : 0.f;
+}
+
+uint32_t dionite_asset_seed(void) noexcept {
+    return g_rt ? g_rt->assetSeed() : 0u;
+}
+
+void dionite_asset_set_seed(uint32_t seed) noexcept {
+    if (g_rt) g_rt->setAssetSeed(seed);
+}
+
+int32_t dionite_prop_count(void) noexcept {
+    return g_rt ? (int32_t)g_rt->propCount() : 0;
+}
+
+int32_t dionite_prop_info(int32_t index, DIPropInfo* out) noexcept {
+    if (!out || !g_rt || index < 0 || index >= g_rt->propCount()) return 0;
+    const auto& props = g_rt->propInstances();
+    const auto& p = props[(size_t)index];
+    const auto& defs = dionite::assets::propDefs();
+    std::memset(out, 0, sizeof(*out));
+    out->kind = (int32_t)p.kind;
+    std::snprintf(out->id, sizeof(out->id), "%s", defs[(int)p.kind].id.c_str());
+    std::snprintf(out->name, sizeof(out->name), "%s", defs[(int)p.kind].name.c_str());
+    out->seed = p.seed;
+    out->x = p.x;
+    out->z = p.z;
+    out->rotY = p.rotY;
+    out->scale = p.scale;
+    out->emissive = p.emissive;
+    out->rgba = p.rgba;
+    return 1;
+}
+
+int32_t dionite_asset_count(void) noexcept {
+    return (int32_t)dionite::assets::propDefs().size();
+}
+
+int32_t dionite_asset_info(int32_t index, uint32_t seed, int32_t lod,
+                           DIAssetInfo* out) noexcept {
+    const auto& defs = dionite::assets::propDefs();
+    if (!out || index < 0 || index >= (int32_t)defs.size()) return 0;
+    const auto& def = defs[(size_t)index];
+    const auto built = dionite::assets::buildMesh((dionite::assets::PropKind)index, seed, lod);
+    std::memset(out, 0, sizeof(*out));
+    std::snprintf(out->id, sizeof(out->id), "%s", def.id.c_str());
+    std::snprintf(out->name, sizeof(out->name), "%s", def.name.c_str());
+    std::snprintf(out->category, sizeof(out->category), "%s", def.category.c_str());
+    out->proxy = (int32_t)def.proxy;
+    out->vertexCount = (int32_t)built.mesh.vertices.size();
+    out->triangleCount = built.triangles;
+    out->albedo[0] = built.material.albedo.x;
+    out->albedo[1] = built.material.albedo.y;
+    out->albedo[2] = built.material.albedo.z;
+    out->roughness = built.material.roughness;
+    out->metallic = built.material.metallic;
+    out->emissive = built.material.emissive;
+    return 1;
+}
+
+int32_t dionite_asset_mesh(int32_t index, uint32_t seed, int32_t lod,
+                           DIAssetVertex* outVertices, int32_t maxVertices,
+                           uint32_t* outIndices, int32_t maxIndices) noexcept {
+    const auto& defs = dionite::assets::propDefs();
+    if (index < 0 || index >= (int32_t)defs.size()) return 0;
+    if (!outVertices || !outIndices || maxVertices <= 0 || maxIndices <= 0) return 0;
+    const auto built = dionite::assets::buildMesh((dionite::assets::PropKind)index, seed, lod);
+    const int32_t verts = (int32_t)built.mesh.vertices.size();
+    const int32_t idx = (int32_t)built.mesh.indices.size();
+    if (verts > maxVertices || idx > maxIndices) return -1;  // caller grows buffers
+    for (int32_t i = 0; i < verts; ++i) {
+        const auto& v = built.mesh.vertices[(size_t)i];
+        DIAssetVertex& o = outVertices[i];
+        o.px = v.position.x; o.py = v.position.y; o.pz = v.position.z;
+        o.nx = v.normal.x;   o.ny = v.normal.y;   o.nz = v.normal.z;
+        o.tx = v.tangent.x;  o.ty = v.tangent.y;  o.tz = v.tangent.z;
+        o.u = v.u;           o.v = v.v;
+    }
+    for (int32_t i = 0; i < idx; ++i) outIndices[i] = built.mesh.indices[(size_t)i];
+    return 1;
+}
+
+int32_t dionite_audio_recipe_count(void) noexcept {
+    return (int32_t)dionite::audio::soundIds().size();
+}
+
+int32_t dionite_audio_recipe(int32_t soundId, DIRecipe* out) noexcept {
+    if (!out || soundId <= 0 || soundId >= (int32_t)dionite::audio::Sound::Count) return 0;
+    const auto recipe = dionite::audio::recipeFor((dionite::audio::Sound)soundId);
+    out->wave = (int32_t)recipe.wave;
+    out->freqStart = recipe.freqStart;
+    out->freqEnd = recipe.freqEnd;
+    out->duration = recipe.duration;
+    out->attack = recipe.attack;
+    out->decay = recipe.decay;
+    out->noiseMix = recipe.noiseMix;
+    out->gain = recipe.gain;
+    out->harmonic = recipe.harmonic;
+    return 1;
 }
 
 int32_t dionite_action_count(void) noexcept {

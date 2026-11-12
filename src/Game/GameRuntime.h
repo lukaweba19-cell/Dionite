@@ -48,6 +48,7 @@
 #include "Lifestyle/Economy/PantheonSystem.h"
 #include "Lifestyle/Economy/CompendiumSystem.h"
 #include "UI/ActionCatalog.h"
+#include "Rendering/AssetFactory.h"
 #include "Progression/Levels/LevelSystem.h"
 #include "Progression/Classes/ClassRegistry.h"
 #include "Progression/Skills/LoadoutManager.h"
@@ -167,6 +168,21 @@ public:
     const bazaar::BazaarSystem& bazaar() const { return bazaar_; }
     int  bazaarHealthBonus() const { return bazaarHealthBonus_; }
     int  bazaarResourceBonus() const { return bazaarResourceBonus_; }
+
+    // -- Parametric assets (WS9) ---------------------------------------------
+    struct PropInstance {
+        assets::PropKind kind = assets::PropKind::Boulder;
+        uint32_t seed = 0;
+        float x = 0.f, z = 0.f;
+        float rotY = 0.f;
+        float scale = 1.f;
+        uint32_t rgba = 0xffffffffu;
+        float emissive = 0.f;
+    };
+    uint32_t assetSeed() const { return assetSeed_; }
+    void setAssetSeed(uint32_t seed);
+    int propCount() const { return (int)props_.size(); }
+    const std::vector<PropInstance>& propInstances() const { return props_; }
 
     // -- Action catalogue (WS8 UI contract) ----------------------------------
     struct ActionState {
@@ -544,6 +560,8 @@ private:
     float levelAspect_ = 16.f / 9.f;
 
     // level static geometry cache (split by blend pass)
+    uint32_t assetSeed_ = 0;             // per-save prop variation seed
+    std::vector<PropInstance> props_;    // scattered props for the current level
     std::vector<DIInstance> levelGeom_;
     std::vector<DIInstance> levelGeomTrans_;
     std::vector<DIInstance> levelGeomAdd_;

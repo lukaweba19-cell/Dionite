@@ -174,6 +174,8 @@ typedef struct DIHud {
     int32_t  fateTotal;
     int32_t  godsBlessed;
     int32_t  compendiumPct;
+    int32_t  propCount;    // parametric props instanced in the current level
+    int32_t  assetSeed;    // per-save prop variation seed (low 31 bits)
 } DIHud;
 
 // Identifiers for the string fields of DIHud, consumed through the
@@ -462,6 +464,45 @@ typedef struct DIActionInfo {
     int32_t enabled;       // 1 when it can run right now
     char    reason[96];    // why not, when disabled ("" when enabled)
 } DIActionInfo;
+
+// -- Parametric assets (WS9) -------------------------------------------------
+// A prop the runtime instanced from the asset factory this level.
+typedef struct DIPropInfo {
+    int32_t  kind;
+    char     id[24];
+    char     name[32];
+    uint32_t seed;
+    float    x, z, rotY, scale, emissive;
+    uint32_t rgba;
+} DIPropInfo;
+
+// Generated geometry + material for one (kind, seed, lod) recipe.
+typedef struct DIAssetInfo {
+    char    id[24];
+    char    name[32];
+    char    category[16];
+    int32_t proxy;        // DIMesh stand-in used by the renderer
+    int32_t vertexCount;
+    int32_t triangleCount;
+    float   albedo[3];
+    float   roughness, metallic, emissive;
+} DIAssetInfo;
+
+typedef struct DIAssetVertex {
+    float px, py, pz;
+    float nx, ny, nz;
+    float tx, ty, tz;
+    float u, v;
+} DIAssetVertex;
+
+// Procedural synth recipe for one sound id (see Audio/SoundRecipes.h).
+typedef struct DIRecipe {
+    int32_t wave;        // 0 sine, 1 square, 2 saw, 3 triangle, 4 noise
+    float   freqStart, freqEnd;
+    float   duration, attack, decay;
+    float   noiseMix, gain;
+    int32_t harmonic;
+} DIRecipe;
 
 // -- Remote players (player hubs / presence) -------------------------------
 #define DI_MAX_REMOTE_PLAYERS 16

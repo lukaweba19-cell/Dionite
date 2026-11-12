@@ -256,6 +256,24 @@ int32_t dionite_action_count(void) DI_NOEXCEPT;
 int32_t dionite_action_info(int32_t index, int32_t target, DIActionInfo* out) DI_NOEXCEPT;
 int32_t dionite_action_invoke(int32_t index, int32_t target) DI_NOEXCEPT;
 
+// -- Parametric assets (WS9) ---------------------------------------------
+// The factory owns the geometry; the host pulls it here instead of loading
+// meshes from disk. `lod` is clamped to 0..2.
+uint32_t dionite_asset_seed(void) DI_NOEXCEPT;
+void     dionite_asset_set_seed(uint32_t seed) DI_NOEXCEPT;
+int32_t  dionite_prop_count(void) DI_NOEXCEPT;
+int32_t  dionite_prop_info(int32_t index, DIPropInfo* out) DI_NOEXCEPT;
+int32_t  dionite_asset_count(void) DI_NOEXCEPT;
+int32_t  dionite_asset_info(int32_t index, uint32_t seed, int32_t lod,
+                            DIAssetInfo* out) DI_NOEXCEPT;
+int32_t  dionite_asset_mesh(int32_t index, uint32_t seed, int32_t lod,
+                            DIAssetVertex* outVertices, int32_t maxVertices,
+                            uint32_t* outIndices, int32_t maxIndices) DI_NOEXCEPT;
+
+// -- Procedural audio (WS9) ------------------------------------------------
+int32_t  dionite_audio_recipe_count(void) DI_NOEXCEPT;
+int32_t  dionite_audio_recipe(int32_t soundId, DIRecipe* out) DI_NOEXCEPT;
+
 // -- Inventory ---------------------------------------------------------------
 
 int32_t dionite_inventory_count(void) DI_NOEXCEPT;

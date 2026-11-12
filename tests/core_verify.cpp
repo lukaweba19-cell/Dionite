@@ -12,6 +12,7 @@
 // Build:  scripts/test_core.sh  (compiles tests/core_verify.cpp and runs it)
 // ============================================================================
 #include "Game/GameRuntime.h"
+#include "Audio/SoundRecipes.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -1453,6 +1454,251 @@ int main() {
         check(allResolvable, "all actions resolve to enabled or a named reason");
 
         uiRt.shutdown();
+    }
+
+    // --------------------------------------------------------------------
+    // WS9: parametric assets, scattered props, procedural audio recipes.
+    // --------------------------------------------------------------------
+    std::printf("-- assets / audio recipes --\n");
+    {
+        namespace as = dionite::assets;
+        namespace ad = dionite::audio;
+
+        checkf(as::propDefs().size() == (size_t)as::kPropKindCount,
+               "the asset factory exposes %d prop kinds", (int)as::propDefs().size());
+        bool defsUnique = true;
+        bool defsValid = true;
+        for (size_t i = 0; i < as::propDefs().size(); ++i) {
+            const auto& def = as::propDefs()[i];
+            if (as::indexOf(def.id) != (int)i) defsUnique = false;
+            if (def.name.empty() || def.category.empty()) defsValid = false;
+            if ((int)def.proxy < 0 || (int)def.proxy > 5) defsValid = false;
+            if ((int)def.kind != (int)i) defsValid = false;
+        }
+        check(defsUnique, "prop ids are unique and round-trip through indexOf");
+        check(defsValid, "every prop has a name, category and a valid proxy mesh");
+        check(as::indexOf("not_a_prop") == -1, "unknown prop ids resolve to -1");
+
+        // Determinism and well-formed geometry for every recipe and LOD.
+        bool deterministic = true;
+        bool wellFormed = true;
+        bool lodMonotonic = true;
+        bool materialsInRange = true;
+        for (int k = 0; k < as::kPropKindCount; ++k) {
+            const auto kind = (as::PropKind)k;
+            int prevTris = 1 << 30;
+            for (int lod = 0; lod <= 2; ++lod) {
+                const as::PropMesh a = as::buildMesh(kind, 1234u, lod);
+                const as::PropMesh b = as::buildMesh(kind, 1234u, lod);
+                if (a.mesh.vertices.size() != b.mesh.vertices.size() ||
+                    a.mesh.indices != b.mesh.indices) {
+                    deterministic = false;
+                }
+                for (size_t i = 0; i < a.mesh.vertices.size(); ++i) {
+                    if (a.mesh.vertices[i].position.x != b.mesh.vertices[i].position.x ||
+                        a.mesh.vertices[i].position.y != b.mesh.vertices[i].position.y) {
+                        deterministic = false;
+                    }
+                }
+                if (a.mesh.vertices.size() < 12 || a.mesh.indices.size() < 18 ||
+                    a.mesh.indices.size() % 3 != 0) {
+                    wellFormed = false;
+                }
+                for (uint32_t idx : a.mesh.indices) {
+                    if (idx >= a.mesh.vertices.size()) wellFormed = false;
+                }
+                for (const auto& v : a.mesh.vertices) {
+                    const float len = std::sqrt(v.normal.x * v.normal.x +
+                                                v.normal.y * v.normal.y +
+                                                v.normal.z * v.normal.z);
+                    if (!std::isfinite(v.position.x) || !std::isfinite(v.position.y) ||
+                        !std::isfinite(v.position.z) || std::fabs(len - 1.f) > 0.02f) {
+                        wellFormed = false;
+                    }
+                }
+                if (a.triangles > prevTris) lodMonotonic = false;
+                prevTris = a.triangles;
+                if (a.bounds.x <= 0.f || a.bounds.y <= 0.f || a.bounds.z <= 0.f) {
+                    wellFormed = false;
+                }
+                const as::Material m = a.material;
+                if (m.albedo.x < 0.f || m.albedo.x > 1.f || m.albedo.y < 0.f || m.albedo.y > 1.f ||
+                    m.albedo.z < 0.f || m.albedo.z > 1.f || m.roughness < 0.f ||
+                    m.roughness > 1.f || m.metallic < 0.f || m.metallic > 1.f ||
+                    m.emissive < 0.f) {
+                    materialsInRange = false;
+                }
+            }
+        }
+        check(deterministic, "the asset factory is byte-deterministic per (kind, seed, lod)");
+        check(wellFormed, "generated meshes have in-range indices and unit normals");
+        check(lodMonotonic, "lower LOD never adds triangles");
+        check(materialsInRange, "generated materials stay in range");
+
+        {
+            const auto seededA = as::buildMesh(as::PropKind::Boulder, 1234u, 0);
+            const auto seededB = as::buildMesh(as::PropKind::Boulder, 1235u, 0);
+            bool differs = seededA.mesh.vertices.size() != seededB.mesh.vertices.size();
+            if (!differs) {
+                for (size_t i = 0; i < seededA.mesh.vertices.size(); ++i) {
+                    if (seededA.mesh.vertices[i].position.y !=
+                        seededB.mesh.vertices[i].position.y) {
+                        differs = true;
+                        break;
+                    }
+                }
+            }
+            check(differs, "a different seed generates different geometry");
+        }
+
+        // Scatter layout determinism and boundaries.
+        const auto layoutA = as::placeProps(2, 1, 777u, 30);
+        const auto layoutB = as::placeProps(2, 1, 777u, 30);
+        bool layoutSame = layoutA.size() == layoutB.size();
+        bool layoutInRange = true;
+        for (size_t i = 0; layoutSame && i < layoutA.size(); ++i) {
+            if (layoutA[i].kind != layoutB[i].kind || layoutA[i].seed != layoutB[i].seed ||
+                layoutA[i].u != layoutB[i].u || layoutA[i].v != layoutB[i].v) {
+                layoutSame = false;
+            }
+            if (layoutA[i].u < 0.f || layoutA[i].u > 1.f ||
+                layoutA[i].v < 0.f || layoutA[i].v > 1.f ||
+                layoutA[i].scale <= 0.f) {
+                layoutInRange = false;
+            }
+        }
+        check(layoutSame, "prop scatter is deterministic for a region and seed");
+        check(layoutInRange, "scattered props stay inside the level and keep a positive scale");
+        check(!layoutA.empty() && layoutA.size() <= 30, "scatter respects the prop budget");
+        check(as::placeProps(2, 1, 777u, 0).empty(), "a zero prop budget scatters nothing");
+
+        // Runtime consumption: props are grounded, instanced and seeded per save.
+        GameRuntime uiRt;
+        uiRt.resize(1707, 960);
+        uiRt.boot(saveDir + "/ws9", 0, /*seed=*/21, /*hasSave=*/false);
+        DIHud hud{};
+        uiRt.fillHud(hud);
+        check(uiRt.propCount() > 0, "a fresh level instances parametric props");
+        check(hud.propCount == uiRt.propCount(), "the HUD reports the prop count");
+        check(hud.assetSeed == (int32_t)(uiRt.assetSeed() & 0x7fffffffu),
+              "the HUD reports the per-save asset seed");
+        bool propsSane = true;
+        for (const auto& p : uiRt.propInstances()) {
+            if ((int)p.kind < 0 || (int)p.kind >= as::kPropKindCount) propsSane = false;
+            if (!std::isfinite(p.x) || !std::isfinite(p.z) || p.scale <= 0.f) propsSane = false;
+            if (p.emissive < 0.f) propsSane = false;
+        }
+        check(propsSane, "every instanced prop has a valid kind, position and scale");
+
+        const auto snapshotProps = [](const GameRuntime& r) {
+            std::vector<float> sig;
+            for (const auto& p : r.propInstances()) {
+                sig.push_back((float)(int)p.kind);
+                sig.push_back(p.x);
+                sig.push_back(p.z);
+            }
+            return sig;
+        };
+        const auto beforeSeed = uiRt.assetSeed();
+        const auto beforeLayout = snapshotProps(uiRt);
+        uiRt.setAssetSeed(beforeSeed ^ 0x5bf03635u);
+        check(uiRt.assetSeed() == (beforeSeed ^ 0x5bf03635u),
+              "the runtime adopts a new asset seed");
+        check(uiRt.propCount() > 0, "the level re-scatters after a seed change");
+        const auto afterLayout = snapshotProps(uiRt);
+        check(!afterLayout.empty() && afterLayout != beforeLayout,
+              "a new seed produces a different prop layout");
+
+        // Save round-trip through the key, with prior keys intact.
+        uiRt.setAssetSeed(0x1234abcdu);
+        uiRt.saveNow();
+        const int savedProps = uiRt.propCount();
+        uiRt.shutdown();
+
+        GameRuntime reRt;
+        reRt.resize(1707, 960);
+        reRt.boot(saveDir + "/ws9", 0, 21, true);
+        check(reRt.loadedFromSave(), "the WS9 save loads");
+        check(reRt.assetSeed() == 0x1234abcdu, "the asset seed round-trips through the save");
+        check(reRt.propCount() == savedProps, "the loaded level scatters the saved prop set");
+        check(reRt.hudLevel() == 1 && reRt.hudGold() >= 0 && reRt.hudRegion() == 0,
+              "adding the assets key leaves the prior save keys intact");
+        reRt.shutdown();
+
+        // A new character resets the asset seed without disturbing that save.
+        GameRuntime freshRt;
+        freshRt.resize(1707, 960);
+        freshRt.boot(saveDir + "/ws9_fresh", 0, 21, false);
+        check(freshRt.assetSeed() != 0x1234abcdu,
+              "a new character gets a fresh asset seed");
+        check(freshRt.propCount() > 0, "a new character still gets a dressed level");
+        freshRt.shutdown();
+
+        GameRuntime againRt;
+        againRt.resize(1707, 960);
+        againRt.boot(saveDir + "/ws9", 0, 21, true);
+        check(againRt.assetSeed() == 0x1234abcdu && againRt.propCount() == savedProps,
+              "a new character elsewhere does not touch the saved asset seed");
+        againRt.shutdown();
+
+        // Procedural audio recipes: complete, deterministic, in range.
+        checkf(ad::soundIds().size() == (size_t)((int)ad::Sound::Count - 1),
+               "the recipe table covers all %d sound ids", (int)ad::soundIds().size());
+        bool recipesValid = true;
+        bool recipesStable = true;
+        size_t distinct = 0;
+        std::vector<float> seen;
+        for (ad::Sound id : ad::soundIds()) {
+            const ad::Recipe r = ad::recipeFor(id);
+            const ad::Recipe again = ad::recipeFor(id);
+            if (r.freqStart != again.freqStart || r.duration != again.duration ||
+                r.wave != again.wave) {
+                recipesStable = false;
+            }
+            if (r.freqStart < 20.f || r.freqStart > 12000.f ||
+                r.freqEnd < 20.f || r.freqEnd > 12000.f ||
+                r.duration < 0.02f || r.duration > 3.f ||
+                r.attack <= 0.f || r.attack > r.duration * 0.5f ||
+                r.decay < 0.01f || r.decay > r.duration ||
+                r.noiseMix < 0.f || r.noiseMix > 1.f ||
+                r.gain < 0.05f || r.gain > 1.f ||
+                r.harmonic < 1 || r.harmonic > 8 ||
+                (int)r.wave < 0 || (int)r.wave >= (int)ad::Waveform::Count) {
+                recipesValid = false;
+            }
+            bool duplicate = false;
+            for (float f : seen) if (f == r.freqStart) duplicate = true;
+            if (!duplicate) {
+                seen.push_back(r.freqStart);
+                ++distinct;
+            }
+            if (ad::recipeIndex(id) != (int)id) recipesValid = false;
+        }
+        check(recipesValid, "every sound recipe is complete and inside its ranges");
+        check(recipesStable, "recipe synthesis is deterministic");
+        check(distinct > 30, "the recipes are not a single repeated shape");
+        check(ad::recipeIndex(ad::Sound::None) == -1 &&
+              ad::recipeFor(ad::Sound::None).gain == ad::Recipe{}.gain,
+              "the silent id has no recipe");
+
+        // Mixer state travels with the save alongside the new asset key.
+        {
+            GameRuntime mixRt;
+            mixRt.resize(1707, 960);
+            mixRt.boot(saveDir + "/ws9_mix", 0, 3, false);
+            mixRt.audio().setMaster(0.42f);
+            mixRt.audio().setMuted(true);
+            mixRt.saveNow();
+            mixRt.shutdown();
+
+            GameRuntime mixLoad;
+            mixLoad.resize(1707, 960);
+            mixLoad.boot(saveDir + "/ws9_mix", 0, 3, true);
+            check(std::fabs(mixLoad.audio().master() - 0.42f) < 0.001f &&
+                  mixLoad.audio().muted(),
+                  "the audio mix round-trips with the save");
+            mixLoad.shutdown();
+        }
     }
 
     rt2.shutdown();

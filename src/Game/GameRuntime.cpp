@@ -9,6 +9,8 @@
 // ============================================================================
 #include "Game/GameRuntime.h"
 
+#include <filesystem>
+
 #include "Progression/Skills/SkillLibrary.h"
 
 #include <nlohmann/json.hpp>
@@ -267,6 +269,8 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
         planetSeed_ = 0;
         g_planetArtActive = false;
         playSeconds_ = 0.f;
+        assetSeed_ = (uint32_t)(campaignSeed_ * 2654435761ull) ^ 0x9e3779b9u;
+        props_.clear();
         buildLoadout();
     }
 
@@ -595,6 +599,12 @@ void GameRuntime::setupBoss(const world::Dungeon& d, int region, int floorNo) {
 // ===========================================================================
 // Static level geometry
 // ===========================================================================
+void GameRuntime::setAssetSeed(uint32_t seed) {
+    if (assetSeed_ == seed) return;
+    assetSeed_ = seed;
+    buildLevelGeometry(dungeon_, kRegions[region_].id);
+}
+
 void GameRuntime::buildLevelGeometry(const world::Dungeon& d, const std::string& biomeMat) {
     (void)biomeMat;
     levelGeom_.clear();
@@ -684,6 +694,57 @@ void GameRuntime::buildLevelGeometry(const world::Dungeon& d, const std::string&
         levelGeomAdd_.push_back(mkInst(bz.x, 1.0f, bz.z, 0.f,
                                        1.9f, 1.9f, 1.9f, withAlpha(R.accent, 170), 2.2f,
                                        DI_MESH_SPHERE, DI_FLAG_UNLIT | DI_FLAG_BILLBOARD, 0.7f));
+    }
+
+    // Parametric props: the factory scatters, the runtime grounds each one on a
+    // walkable tile and instances it with its generated material.
+    props_.clear();
+    const auto layout = assets::placeProps(region_, spireMode_ ? spireFloor_ : stage_,
+                                           assetSeed_, 30);
+    props_.reserve(layout.size());
+    for (const auto& p : layout) {
+        const int tx = (int)(p.u * (float)d.width);
+        const int ty = (int)(p.v * (float)d.height);
+        if (tx < 0 || ty < 0 || tx >= d.width || ty >= d.height) continue;
+        if (!isFloorTile(d.at(tx, ty))) continue;
+
+        const assets::Material mat = assets::materialFor(p.kind, p.seed);
+        const uint32_t col = rgb((uint8_t)std::lround(mat.albedo.x * 255.f),
+                                 (uint8_t)std::lround(mat.albedo.y * 255.f),
+                                 (uint8_t)std::lround(mat.albedo.z * 255.f));
+        float sx = p.scale, sy = p.scale, sz = p.scale;
+        switch (p.kind) {
+        case assets::PropKind::Pine:      sy = p.scale * 2.6f; break;
+        case assets::PropKind::Boulder:   sy = p.scale * 0.8f; break;
+        case assets::PropKind::Obelisk:   sy = p.scale * 1.5f; break;
+        case assets::PropKind::CrystalCluster: sy = p.scale * 1.2f; break;
+        case assets::PropKind::Pillar:    sy = p.scale * 1.1f; break;
+        default: break;
+        }
+        const uint32_t proxy = (uint32_t)assets::propDefs()[(int)p.kind].proxy;
+        const float wx = ((float)tx + 0.5f) * kTile;
+        const float wz = ((float)ty + 0.5f) * kTile;
+        levelGeom_.push_back(mkInst(wx, 0.f, wz, p.rotY, sx, sy, sz,
+                                    col, 0.f, proxy, 0, p.rotY * 0.25f));
+        if (mat.emissive > 0.f) {
+            levelGeomAdd_.push_back(mkInst(wx, sy * 0.55f, wz, p.rotY,
+                                           p.scale * 0.9f, p.scale * 0.9f, p.scale * 0.9f,
+                                           withAlpha(rgb((uint8_t)(mat.emissiveColor.x * 255.f),
+                                                         (uint8_t)(mat.emissiveColor.y * 255.f),
+                                                         (uint8_t)(mat.emissiveColor.z * 255.f)), 120),
+                                           mat.emissive, DI_MESH_SPHERE,
+                                           DI_FLAG_UNLIT | DI_FLAG_BILLBOARD, p.seed * 0.01f));
+        }
+        PropInstance inst;
+        inst.kind = p.kind;
+        inst.seed = p.seed;
+        inst.x = wx;
+        inst.z = wz;
+        inst.rotY = p.rotY;
+        inst.scale = p.scale;
+        inst.rgba = col;
+        inst.emissive = mat.emissive;
+        props_.push_back(inst);
     }
 }
 
@@ -3526,6 +3587,9 @@ bool GameRuntime::fillHud(DIHud& out) const {
         copyStr(out.travelVehicle, sizeof(out.travelVehicle), ride ? ride->name : "");
     }
 
+    out.propCount = propCount();
+    out.assetSeed = (int32_t)(assetSeed_ & 0x7fffffffu);
+
     out.actionsTotal = actionCount();
     out.actionsEnabled = 0;
     for (int i = 0; i < out.actionsTotal; ++i) {
@@ -3774,6 +3838,9 @@ bool GameRuntime::loadSave() {
             if (j["ship"].is_string()) ship_.deserialize(j["ship"].get<std::string>());
             else ship_.deserialize(j["ship"].dump());
         }
+        if (j.contains("assets")) {
+            assetSeed_ = (uint32_t)j["assets"].value("seed", (unsigned)assetSeed_);
+        }
         if (j.contains("planet")) {
             planetSeed_ = j["planet"].value("seed", (uint64_t)0);
             planetActive_ = j["planet"].value("active", 0) != 0 && planetSeed_ != 0;
@@ -3874,12 +3941,19 @@ std::string GameRuntime::buildSaveJson(bool pretty) const {
     j["fate"] = fate_.serialize();
     j["pantheon"] = pantheon_.serialize();
     j["compendium"] = compendium_.serialize();
+    j["assets"] = { { "seed", (unsigned)assetSeed_ }, { "props", propCount() } };
 
     return pretty ? j.dump(2) : j.dump();
 }
 
 void GameRuntime::writeSave() {
     if (saveDir_.empty()) return;
+    // The host may pass a per-character subdirectory; make sure it exists
+    // before opening the file, otherwise autosaves silently never land.
+    {
+        std::error_code ec;
+        std::filesystem::create_directories(saveDir_, ec);
+    }
     std::ofstream out(savePath(), std::ios::binary | std::ios::trunc);
     if (!out) return;
     out << buildSaveJson(true);

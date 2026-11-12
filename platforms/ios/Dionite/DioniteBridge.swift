@@ -344,6 +344,52 @@ final class DioniteBridge {
         dionite_action_invoke(index, target) != 0
     }
 
+    // MARK: Parametric assets
+
+    var assetSeed: UInt32 { dionite_asset_seed() }
+
+    func setAssetSeed(_ seed: UInt32) { dionite_asset_set_seed(seed) }
+
+    var propCount: Int32 { dionite_prop_count() }
+
+    func propInfo(_ index: Int32) -> DIPropInfo? {
+        var info = DIPropInfo()
+        guard dionite_prop_info(index, &info) != 0 else { return nil }
+        return info
+    }
+
+    var assetCount: Int32 { dionite_asset_count() }
+
+    func assetInfo(_ index: Int32, seed: UInt32, lod: Int32 = 0) -> DIAssetInfo? {
+        var info = DIAssetInfo()
+        guard dionite_asset_info(index, seed, lod, &info) != 0 else { return nil }
+        return info
+    }
+
+    /// Generated geometry for one recipe; nil when the buffers are too small.
+    func assetMesh(_ index: Int32, seed: UInt32, lod: Int32 = 0) -> (verts: [DIAssetVertex], indices: [UInt32])? {
+        guard let info = assetInfo(index, seed: seed, lod: lod) else { return nil }
+        var verts = [DIAssetVertex](repeating: DIAssetVertex(), count: Int(info.vertexCount))
+        var indices = [UInt32](repeating: 0, count: Int(info.triangleCount) * 3)
+        let ok = verts.withUnsafeMutableBufferPointer { vb in
+            indices.withUnsafeMutableBufferPointer { ib in
+                dionite_asset_mesh(index, seed, lod, vb.baseAddress, Int32(vb.count),
+                                   ib.baseAddress, Int32(ib.count))
+            }
+        }
+        return ok == 1 ? (verts, indices) : nil
+    }
+
+    // MARK: Procedural audio
+
+    var audioRecipeCount: Int32 { dionite_audio_recipe_count() }
+
+    func audioRecipe(_ soundId: Int32) -> DIRecipe? {
+        var recipe = DIRecipe()
+        guard dionite_audio_recipe(soundId, &recipe) != 0 else { return nil }
+        return recipe
+    }
+
     // MARK: Game flow
 
     func respawn() { dionite_respawn() }
