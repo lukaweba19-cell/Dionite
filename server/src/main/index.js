@@ -14,6 +14,9 @@ const gameRoutes = require('../game/routes');
 const charRoutes = require('../game/characters');
 const adminRoutes = require('../admin/routes');
 const matchmakingRoutes = require('../matchmaking/routes');
+const recordRoutes = require('../records/routes');
+const marketRoutes = require('../market/routes');
+const duelRoutes = require('../duels/routes');
 const { attachWs } = require('../matchmaking/ghosts');
 
 const PORT = process.env.PORT || 4000;
@@ -34,6 +37,9 @@ async function main() {
   app.use('/api', charRoutes);
   app.use('/api/admin', adminRoutes);
   app.use('/api/match', matchmakingRoutes);
+  app.use('/api', recordRoutes);
+  app.use('/api', marketRoutes);
+  app.use('/api', duelRoutes);
 
   app.use((err, req, res, _next) => {
     console.error('[error]', err);
