@@ -335,6 +335,35 @@ int main() {
     }
     check(blobOk, "saveJson parses and carries the current schema");
 
+    // Pets: catalogue, gates, bonding, slots and save round-trip.
+    {
+        using namespace dionite::pets;
+        checkf(species().size() >= 44, "pet catalogue has %d species", (int)species().size());
+        check(indexOf(species()[0].id) == 0, "pet ids round-trip through indexOf");
+
+        PetSystem ps;
+        int gold = 1000;
+        check(ps.adopt(0, 99, &gold), "pet adoption succeeds with gold and level");
+        check(gold < 1000, "adoption spends gold");
+        check(ps.owned(0) && ps.ownedCount() == 1, "adopted pet is owned");
+        check(!ps.adopt(0, 99, &gold), "duplicate adoption is rejected");
+        check(!ps.adopt(5, 1, &gold), "level-gated adoption is rejected");
+        check(ps.toggleSummon(0, 99), "pet can be summoned");
+        check(ps.summonedCount() == 1 && ps.slotSpecies(0) == 0, "summoning fills slot 0");
+        check(ps.bonus().damage > 0.f || ps.bonus().luck > 0.f, "summoned pet grants passives");
+        const int bondBefore = ps.bond(0);
+        check(ps.feed(0, &gold), "feeding a pet succeeds");
+        check(ps.bond(0) > bondBefore, "feeding raises bond");
+        ps.update(10.f, true);
+        check(ps.bond(0) > bondBefore, "bond grows while summoned");
+
+        PetSystem restored;
+        check(restored.deserialize(ps.serialize()), "pet save parses");
+        check(restored.ownedCount() == 1 && restored.owned(0), "pet save restores ownership");
+        check(restored.slotSpecies(0) == 0, "pet save restores the summon slot");
+        check(restored.bond(0) == ps.bond(0), "pet save restores bond");
+    }
+
     rt2.shutdown();
     rt.shutdown();
 

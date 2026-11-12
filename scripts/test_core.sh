@@ -17,6 +17,10 @@ $CXX -std=c++17 -O1 -g -Wall -Wextra -Werror -Wno-missing-field-initializers \
     -Isrc -Isrc/external \
     tests/core_verify.cpp \
     src/Game/GameRuntime.cpp \
+    src/Lifestyle/Fishing/FishDatabase.cpp \
+    src/Lifestyle/Fishing/FishingSystem.cpp \
+    src/Lifestyle/Pets/PetDatabase.cpp \
+    src/Lifestyle/Pets/PetSystem.cpp \
     src/Combat/Weapons/WeaponBase.cpp \
     src/Loot/Items/ItemBase.cpp \
     src/Audio/AudioManager.cpp \

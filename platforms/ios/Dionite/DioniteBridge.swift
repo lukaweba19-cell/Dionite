@@ -130,6 +130,38 @@ final class DioniteBridge {
         return ok != 0 ? world : nil
     }
 
+    // MARK: Fishing
+
+    /// Hold to charge a cast; release to cast.
+    func fishingCast(held: Bool) { dionite_fish_cast(held ? 1 : 0) }
+    func fishingHook() { dionite_fish_hook() }
+    func fishingReel(held: Bool) { dionite_fish_reel(held ? 1 : 0) }
+    func fishingResolve(keep: Bool) { dionite_fish_resolve(keep ? 1 : 0) }
+    func fishingCycleRod(_ delta: Int32) { dionite_fish_rod(delta) }
+    func fishingCycleBait(_ delta: Int32) { dionite_fish_bait(delta) }
+    var fishLogCount: Int32 { dionite_fish_log_count() }
+
+    // MARK: Pets
+
+    var petSpeciesCount: Int32 { dionite_pet_species_count() }
+    var petOwnedCount: Int32 { dionite_pet_owned_count() }
+    var petSummoned: Int32 { dionite_pet_summoned() }
+
+    @discardableResult
+    func petAdopt(_ species: Int32) -> Bool { dionite_pet_adopt(species) != 0 }
+    @discardableResult
+    func petToggle(_ species: Int32) -> Bool { dionite_pet_toggle(species) != 0 }
+    @discardableResult
+    func petFeed(_ species: Int32) -> Bool { dionite_pet_feed(species) != 0 }
+    func petCycle(slot: Int32, delta: Int32) { dionite_pet_cycle(slot, delta) }
+
+    /// One catalogue row; nil for an invalid index.
+    func petInfo(_ species: Int32) -> DIPetInfo? {
+        var info = DIPetInfo()
+        guard dionite_pet_info(species, &info) != 0 else { return nil }
+        return info
+    }
+
     // MARK: Game flow
 
     func respawn() { dionite_respawn() }
@@ -273,6 +305,17 @@ final class DioniteBridge {
                        damage: item.damage,
                        equipped: item.equipped != 0,
                        sockets: item.sockets)
+    }
+
+    /// Player-facing fishing line, read from the latest HUD snapshot.
+    var petStatusText: String {
+        var value = hud.petName
+        return string(from: &value, capacity: 24)
+    }
+
+    var fishingStatusText: String {
+        var value = hud.fishingStatus
+        return string(from: &value, capacity: 64)
     }
 
     // MARK: Status

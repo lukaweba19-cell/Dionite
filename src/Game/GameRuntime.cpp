@@ -782,6 +782,19 @@ void GameRuntime::tick(float dt) {
         return;
     }
 
+    // Companions bond while summoned; their passives feed the rest of the frame.
+    pets_.update(dt, true);
+
+    // Fishing owns the frame while a line is out: movement and combat pause,
+    // the camera keeps following and effects/audio keep running.
+    if (fishing_.busy() || fishing_.awaitingDecision()) {
+        updateFishing(dt);
+        camera_.follow(player_.position(), dt);
+        updateEffects(dt);
+        updateAudioState(dt);
+        return;
+    }
+
     updateMovement(dt);
     updateCombat(dt);
     updateEnemies(dt);
@@ -1828,6 +1841,158 @@ void GameRuntime::usePotion() {
 
 void GameRuntime::saveNow() { writeSave(); }
 
+// ===========================================================================
+// Fishing
+// ===========================================================================
+namespace {
+float distanceTo(const math::Vec3& a, const math::Vec3& b) {
+    math::Vec3 d = a - b;
+    return d.length();
+}
+} // namespace
+
+// Pets
+bool GameRuntime::petAdopt(int speciesIndex) {
+    const auto& all = pets::species();
+    if (speciesIndex < 0 || speciesIndex >= (int)all.size()) return false;
+    if (!pets_.adopt(speciesIndex, level_, &gold_)) return false;
+    toast(DI_EVENT_LOOT, "Adopted %s", all[(size_t)speciesIndex].name.c_str());
+    return true;
+}
+
+bool GameRuntime::petToggle(int speciesIndex) {
+    if (!pets_.toggleSummon(speciesIndex, level_)) return false;
+    const std::string active = pets_.activeName(level_);
+    toast(DI_EVENT_INFO, "Companions: %s", active.c_str());
+    return true;
+}
+
+bool GameRuntime::petFeed(int speciesIndex) {
+    if (!pets_.feed(speciesIndex, &gold_)) return false;
+    toast(DI_EVENT_LOOT, "Bond with %s: %d", pets::species()[(size_t)speciesIndex].name.c_str(),
+          pets_.bond(speciesIndex));
+    return true;
+}
+
+void GameRuntime::petCycleSlot(int slot, int delta) {
+    pets_.cycleSlot(slot, delta, level_);
+}
+
+void GameRuntime::rebuildFishingSpots() {
+    fishingSpots_.clear();
+    const int key = region_ * 16 + std::min(3, stage_) + (spireMode_ ? 64 : 0);
+    if (key == fishingSpotKey_) return;
+    fishingSpotKey_ = key;
+
+    // Three water's-edge spots around the spawn, snapped onto walkable floor.
+    const math::Vec3 offsets[3] = { { 6.5f, 0.f, 1.5f }, { -5.5f, 0.f, 5.f }, { 2.5f, 0.f, -6.5f } };
+    for (const auto& offset : offsets) {
+        math::Vec3 spot = snapWalkable(spawnWorld_ + offset);
+        if (distanceTo(spot, spawnWorld_) > 1.2f) fishingSpots_.push_back(spot);
+    }
+    if (fishingSpots_.empty()) fishingSpots_.push_back(spawnWorld_);
+}
+
+bool GameRuntime::nearFishingWater() const {
+    for (const auto& spot : fishingSpots_) {
+        if (distanceTo(spot, player_.position()) < 4.f) return true;
+    }
+    return false;
+}
+
+fishing::Context GameRuntime::fishingContext() const {
+    fishing::Context context;
+    context.region = std::max(0, std::min(4, region_));
+    context.timeOfDay = (int)(time_ / 60.f) % 4;
+    context.weather = (int)(time_ / 95.f) % 6;
+    context.nearWater = nearFishingWater();
+    context.luckBonus += pets_.bonus().luck;
+    context.luckBonus = 0.f;
+    context.powerBonus = 0.f;
+    return context;
+}
+
+void GameRuntime::fishingCast(bool held) {
+    rebuildFishingSpots();
+    fishing_.castHold(held, fishingContext());
+    if (fishing_.phase() == fishing::Phase::Charging) {
+        inputMove_ = math::Vec2(0.f, 0.f);
+        inputFire_ = false;
+        hasNavGoal_ = false;
+        navPath_.clear();
+    }
+}
+
+void GameRuntime::fishingHook() {
+    fishing_.hook();
+}
+
+void GameRuntime::fishingReel(bool held) {
+    fishing_.reel(held);
+}
+
+bool GameRuntime::fishingResolve(bool keep) {
+    int gold = 0;
+    if (!fishing_.resolve(keep, &gold)) return false;
+    if (!keep && gold > 0) {
+        gold_ += gold;
+        saveDirtyTimer_ = 1.f;
+    }
+    toast(DI_EVENT_LOOT, "%s", fishing_.status().c_str());
+    postSound(audio::Sound::ItemPickup, player_.position());
+    return true;
+}
+
+void GameRuntime::fishingCycleRod(int delta) {
+    fishing_.cycleRod(delta);
+    toast(DI_EVENT_INFO, "Rod: %s", fishing_.rod().name.c_str());
+}
+
+void GameRuntime::fishingCycleBait(int delta) {
+    fishing_.cycleBait(delta);
+    const auto* bait = fishing_.bait();
+    toast(DI_EVENT_INFO, "Bait: %s", bait ? bait->name.c_str() : "none");
+}
+
+void GameRuntime::updateFishing(float dt) {
+    const fishing::Phase before = fishing_.phase();
+    fishing_.update(dt, fishingContext());
+    const fishing::Phase after = fishing_.phase();
+    (void)before;
+
+    if ((int)after != fishingLastPhase_) {
+        fishingLastPhase_ = (int)after;
+        switch (after) {
+            case fishing::Phase::Bite:
+                toast(DI_EVENT_INFO, "A bite! Set the hook.");
+                postSound(audio::Sound::Impact, player_.position(), 0.7f, 1.35f);
+                break;
+            case fishing::Phase::Reeling:
+                toast(DI_EVENT_INFO, "Hooked — keep the line taut.");
+                postSound(audio::Sound::Swing, player_.position(), 0.8f, 1.2f);
+                break;
+            case fishing::Phase::Landed:
+                toast(DI_EVENT_LOOT, "%s", fishing_.status().c_str());
+                postSound(audio::Sound::LegendaryDrop, player_.position(), 0.9f, 1.1f);
+                shakeAmount_ = std::max(shakeAmount_, 0.35f);
+                break;
+            case fishing::Phase::Escaped:
+                toast(DI_EVENT_DANGER, "%s", fishing_.status().c_str());
+                postSound(audio::Sound::UIError, player_.position(), 0.6f, 0.9f);
+                break;
+            default:
+                break;
+        }
+    }
+
+    // An escaped line returns the player to normal play automatically; a
+    // landed fish waits for the keep/sell decision.
+    if (after == fishing::Phase::Escaped) {
+        fishing_.dismiss();
+        fishingLastPhase_ = 0;
+    }
+}
+
 void GameRuntime::devUnlockAllRegions() { unlockedRegions_ = 5; }
 
 void GameRuntime::devSetBossHealth(float fraction01) {
@@ -1934,6 +2099,19 @@ void GameRuntime::rebuildInstances() {
     instAdd_.clear();
 
     const RegionArt& R = kRegions[std::max(0, std::min(4, region_))];
+
+    // ---- fishing spots ----------------------------------------------------
+    // Named water's-edge spots for the current level: a still blue pool with a
+    // soft additive ring. Standing on one enables the fishing cast.
+    rebuildFishingSpots();
+    for (const auto& spot : fishingSpots_) {
+        instTrans_.push_back(mkInst(spot.x, 0.02f, spot.z, 0.f, 3.2f, 1.f, 3.2f,
+                                    withAlpha(rgb(58, 148, 198), 155), 0.15f,
+                                    DI_MESH_QUAD, DI_FLAG_UNLIT, time_ * 0.4f));
+        instAdd_.push_back(mkInst(spot.x, 0.03f, spot.z, 0.f, 4.4f, 1.f, 4.4f,
+                                  withAlpha(rgb(120, 220, 255), 70), 0.9f,
+                                  DI_MESH_QUAD, DI_FLAG_UNLIT, time_ * 0.8f));
+    }
 
     // ---- corpses ----------------------------------------------------------
     for (const auto& en : enemies_) {
@@ -2245,6 +2423,30 @@ bool GameRuntime::fillHud(DIHud& out) const {
         }
     }
 
+    out.fishingPhase = (int32_t)fishing_.phase();
+    out.fishingNearWater = fishing_.nearWater() ? 1 : 0;
+    out.fishingLogCount = fishing_.logCount();
+    out.fishingRarity = fishing_.hookedRarity();
+    out.fishingLevel = fishing_.level();
+    out.fishingRod = fishing_.rodIndex();
+    out.fishingBait = fishing_.baitIndex();
+    out.fishingCastPower = fishing_.castPower();
+    out.fishingTension = fishing_.tension();
+    out.fishingStamina = fishing_.stamina();
+    out.fishingProgress = fishing_.progress();
+    out.fishingWeight = fishing_.hookedWeight();
+    out.fishingXpFrac = fishing_.xpFraction();
+    copyStr(out.fishingName, sizeof(out.fishingName), fishing_.hookedName());
+    copyStr(out.fishingStatus, sizeof(out.fishingStatus), fishing_.status());
+
+    out.petCount = pets_.summonedCount();
+    out.petSlots = pets_.unlockedSlots(level_);
+    {
+        const int first = pets_.slotSpecies(0);
+        out.petLevel = first >= 0 ? pets_.petLevel(first) : 0;
+    }
+    copyStr(out.petName, sizeof(out.petName), pets_.activeName(level_));
+
     copyStr(out.prompt, sizeof(out.prompt), prompt_);
 
     const math::Vec3 pp = player_.position();
@@ -2352,7 +2554,10 @@ bool GameRuntime::loadSave() {
     } catch (...) {
         return false;
     }
-    if (!j.is_object() || j.value("version", -1) != kVersion) return false;
+    if (!j.is_object()) return false;
+    const int version = j.value("version", -1);
+    // v3 saves migrate forward: fishing and later systems start empty.
+    if (version < 3 || version > kVersion) return false;
 
     try {
         classId_       = std::max(0, std::min(4, j.value("classId", 0)));
@@ -2406,6 +2611,20 @@ bool GameRuntime::loadSave() {
                 if (q.done) q.progress = q.target;
             }
         }
+        if (j.contains("pets")) {
+            if (j["pets"].is_string()) {
+                pets_.deserialize(j["pets"].get<std::string>());
+            } else {
+                pets_.deserialize(j["pets"].dump());
+            }
+        }
+        if (j.contains("fishing")) {
+            if (j["fishing"].is_string()) {
+                fishing_.deserialize(j["fishing"].get<std::string>());
+            } else {
+                fishing_.deserialize(j["fishing"].dump());
+            }
+        }
         return true;
     } catch (...) {
         return false;
@@ -2445,6 +2664,8 @@ std::string GameRuntime::buildSaveJson(bool pretty) const {
     for (const auto& q : quests_)
         qs[q.id] = { { "p", q.progress }, { "d", q.done } };
     j["quests"] = qs;
+    j["fishing"] = fishing_.serialize();
+    j["pets"] = pets_.serialize();
 
     return pretty ? j.dump(2) : j.dump();
 }

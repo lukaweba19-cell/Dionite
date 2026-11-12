@@ -33,6 +33,8 @@
 #include "Loot/Chests/Chest.h"
 #include "GameSystems/QuestSystem.h"
 #include "GameSystems/InfinitySpire.h"
+#include "Lifestyle/Fishing/FishingSystem.h"
+#include "Lifestyle/Pets/PetSystem.h"
 #include "Progression/Levels/LevelSystem.h"
 #include "Progression/Classes/ClassRegistry.h"
 #include "Progression/Skills/LoadoutManager.h"
@@ -55,7 +57,7 @@ public:
     void resize(int width, int height);
     void setPaused(bool p) { paused_ = p; }
     bool paused() const { return paused_; }
-    static constexpr int kVersion = 3;
+    static constexpr int kVersion = 4;
 
     // -- Input (called from the platform bridge) ----------------------------
     void setMove(float x, float y);
@@ -73,6 +75,28 @@ public:
     void exitSpire();
     void equipItem(int index);
     void saveNow();
+
+    // -- Fishing ------------------------------------------------------------
+    // Hold to charge a cast, release to cast; hook during the bite window;
+    // hold to reel; then keep the catch or sell it. Fishing suspends combat
+    // and movement until the line is back.
+    void fishingCast(bool held);
+    void fishingHook();
+    void fishingReel(bool held);
+    bool fishingResolve(bool keep);
+    void fishingCycleRod(int delta);
+    void fishingCycleBait(int delta);
+    fishing::FishingSystem& fishing() { return fishing_; }
+    const fishing::FishingSystem& fishing() const { return fishing_; }
+    bool nearFishingWater() const;
+
+    // -- Pets ---------------------------------------------------------------
+    bool petAdopt(int speciesIndex);
+    bool petToggle(int speciesIndex);
+    bool petFeed(int speciesIndex);
+    void petCycleSlot(int slot, int delta);
+    pets::PetSystem& pets() { return pets_; }
+    const pets::PetSystem& pets() const { return pets_; }
 
     // -- Audio (drained by the platform synthesizer each frame) ------------
     audio::AudioManager& audio() { return audio_; }
@@ -185,6 +209,9 @@ private:
     void updateWorldEvents(float dt);
     void updateAudioState(float dt);
     void updateQuests(const std::string& what, int delta = 1);
+    void updateFishing(float dt);
+    void rebuildFishingSpots();
+    fishing::Context fishingContext() const;
     /// Posts a sound at a world position: distance fades it, camera yaw pans it.
     void postSound(audio::Sound id, const math::Vec3& at,
                    float gain = 1.f, float pitch = 1.f);
@@ -342,6 +369,15 @@ private:
 
     std::vector<math::Vec3> navPath_;
     float pathRepathTimer_ = 0.f;
+
+    // fishing: water spots for the current level + the active session
+    fishing::FishingSystem fishing_;
+
+    // companions: owned pets, bond and the three summon slots
+    pets::PetSystem pets_;
+    std::vector<math::Vec3> fishingSpots_;
+    int   fishingSpotKey_ = -1;
+    int   fishingLastPhase_ = 0;
 
     // quest state (kept simple + serializable)
     struct QuestTrack {

@@ -253,6 +253,15 @@ final class HUDView: UIView {
     var onRespawn: (() -> Void)?
     var onMenu: (() -> Void)?
 
+    // Fishing controls (hold/release semantics for cast and reel).
+    var onFishCast: ((Bool) -> Void)?
+    var onFishHook: (() -> Void)?
+    var onFishReel: ((Bool) -> Void)?
+    var onFishResolve: ((Bool) -> Void)?
+    var onFishRod: (() -> Void)?
+    var onFishBait: (() -> Void)?
+    var onPets: (() -> Void)?
+
     private let bridge = DioniteBridge.shared
 
     private let levelBadge = UIView()
@@ -285,6 +294,21 @@ final class HUDView: UIView {
     private let fireButton = UIButton(type: .system)
     private let dashButton = UIButton(type: .system)
 
+    // Fishing overlay
+    private let fishingPanel = UIView()
+    private let fishingTitle = UILabel()
+    private let fishingStatus = UILabel()
+    private let fishingBar = UIView()
+    private let fishingFill = UIView()
+    private let fishingButton = UIButton(type: .system)
+    private let fishingKeep = UIButton(type: .system)
+    private let fishingSell = UIButton(type: .system)
+    private let fishingRod = UIButton(type: .system)
+    private let fishingBait = UIButton(type: .system)
+
+    private let petLabel = UILabel()
+    private var fishingPhase: Int32 = 0
+
     private let deathOverlay = UIView()
     private let deathTitle = UILabel()
     private let deathSubtitle = UILabel()
@@ -306,6 +330,14 @@ final class HUDView: UIView {
         isUserInteractionEnabled = true
         backgroundColor = .clear
         buildStaticUI()
+        buildFishingUI()
+
+        petLabel.font = Theme.body(11)
+        petLabel.textColor = Theme.textSecondary
+        petLabel.isUserInteractionEnabled = true
+        petLabel.addGestureRecognizer(
+            UITapGestureRecognizer(target: self, action: #selector(petsTapped)))
+        addSubview(petLabel)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -521,7 +553,103 @@ final class HUDView: UIView {
         deathOverlay.frame = bounds
         deathTitle.frame = CGRect(x: 0, y: height / 2 - 70, width: width, height: 52)
         deathSubtitle.frame = CGRect(x: 0, y: height / 2 - 12, width: width, height: 30)
+
+        let fishWidth = min(360, width - 32)
+        fishingPanel.frame = CGRect(x: (width - fishWidth) / 2, y: height - 306,
+                                    width: fishWidth, height: 100)
+        fishingTitle.frame = CGRect(x: 12, y: 5, width: fishWidth - 130, height: 18)
+        fishingStatus.frame = CGRect(x: 12, y: 23, width: fishWidth - 24, height: 18)
+        fishingBar.frame = CGRect(x: 12, y: 46, width: fishWidth - 24, height: 8)
+        fishingFill.frame = CGRect(x: 0, y: 0,
+                                   width: fishingBar.bounds.width * CGFloat(fishFraction),
+                                   height: 8)
+        let half = (fishWidth - 30) / 2
+        fishingKeep.frame = CGRect(x: 12, y: 60, width: half, height: 32)
+        fishingSell.frame = CGRect(x: 18 + half, y: 60, width: half, height: 32)
+        fishingButton.frame = CGRect(x: 12, y: 60, width: fishWidth - 24, height: 32)
+        fishingRod.frame = CGRect(x: fishWidth - 112, y: 4, width: 46, height: 20)
+        fishingBait.frame = CGRect(x: fishWidth - 62, y: 4, width: 50, height: 20)
+        petLabel.frame = CGRect(x: 16, y: height - 148, width: 220, height: 16)
     }
+
+    // MARK: Fishing UI
+
+    private func buildFishingUI() {
+        fishingPanel.backgroundColor = Theme.panel.withAlphaComponent(0.95)
+        Theme.decorate(fishingPanel, cornerRadius: 8)
+        fishingPanel.layer.borderColor = Theme.gold.cgColor
+        fishingPanel.isHidden = true
+        addSubview(fishingPanel)
+
+        fishingTitle.font = Theme.display(13)
+        fishingTitle.textColor = Theme.goldBright
+        fishingPanel.addSubview(fishingTitle)
+
+        fishingStatus.font = Theme.body(12)
+        fishingStatus.textColor = Theme.textSecondary
+        fishingStatus.adjustsFontSizeToFitWidth = true
+        fishingStatus.minimumScaleFactor = 0.7
+        fishingPanel.addSubview(fishingStatus)
+
+        fishingBar.backgroundColor = UIColor(white: 1, alpha: 0.12)
+        Theme.decorate(fishingBar, cornerRadius: 3)
+        fishingBar.clipsToBounds = true
+        fishingPanel.addSubview(fishingBar)
+
+        fishingFill.backgroundColor = Theme.goldBright
+        fishingFill.layer.cornerRadius = 3
+        fishingBar.addSubview(fishingFill)
+
+        for button in [fishingButton, fishingKeep, fishingSell] {
+            button.titleLabel?.font = Theme.display(13)
+            button.setTitleColor(Theme.void, for: .normal)
+            button.backgroundColor = Theme.goldBright
+            Theme.decorate(button, cornerRadius: 5)
+            fishingPanel.addSubview(button)
+        }
+        fishingKeep.setTitle("KEEP", for: .normal)
+        fishingSell.setTitle("SELL", for: .normal)
+        fishingSell.backgroundColor = Theme.gold
+        fishingKeep.isHidden = true
+        fishingSell.isHidden = true
+
+        fishingButton.addTarget(self, action: #selector(fishingTouchDown), for: .touchDown)
+        fishingButton.addTarget(self, action: #selector(fishingTouchUp),
+                                for: [.touchUpInside, .touchUpOutside, .touchCancel])
+        fishingKeep.addTarget(self, action: #selector(fishingKeepTapped), for: .touchUpInside)
+        fishingSell.addTarget(self, action: #selector(fishingSellTapped), for: .touchUpInside)
+
+        for button in [fishingRod, fishingBait] {
+            button.titleLabel?.font = Theme.display(10)
+            button.setTitleColor(Theme.textSecondary, for: .normal)
+            button.backgroundColor = Theme.void.withAlphaComponent(0.6)
+            Theme.decorate(button, cornerRadius: 4)
+            fishingPanel.addSubview(button)
+        }
+        fishingRod.setTitle("ROD", for: .normal)
+        fishingBait.setTitle("BAIT", for: .normal)
+        fishingRod.addTarget(self, action: #selector(fishingRodTapped), for: .touchUpInside)
+        fishingBait.addTarget(self, action: #selector(fishingBaitTapped), for: .touchUpInside)
+    }
+
+    @objc private func fishingTouchDown() {
+        switch fishingPhase {
+        case 3: onFishHook?()
+        case 4: onFishReel?(true)
+        default: onFishCast?(true)
+        }
+    }
+
+    @objc private func fishingTouchUp() {
+        if fishingPhase == 0 || fishingPhase == 1 { onFishCast?(false) }
+        if fishingPhase == 4 { onFishReel?(false) }
+    }
+
+    @objc private func fishingKeepTapped() { onFishResolve?(true) }
+    @objc private func fishingSellTapped() { onFishResolve?(false) }
+    @objc private func fishingRodTapped() { onFishRod?() }
+    @objc private func petsTapped() { onPets?() }
+    @objc private func fishingBaitTapped() { onFishBait?() }
 
     // MARK: State
 
@@ -533,6 +661,9 @@ final class HUDView: UIView {
         levelLabel.text = "\(hud.level)"
         classLabel.text = bridge.hudText(HudText.className.rawValue)
         goldLabel.text = "\(hud.gold)  ·  \(bridge.hudText(HudText.region.rawValue))"
+        petLabel.text = hud.petCount > 0
+            ? "\(bridge.petStatusText)  ·  Lv \(hud.petLevel)  ▸"
+            : "COMPANIONS ▸"
         xpFraction = hud.xpFrac
 
         healthOrb.fraction = hud.healthMax > 0 ? hud.health / hud.healthMax : 0
@@ -558,7 +689,50 @@ final class HUDView: UIView {
             slot.update(ability: bridge.abilityState(index))
         }
 
+        updateFishing(hud)
         deathOverlay.isHidden = hud.dead == 0
+        setNeedsLayout()
+    }
+
+    private var fishFraction: Float = 0
+
+    private func updateFishing(_ hud: DIHud) {
+        fishingPhase = hud.fishingPhase
+        let active = hud.fishingNearWater != 0 || hud.fishingPhase != 0
+        fishingPanel.isHidden = !active
+        guard active else { return }
+
+        let phase = Int(hud.fishingPhase)
+        fishingTitle.text = (phase == 5 ? "CATCH" : "FISHING")
+            + "  ·  lvl \(hud.fishingLevel)"
+        fishingStatus.text = bridge.fishingStatusText
+
+        fishingKeep.isHidden = phase != 5
+        fishingSell.isHidden = phase != 5
+        fishingButton.isHidden = phase == 5
+
+        switch phase {
+        case 1:
+            fishingButton.setTitle("RELEASE TO CAST", for: .normal)
+            fishFraction = hud.fishingCastPower
+        case 2:
+            fishingButton.setTitle("WAITING FOR A BITE…", for: .normal)
+            fishFraction = 0
+        case 3:
+            fishingButton.setTitle("HOOK IT!", for: .normal)
+            fishFraction = 0
+        case 4:
+            fishingButton.setTitle("HOLD TO REEL", for: .normal)
+            fishFraction = hud.fishingProgress
+        default:
+            fishingButton.setTitle("CAST", for: .normal)
+            fishFraction = 0
+        }
+
+        fishingFill.backgroundColor = hud.fishingTension > 0.72 ? Theme.danger : Theme.goldBright
+        fishingButton.backgroundColor = phase == 3 ? Theme.danger : Theme.goldBright
+        fishingButton.layer.opacity = phase == 2 ? 0.65 : 1
+        fishingButton.isEnabled = phase != 2
         setNeedsLayout()
     }
 

@@ -369,6 +369,95 @@ int32_t dionite_screen_to_world(float ndcX, float ndcY, float* outWorld3) noexce
     return 1;
 }
 
+// -- Fishing -----------------------------------------------------------------
+
+void dionite_fish_cast(int32_t held) noexcept {
+    if (g_rt) g_rt->fishingCast(held != 0);
+}
+
+void dionite_fish_hook(void) noexcept {
+    if (g_rt) g_rt->fishingHook();
+}
+
+void dionite_fish_reel(int32_t held) noexcept {
+    if (g_rt) g_rt->fishingReel(held != 0);
+}
+
+void dionite_fish_resolve(int32_t keep) noexcept {
+    if (g_rt) g_rt->fishingResolve(keep != 0);
+}
+
+void dionite_fish_rod(int32_t delta) noexcept {
+    if (g_rt) g_rt->fishingCycleRod((int)delta);
+}
+
+void dionite_fish_bait(int32_t delta) noexcept {
+    if (g_rt) g_rt->fishingCycleBait((int)delta);
+}
+
+int32_t dionite_fish_log_count(void) noexcept {
+    return g_rt ? (int32_t)g_rt->fishing().logCount() : 0;
+}
+
+int32_t dionite_pet_species_count(void) noexcept {
+    return (int32_t)dionite::pets::species().size();
+}
+
+int32_t dionite_pet_adopt(int32_t species) noexcept {
+    return g_rt && g_rt->petAdopt(species) ? 1 : 0;
+}
+
+int32_t dionite_pet_toggle(int32_t species) noexcept {
+    return g_rt && g_rt->petToggle(species) ? 1 : 0;
+}
+
+int32_t dionite_pet_feed(int32_t species) noexcept {
+    return g_rt && g_rt->petFeed(species) ? 1 : 0;
+}
+
+void dionite_pet_cycle(int32_t slot, int32_t delta) noexcept {
+    if (g_rt) g_rt->petCycleSlot(slot, delta);
+}
+
+int32_t dionite_pet_owned_count(void) noexcept {
+    return g_rt ? (int32_t)g_rt->pets().ownedCount() : 0;
+}
+
+int32_t dionite_pet_summoned(void) noexcept {
+    return g_rt ? (int32_t)g_rt->pets().summonedCount() : 0;
+}
+
+int32_t dionite_pet_info(int32_t species, DIPetInfo* out) noexcept {
+    if (!out || !g_rt) return 0;
+    const auto& all = dionite::pets::species();
+    if (species < 0 || species >= (int32_t)all.size()) return 0;
+    const auto& pet = all[(size_t)species];
+    std::memset(out, 0, sizeof(*out));
+    std::snprintf(out->name, sizeof(out->name), "%s", pet.name.c_str());
+    std::snprintf(out->family, sizeof(out->family), "%s", pet.family.c_str());
+    std::snprintf(out->role, sizeof(out->role), "%s",
+                  pet.role == dionite::pets::Role::Combat ? "Combat"
+                  : pet.role == dionite::pets::Role::Utility ? "Utility"
+                  : pet.role == dionite::pets::Role::Mount ? "Mount" : "Spirit");
+    std::snprintf(out->trait, sizeof(out->trait), "%s", pet.trait.c_str());
+    out->rarity = pet.rarity;
+    out->unlockLevel = pet.unlockLevel;
+    out->goldCost = pet.goldCost;
+    out->owned = g_rt->pets().owned(species) ? 1 : 0;
+    out->summoned = 0;
+    for (int slot = 0; slot < dionite::pets::PetSystem::kSlots; ++slot) {
+        if (g_rt->pets().slotSpecies(slot) == species) out->summoned = 1;
+    }
+    out->bond = g_rt->pets().bond(species);
+    out->petLevel = g_rt->pets().petLevel(species);
+    out->damage = pet.damage;
+    out->armor = pet.armor;
+    out->speed = pet.speed;
+    out->goldFind = pet.goldFind;
+    out->luck = pet.luck;
+    return 1;
+}
+
 // -- Inventory ---------------------------------------------------------------
 
 int32_t dionite_inventory_count(void) noexcept {

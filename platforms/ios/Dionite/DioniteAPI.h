@@ -109,6 +109,33 @@ int32_t dionite_pop_events(DIEvent* out, int32_t maxCount) DI_NOEXCEPT;
 // Projects a screen point (NDC, y up) onto the ground plane.
 int32_t dionite_screen_to_world(float ndcX, float ndcY, float* outWorld3) DI_NOEXCEPT;
 
+// -- Fishing -----------------------------------------------------------------
+// Hold to charge a cast, release to cast. Hook only lands during the bite
+// window. Reel while the fish fights. Resolve a landed fish by keeping it for
+// the collection or selling it for gold.
+void dionite_fish_cast(int32_t held) DI_NOEXCEPT;
+void dionite_fish_hook(void) DI_NOEXCEPT;
+void dionite_fish_reel(int32_t held) DI_NOEXCEPT;
+void dionite_fish_resolve(int32_t keep) DI_NOEXCEPT;
+void dionite_fish_rod(int32_t delta) DI_NOEXCEPT;
+void dionite_fish_bait(int32_t delta) DI_NOEXCEPT;
+int32_t dionite_fish_log_count(void) DI_NOEXCEPT;
+
+// -- Pets ---------------------------------------------------------------------
+// Companions are adopted with gold at the bazaar, bonded by fighting beside
+// them or feeding them, and grant passives while summoned (three slots,
+// unlocked at player levels 1/10/25).
+int32_t dionite_pet_species_count(void) DI_NOEXCEPT;
+int32_t dionite_pet_adopt(int32_t species) DI_NOEXCEPT;
+int32_t dionite_pet_toggle(int32_t species) DI_NOEXCEPT;
+int32_t dionite_pet_feed(int32_t species) DI_NOEXCEPT;
+void    dionite_pet_cycle(int32_t slot, int32_t delta) DI_NOEXCEPT;
+int32_t dionite_pet_owned_count(void) DI_NOEXCEPT;
+int32_t dionite_pet_summoned(void) DI_NOEXCEPT;
+
+/// Fill `out` with one catalogue row. Returns 0 when the index is invalid.
+int32_t dionite_pet_info(int32_t species, DIPetInfo* out) DI_NOEXCEPT;
+
 // -- Inventory ---------------------------------------------------------------
 
 int32_t dionite_inventory_count(void) DI_NOEXCEPT;

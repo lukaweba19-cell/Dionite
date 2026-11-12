@@ -107,6 +107,30 @@ typedef struct DIHud {
     float    playerX, playerZ;
     float    bossX, bossZ;
     DIHudAbility abilities[DI_MAX_ABILITIES];
+
+    // -- Fishing ------------------------------------------------------------
+    // phase: 0 idle, 1 charging, 2 waiting, 3 bite, 4 reeling, 5 landed, 6 escaped
+    int32_t  fishingPhase;
+    int32_t  fishingNearWater;
+    int32_t  fishingLogCount;
+    int32_t  fishingRarity;
+    int32_t  fishingLevel;
+    int32_t  fishingRod;
+    int32_t  fishingBait;
+    float    fishingCastPower;
+    float    fishingTension;
+    float    fishingStamina;
+    float    fishingProgress;
+    float    fishingWeight;
+    float    fishingXpFrac;
+    char     fishingName[40];
+    char     fishingStatus[64];
+
+    // -- Pets ---------------------------------------------------------------
+    int32_t  petCount;       // summoned companions
+    int32_t  petSlots;       // slots unlocked by player level
+    int32_t  petLevel;       // level of the companion in slot 0 (0 = none)
+    char     petName[24];
 } DIHud;
 
 // Identifiers for the string fields of DIHud, consumed through the
@@ -157,6 +181,26 @@ typedef struct DIItem {
     int32_t equipped;    // 1 when equipped
     int32_t sockets;
 } DIItem;
+
+// -- Companion catalogue row (bazaar / pet panel) ---------------------------
+typedef struct DIPetInfo {
+    char    name[32];
+    char    family[20];
+    char    role[16];
+    char    trait[96];
+    int32_t rarity;       // 1..5
+    int32_t unlockLevel;
+    int32_t goldCost;
+    int32_t owned;
+    int32_t summoned;
+    int32_t bond;         // 0..100
+    int32_t petLevel;     // 0 when not owned
+    float   damage;
+    float   armor;
+    float   speed;
+    float   goldFind;
+    float   luck;
+} DIPetInfo;
 
 // -- Remote players (player hubs / presence) -------------------------------
 #define DI_MAX_REMOTE_PLAYERS 16

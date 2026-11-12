@@ -241,6 +241,20 @@ final class GameViewController: UIViewController, MTKViewDelegate {
             guard let self = self else { return }
             self.menu.present(hud: self.lastHud, spireBest: self.bridge.spireFloorBest)
         }
+        hud.onFishCast = { [weak self] held in self?.bridge.fishingCast(held: held) }
+        hud.onFishHook = { [weak self] in self?.bridge.fishingHook() }
+        hud.onFishReel = { [weak self] held in self?.bridge.fishingReel(held: held) }
+        hud.onFishResolve = { [weak self] keep in self?.bridge.fishingResolve(keep: keep) }
+        hud.onFishRod = { [weak self] in self?.bridge.fishingCycleRod(1) }
+        hud.onFishBait = { [weak self] in self?.bridge.fishingCycleBait(1) }
+        hud.onPets = { [weak self] in
+            guard let self = self else { return }
+            let panel = PetsPanel(bridge: self.bridge)
+            panel.frame = self.view.bounds
+            panel.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            self.view.addSubview(panel)
+            panel.present()
+        }
 
         menu.onClose = { [weak self] in self?.menu.isHidden = true }
         menu.onEquip = { [weak self] index in
