@@ -61,6 +61,16 @@ uint32_t parseHex(const std::string& s, uint32_t fallback = 0xFFFFFFFFu) {
     return rgb((uint8_t)r, (uint8_t)g, (uint8_t)b);
 }
 
+uint64_t weatherMix(uint64_t x) {
+    x += 0x9e3779b97f4a7c15ULL;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+    return x ^ (x >> 31);
+}
+float weather01(uint64_t v) {
+    return (float)((weatherMix(v) >> 11) * (1.0 / 9007199254740992.0));
+}
+
 DIInstance mkInst(float x, float y, float z, float rotY,
                   float sx, float sy, float sz,
                   uint32_t rgba, float emissive, uint32_t mesh, uint32_t flags,
@@ -316,6 +326,7 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
     world_.update(player_.position().x, player_.position().z);
     rebuildWorldGeometry();
     worldRevision_ = world_.streamRevision();
+    currentWeather_ = world_.weatherForBiome(region_, 0.0);
 
     dead_ = false;
     bootDone_ = true;
@@ -954,6 +965,10 @@ void GameRuntime::stepFixed(float dt) {
         rebuildWorldGeometry();
         worldRevision_ = world_.streamRevision();
     }
+    const int weatherBiome = openWorldMode_
+        ? world_.biomeAtWorld(player_.position().x, player_.position().z)
+        : region_;
+    currentWeather_ = world_.weatherForBiome(weatherBiome, (double)time_);
     updateAudioState(dt);
     updateRemotes(dt);
 
@@ -3050,7 +3065,7 @@ hunting::Context GameRuntime::huntingContext() const {
     hunting::Context context;
     context.region = std::max(0, std::min(4, region_));
     context.timeOfDay = (int)(time_ / 60.f) % 4;
-    context.weather = (int)(time_ / 95.f) % 6;
+    context.weather = currentWeather_;
     context.nearTracks = nearHuntingTracks();
     context.luckBonus = pets_.bonus().luck + building_.bonuses().huntLuck;
     context.playerLevel = level_;
@@ -3083,7 +3098,7 @@ fishing::Context GameRuntime::fishingContext() const {
     fishing::Context context;
     context.region = std::max(0, std::min(4, region_));
     context.timeOfDay = (int)(time_ / 60.f) % 4;
-    context.weather = (int)(time_ / 95.f) % 6;
+    context.weather = currentWeather_;
     context.nearWater = nearFishingWater();
     context.luckBonus = pets_.bonus().luck + building_.bonuses().fishingLuck + travel_.fishingLuck();
     context.powerBonus = 0.f;
@@ -3599,6 +3614,37 @@ void GameRuntime::rebuildInstances() {
     pushProj(playerProj_, rgb(255, 214, 100));
     pushProj(enemyProj_, rgb(255, 120, 96));
 
+    // ---- weather ----------------------------------------------------------
+    // Weather is selected deterministically from the JSON pack. Particles are
+    // presentation only and derive from campaign seed + fixed-step time, never
+    // from the gameplay RNG.
+    if (!world_.weatherTypes().empty()) {
+        const int wi = std::max(0, std::min((int)world_.weatherTypes().size() - 1,
+                                           currentWeather_));
+        const auto& weather = world_.weatherTypes()[(size_t)wi];
+        if (weather.density > 0.f) {
+            const uint32_t col = parseHex(weather.particleColorHex, rgb(200, 220, 235));
+            const int count = std::max(0, std::min(96, (int)(weather.density * 96.f)));
+            const math::Vec3 pp = player_.position();
+            const float ground = openWorldMode_ ? world_.heightAt(pp.x, pp.z) : 0.f;
+            for (int i = 0; i < count; ++i) {
+                const float ux = weather01(campaignSeed_ ^ ((uint64_t)i * 0x9E3779B97F4A7C15ULL));
+                const float uz = weather01(campaignSeed_ ^ ((uint64_t)i * 0xC2B2AE3D27D4EB4FULL));
+                const float uy = weather01(campaignSeed_ ^ ((uint64_t)i * 0x165667B19E3779F9ULL));
+                const float fall = std::fmod((float)time_ * weather.speed + uy * 24.f, 24.f);
+                const float drift = std::fmod((float)time_ * weather.wind + ux * 12.f, 12.f);
+                const float x = pp.x + (ux - 0.5f) * 46.f + drift - 6.f;
+                const float z = pp.z + (uz - 0.5f) * 46.f;
+                const float y = ground + 2.f + (24.f - fall);
+                const float size = weather.speed > 15.f ? 0.10f : 0.16f;
+                instTrans_.push_back(mkInst(x, y, z, 0.f, size, 1.f, size * 2.5f,
+                                            withAlpha(col, 170), 0.05f,
+                                            DI_MESH_QUAD, DI_FLAG_BILLBOARD | DI_FLAG_UNLIT,
+                                            (float)i * 0.37f));
+            }
+        }
+    }
+
     // ---- effects ----------------------------------------------------------
     for (const auto& fx : effects_) {
         const float t = std::max(0.f, std::min(1.f, fx.age / std::max(0.01f, fx.dur)));
@@ -3669,6 +3715,13 @@ bool GameRuntime::fillCamera(DICamera& out) const {
     out.ambient = R.ambient;
     unpackRgb(R.fog, out.fogColor);
     out.fogDensity = R.fogDensity;
+    if (!world_.weatherTypes().empty()) {
+        const int wi = std::max(0, std::min((int)world_.weatherTypes().size() - 1,
+                                           currentWeather_));
+        const auto& weather = world_.weatherTypes()[(size_t)wi];
+        out.fogDensity *= weather.fogMul;
+        out.ambient *= weather.ambientMul;
+    }
     out.exposure = 1.0f + playerHurtFlash_ * 0.8f;
     const float fb = feedback_.shakeTime > 0.f
                    ? feedback_.shakeIntensity * feedback_.shakeTime * 0.10f : 0.f;

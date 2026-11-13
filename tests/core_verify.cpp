@@ -1786,6 +1786,8 @@ int main() {
               "identical fixed-step inputs produce identical simulation state at 3600 ticks");
         check(a.world().toJson() == b.world().toJson(),
               "identical seeds produce identical streamed world state at 3600 ticks");
+        check(a.currentWeather() == b.currentWeather(),
+              "identical seeds produce identical weather at 3600 ticks");
         const auto detJson = nlohmann::json::parse(a.saveJson());
         check(detJson.contains("rng") && detJson["rng"].get<uint64_t>() != 0,
               "the RNG state is persisted in the save");
@@ -1805,8 +1807,18 @@ int main() {
         check(probe.load(wdb.world(), werr), "the nine-biome world pack validates");
         if (!werr.empty()) std::printf("    world error: %s\n", werr.c_str());
         check(probe.biomes().size() == 9 && probe.waters().size() == 9 &&
-              probe.poiTypes().size() == 9,
-              "world catalog exposes 9 biomes, 9 waters and 9 POIs");
+              probe.poiTypes().size() == 9 && probe.weatherTypes().size() == 6,
+              "world catalog exposes 9 biomes, 9 waters, 9 POIs and 6 weathers");
+        std::set<int> weatherSeen;
+        for (int biome = 0; biome < 9; ++biome)
+            for (int segment = 0; segment < 96; ++segment)
+                weatherSeen.insert(probe.weatherForBiome(biome, segment * 90.0));
+        checkf(weatherSeen.size() == 6, "all 6 weather types are reachable (%d found)",
+               (int)weatherSeen.size());
+        const int weatherA = probe.weatherForBiome(2, 1234.5);
+        const int weatherB = probe.weatherForBiome(2, 1234.5);
+        check(weatherA == weatherB && weatherA >= 0 && weatherA < 6,
+              "weather selection is deterministic and in catalogue range");
         check(wdb.worldLoaded(), "ContentDb retains the world pack");
 
         // The deterministic biome lattice guarantees every biome within 3x3
@@ -2018,6 +2030,11 @@ int main() {
         wr.enterOpenWorld();
         check(wr.openWorldMode() && wr.worldMeshCount() == 25 * 8 * 8,
               "loaded chunks produce outdoor terrain meshes through the instance stream");
+        DICamera weatherCam{};
+        check(wr.fillCamera(weatherCam) && std::isfinite(weatherCam.fogDensity) &&
+              weatherCam.fogDensity > 0.f && wr.currentWeather() >= 0 &&
+              wr.currentWeather() < (int)wr.world().weatherTypes().size(),
+              "weather feeds the camera fog and stays in range");
         check(wr.worldWaterCount() > 0, "water chunks produce water quads");
         int32_t op = 0, tr = 0, add = 0;
         const DIInstance* all = wr.instanceData(op, tr, add);

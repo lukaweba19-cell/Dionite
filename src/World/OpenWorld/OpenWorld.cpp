@@ -164,10 +164,45 @@ bool OpenWorld::load(const json& doc, std::string& error) {
         pois.push_back(p);
     }
 
+    std::vector<WeatherType> weather;
+    std::unordered_map<std::string, int> weatherIds;
+    auto weatherIt = doc.find("weather");
+    if (weatherIt == doc.end() || !weatherIt->is_array() || weatherIt->empty()) {
+        error = "world.json: 'weather' must be a non-empty array";
+        return false;
+    }
+    for (const auto& row : *weatherIt) {
+        if (!row.is_object()) { error = "world.json: weather row is not an object"; return false; }
+        WeatherType w;
+        if (!getString(row, "id", w.id) || !getString(row, "name", w.name) ||
+            !getString(row, "particleColor", w.particleColorHex) ||
+            !validHex(w.particleColorHex)) {
+            error = "world.json: every weather needs id, name and #rrggbb particleColor";
+            return false;
+        }
+        if (!weatherIds.emplace(w.id, (int)weather.size()).second) {
+            error = "world.json: duplicate weather id '" + w.id + "'";
+            return false;
+        }
+        w.density = row.value("density", 0.f);
+        w.speed = row.value("speed", 0.f);
+        w.wind = row.value("wind", 0.f);
+        w.fogMul = row.value("fogMul", 1.f);
+        w.ambientMul = row.value("ambientMul", 1.f);
+        if (!finiteIn(w.density, 0.f, 1.f) || !finiteIn(w.speed, 0.f, 200.f) ||
+            !finiteIn(w.wind, -100.f, 100.f) || !finiteIn(w.fogMul, 0.1f, 10.f) ||
+            !finiteIn(w.ambientMul, 0.1f, 2.f)) {
+            error = "world.json: weather '" + w.id + "' has invalid density/speed/wind/fog";
+            return false;
+        }
+        weather.push_back(std::move(w));
+    }
+
     std::vector<WorldBiome> biomes;
     std::unordered_map<std::string, bool> biomeIds;
     std::vector<bool> usedWaters(waters.size(), false);
     std::vector<bool> usedPois(pois.size(), false);
+    std::vector<bool> usedWeather(weather.size(), false);
     for (const auto& row : *biomesIt) {
         if (!row.is_object()) { error = "world.json: biome row is not an object"; return false; }
         WorldBiome b;
@@ -193,13 +228,17 @@ bool OpenWorld::load(const json& doc, std::string& error) {
             error = "world.json: biome '" + b.id + "' has invalid tier or chances";
             return false;
         }
-        std::vector<std::string> waterRefs, poiRefs;
+        std::vector<std::string> waterRefs, poiRefs, weatherRefs;
         if (!getStringArray(row, "waters", waterRefs)) {
             error = "world.json: biome '" + b.id + "' needs a non-empty waters array";
             return false;
         }
         if (!getStringArray(row, "pois", poiRefs)) {
             error = "world.json: biome '" + b.id + "' needs a non-empty pois array";
+            return false;
+        }
+        if (!getStringArray(row, "weather", weatherRefs)) {
+            error = "world.json: biome '" + b.id + "' needs a non-empty weather array";
             return false;
         }
         for (const auto& ref : waterRefs) {
@@ -220,6 +259,15 @@ bool OpenWorld::load(const json& doc, std::string& error) {
             b.pois.push_back(it->second);
             usedPois[(size_t)it->second] = true;
         }
+        for (const auto& ref : weatherRefs) {
+            auto it = weatherIds.find(ref);
+            if (it == weatherIds.end()) {
+                error = "world.json: biome '" + b.id + "' references unknown weather '" + ref + "'";
+                return false;
+            }
+            b.weather.push_back(it->second);
+            usedWeather[(size_t)it->second] = true;
+        }
         biomes.push_back(std::move(b));
     }
     for (size_t i = 0; i < waters.size(); ++i) {
@@ -234,10 +282,17 @@ bool OpenWorld::load(const json& doc, std::string& error) {
             return false;
         }
     }
+    for (size_t i = 0; i < weather.size(); ++i) {
+        if (!usedWeather[i]) {
+            error = "world.json: weather '" + weather[i].id + "' is not used by any biome";
+            return false;
+        }
+    }
 
     biomes_ = std::move(biomes);
     waters_ = std::move(waters);
     pois_ = std::move(pois);
+    weather_ = std::move(weather);
     terrainBase_ = baseHeight;
     terrainHeightScale_ = heightScale;
     waterLevel_ = waterLevel;
@@ -273,6 +328,24 @@ int OpenWorld::biomeAtWorld(float x, float z) const {
     const int cx = (int)std::floor(x / kChunkSize);
     const int cy = (int)std::floor(z / kChunkSize);
     return biomeAtChunk(cx, cy);
+}
+
+int OpenWorld::weatherForBiome(int biome, double timeSeconds) const {
+    if (weather_.empty() || biomes_.empty()) return 0;
+    const int b = std::max(0, std::min((int)biomes_.size() - 1, biome));
+    const auto& refs = biomes_[(size_t)b].weather;
+    if (refs.empty()) return 0;
+    const int64_t segment = (int64_t)std::floor(std::max(0.0, timeSeconds) / 90.0);
+    std::vector<float> weights;
+    weights.reserve(weather_.size());
+    for (const auto& w : weather_) weights.push_back(w.density > 0.f ? 2.f + w.density : 1.6f);
+    const float roll = unit(b, (int)(segment & 0x7fffffff), 53);
+    const int picked = pickWeighted(refs, weights, roll);
+    return picked < 0 ? refs.front() : picked;
+}
+
+int OpenWorld::weatherAtWorld(float x, float z, double timeSeconds) const {
+    return weatherForBiome(biomeAtWorld(x, z), timeSeconds);
 }
 
 float OpenWorld::heightAt(float x, float z) const {

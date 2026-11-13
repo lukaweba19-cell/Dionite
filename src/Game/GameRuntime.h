@@ -163,6 +163,7 @@ public:
     bool openWorldMode() const { return openWorldMode_; }
     int  worldMeshCount() const { return (int)worldGeom_.size(); }
     int  worldWaterCount() const { return (int)worldWater_.size(); }
+    int  currentWeather() const { return currentWeather_; }
     const std::vector<DIInstance>& worldWaterInstances() const { return worldWater_; }
     const std::vector<DIInstance>& worldSurfaceInstances() const { return worldGeom_; }
     /// Feet height in open-world mode (otherwise the dungeon floor).
@@ -410,6 +411,7 @@ private:
     world::OpenWorld world_;
     bool openWorldMode_ = false;
     int worldRevision_ = -1;
+    int currentWeather_ = 0;
     int   classId_ = 0;
     uint64_t campaignSeed_ = 1;
     int   region_ = 0;             // current biome 0..4

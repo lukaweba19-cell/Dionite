@@ -42,6 +42,7 @@ int main() {
     check(db.world()["biomes"].size() == 9, "nine open-world biomes load from JSON");
     check(db.world()["waters"].size() == 9, "the water catalogue loads from JSON");
     check(db.world()["pois"].size() == 9, "the POI catalogue loads from JSON");
+    check(db.world()["weather"].size() == 6, "the weather catalogue loads from JSON");
     check(db.weaponCount() == 7, "seven weapon templates load from JSON");
     check(db.classById("crusader") != nullptr, "class lookup by stable id works");
     check(db.classById("crusader")->value("baseHealth", 0.f) == 130.f,

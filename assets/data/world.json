@@ -1,16 +1,24 @@
 {
   "$schema": "dionite-world-v1",
   "terrain": { "baseHeight": 0.8, "heightScale": 1.0, "waterLevel": 1.2 },
+  "weather": [
+    { "id": "clear",   "name": "Clear",       "particleColor": "#cfe8ff", "density": 0.00, "speed": 0.0,  "wind": 0.0, "fogMul": 1.00, "ambientMul": 1.00 },
+    { "id": "rain",    "name": "Rain",        "particleColor": "#8fb9d9", "density": 0.55, "speed": 18.0, "wind": 2.0, "fogMul": 1.25, "ambientMul": 0.86 },
+    { "id": "snow",    "name": "Snow",        "particleColor": "#eef7ff", "density": 0.60, "speed": 3.0,  "wind": 0.8, "fogMul": 1.35, "ambientMul": 0.90 },
+    { "id": "ashfall", "name": "Ashfall",     "particleColor": "#a9a29a", "density": 0.45, "speed": 4.0,  "wind": 1.4, "fogMul": 1.45, "ambientMul": 0.78 },
+    { "id": "fog",     "name": "Fog",         "particleColor": "#b8c8c4", "density": 0.00, "speed": 0.0,  "wind": 0.0, "fogMul": 1.90, "ambientMul": 0.82 },
+    { "id": "storm",   "name": "Storm",       "particleColor": "#9fb4c8", "density": 0.85, "speed": 26.0, "wind": 5.0, "fogMul": 1.55, "ambientMul": 0.70 }
+  ],
   "biomes": [
-    { "id": "verdant_wilds",   "name": "Verdant Wilds",   "tier": 1, "surface": "#2f6b45", "waterColor": "#2c6e8f", "waterChance": 0.42, "poiChance": 0.24, "waters": ["pond", "river", "lake"],              "pois": ["ruin", "shrine", "camp", "watchtower"] },
-    { "id": "ashen_wastes",    "name": "Ashen Wastes",    "tier": 2, "surface": "#5a3524", "waterColor": "#7a2f1f", "waterChance": 0.18, "poiChance": 0.20, "waters": ["lake", "fountain"],                    "pois": ["ruin", "cave", "camp", "portal"] },
-    { "id": "frozen_spire",    "name": "Frozen Spire",    "tier": 3, "surface": "#6d8aa8", "waterColor": "#4f8fbf", "waterChance": 0.30, "poiChance": 0.18, "waters": ["lake", "waterfall"],                   "pois": ["shrine", "watchtower", "cave"] },
-    { "id": "sunken_crypts",   "name": "Sunken Crypts",   "tier": 3, "surface": "#2c5d5a", "waterColor": "#1f5f6f", "waterChance": 0.55, "poiChance": 0.22, "waters": ["underground_pool", "lake", "river"],    "pois": ["ruin", "shrine", "cave", "portal"] },
-    { "id": "sky_citadel",     "name": "Sky Citadel",     "tier": 4, "surface": "#8a7a52", "waterColor": "#6fa8c9", "waterChance": 0.16, "poiChance": 0.26, "waters": ["sky_lake", "fountain"],                "pois": ["shrine", "watchtower", "portal", "village"] },
-    { "id": "jungle_canopy",   "name": "Jungle Canopy",   "tier": 2, "surface": "#2d6b3f", "waterColor": "#2f7f6a", "waterChance": 0.46, "poiChance": 0.24, "waters": ["river", "pond", "waterfall"],           "pois": ["ruin", "camp", "village", "crystal_grove"] },
-    { "id": "misty_marshes",   "name": "Misty Marshes",   "tier": 2, "surface": "#4a5f3a", "waterColor": "#3f6f5a", "waterChance": 0.62, "poiChance": 0.20, "waters": ["pond", "river", "lake"],                "pois": ["camp", "ruin", "watchtower"] },
-    { "id": "crystal_caverns", "name": "Crystal Caverns", "tier": 3, "surface": "#4b3f6b", "waterColor": "#6a4fa0", "waterChance": 0.34, "poiChance": 0.28, "waters": ["underground_pool", "fountain"],         "pois": ["cave", "crystal_grove", "shrine", "portal"] },
-    { "id": "shattered_isles", "name": "Shattered Isles", "tier": 4, "surface": "#5a6b5a", "waterColor": "#2f6f9f", "waterChance": 0.70, "poiChance": 0.22, "waters": ["coastal", "ocean", "lake"],             "pois": ["shipwreck", "ruin", "camp", "watchtower"] }
+    { "id": "verdant_wilds",   "name": "Verdant Wilds",   "tier": 1, "surface": "#2f6b45", "waterColor": "#2c6e8f", "weather": ["clear", "rain", "fog"], "waterChance": 0.42, "poiChance": 0.24, "waters": ["pond", "river", "lake"],              "pois": ["ruin", "shrine", "camp", "watchtower"] },
+    { "id": "ashen_wastes",    "name": "Ashen Wastes",    "tier": 2, "surface": "#5a3524", "waterColor": "#7a2f1f", "weather": ["clear", "ashfall", "storm"], "waterChance": 0.18, "poiChance": 0.20, "waters": ["lake", "fountain"],                    "pois": ["ruin", "cave", "camp", "portal"] },
+    { "id": "frozen_spire",    "name": "Frozen Spire",    "tier": 3, "surface": "#6d8aa8", "waterColor": "#4f8fbf", "weather": ["clear", "snow", "storm"], "waterChance": 0.30, "poiChance": 0.18, "waters": ["lake", "waterfall"],                   "pois": ["shrine", "watchtower", "cave"] },
+    { "id": "sunken_crypts",   "name": "Sunken Crypts",   "tier": 3, "surface": "#2c5d5a", "waterColor": "#1f5f6f", "weather": ["fog", "rain", "storm"], "waterChance": 0.55, "poiChance": 0.22, "waters": ["underground_pool", "lake", "river"],    "pois": ["ruin", "shrine", "cave", "portal"] },
+    { "id": "sky_citadel",     "name": "Sky Citadel",     "tier": 4, "surface": "#8a7a52", "waterColor": "#6fa8c9", "weather": ["clear", "storm", "fog"], "waterChance": 0.16, "poiChance": 0.26, "waters": ["sky_lake", "fountain"],                "pois": ["shrine", "watchtower", "portal", "village"] },
+    { "id": "jungle_canopy",   "name": "Jungle Canopy",   "tier": 2, "surface": "#2d6b3f", "waterColor": "#2f7f6a", "weather": ["rain", "fog", "clear"], "waterChance": 0.46, "poiChance": 0.24, "waters": ["river", "pond", "waterfall"],           "pois": ["ruin", "camp", "village", "crystal_grove"] },
+    { "id": "misty_marshes",   "name": "Misty Marshes",   "tier": 2, "surface": "#4a5f3a", "waterColor": "#3f6f5a", "weather": ["fog", "rain", "clear"], "waterChance": 0.62, "poiChance": 0.20, "waters": ["pond", "river", "lake"],                "pois": ["camp", "ruin", "watchtower"] },
+    { "id": "crystal_caverns", "name": "Crystal Caverns", "tier": 3, "surface": "#4b3f6b", "waterColor": "#6a4fa0", "weather": ["clear", "fog", "ashfall"], "waterChance": 0.34, "poiChance": 0.28, "waters": ["underground_pool", "fountain"],         "pois": ["cave", "crystal_grove", "shrine", "portal"] },
+    { "id": "shattered_isles", "name": "Shattered Isles", "tier": 4, "surface": "#5a6b5a", "waterColor": "#2f6f9f", "weather": ["clear", "storm", "rain"], "waterChance": 0.70, "poiChance": 0.22, "waters": ["coastal", "ocean", "lake"],             "pois": ["shipwreck", "ruin", "camp", "watchtower"] }
   ],
   "waters": [
     { "id": "pond",             "name": "Pond",              "weight": 3, "minArea": 28,  "maxArea": 90 },

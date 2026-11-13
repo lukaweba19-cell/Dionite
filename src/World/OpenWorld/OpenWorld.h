@@ -30,6 +30,7 @@ struct WorldBiome {
     float poiChance = 0.f;
     std::vector<int> waters;   // indices into waters()
     std::vector<int> pois;     // indices into poiTypes()
+    std::vector<int> weather;  // indices into weatherTypes()
 };
 
 struct WaterType {
@@ -42,6 +43,16 @@ struct PoiType {
     std::string id, name;
     float weight = 1.f;
     float radius = 1.f;
+};
+
+struct WeatherType {
+    std::string id, name;
+    std::string particleColorHex = "#cfe8ff";
+    float density = 0.f;
+    float speed = 0.f;
+    float wind = 0.f;
+    float fogMul = 1.f;
+    float ambientMul = 1.f;
 };
 
 struct WorldPoi {
@@ -89,6 +100,10 @@ public:
 
     int biomeAtChunk(int cx, int cy) const;
     int biomeAtWorld(float x, float z) const;
+    /// Deterministic weather for a biome and game-time segment (90 s).
+    int weatherForBiome(int biome, double timeSeconds) const;
+    int weatherAtWorld(float x, float z, double timeSeconds) const;
+    const std::vector<WeatherType>& weatherTypes() const { return weather_; }
     float heightAt(float x, float z) const;
     float waterLevel() const { return waterLevel_; }
 
@@ -140,6 +155,7 @@ private:
     std::vector<WorldBiome> biomes_;
     std::vector<WaterType> waters_;
     std::vector<PoiType> pois_;
+    std::vector<WeatherType> weather_;
 
     std::map<std::pair<int, int>, WorldChunk> loaded_;
     std::set<std::pair<int, int>> generated_;
