@@ -24,6 +24,7 @@
 #include "World/DungeonGenerator/DungeonGenerator.h"
 #include "World/DungeonGenerator/DungeonMeshBuilder.h"
 #include "World/DungeonGenerator/NavGrid.h"
+#include "World/OpenWorld/OpenWorld.h"
 #include "Combat/Weapons/WeaponBase.h"
 #include "Combat/Projectiles/Projectile.h"
 #include "Combat/AI/EnemyAI.h"
@@ -153,6 +154,10 @@ public:
     bool vehicleAcquire(int vehicleIndex);
     bool vehicleSelect(int vehicleIndex);
     bool vehicleTravel(int region);
+    // -- Streamed open world (WS2) ------------------------------------------
+    world::OpenWorld& world() { return world_; }
+    const world::OpenWorld& world() const { return world_; }
+
     int  regionCount() const { return 5; }
     std::string regionName(int index) const;
     int  unlockedRegionCount() const { return unlockedRegions_; }
@@ -391,6 +396,7 @@ private:
     int   saveSlot_ = 0;
     std::string bootError_;
     core::ContentDb content_;
+    world::OpenWorld world_;
     int   classId_ = 0;
     uint64_t campaignSeed_ = 1;
     int   region_ = 0;             // current biome 0..4

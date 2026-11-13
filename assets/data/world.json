@@ -1,0 +1,36 @@
+{
+  "$schema": "dionite-world-v1",
+  "biomes": [
+    { "id": "verdant_wilds",   "name": "Verdant Wilds",   "tier": 1, "waterChance": 0.42, "poiChance": 0.24, "waters": ["pond", "river", "lake"],              "pois": ["ruin", "shrine", "camp", "watchtower"] },
+    { "id": "ashen_wastes",    "name": "Ashen Wastes",    "tier": 2, "waterChance": 0.18, "poiChance": 0.20, "waters": ["lake", "fountain"],                    "pois": ["ruin", "cave", "camp", "portal"] },
+    { "id": "frozen_spire",    "name": "Frozen Spire",    "tier": 3, "waterChance": 0.30, "poiChance": 0.18, "waters": ["lake", "waterfall"],                   "pois": ["shrine", "watchtower", "cave"] },
+    { "id": "sunken_crypts",   "name": "Sunken Crypts",   "tier": 3, "waterChance": 0.55, "poiChance": 0.22, "waters": ["underground_pool", "lake", "river"],    "pois": ["ruin", "shrine", "cave", "portal"] },
+    { "id": "sky_citadel",     "name": "Sky Citadel",     "tier": 4, "waterChance": 0.16, "poiChance": 0.26, "waters": ["sky_lake", "fountain"],                "pois": ["shrine", "watchtower", "portal", "village"] },
+    { "id": "jungle_canopy",   "name": "Jungle Canopy",   "tier": 2, "waterChance": 0.46, "poiChance": 0.24, "waters": ["river", "pond", "waterfall"],           "pois": ["ruin", "camp", "village", "crystal_grove"] },
+    { "id": "misty_marshes",   "name": "Misty Marshes",   "tier": 2, "waterChance": 0.62, "poiChance": 0.20, "waters": ["pond", "river", "lake"],                "pois": ["camp", "ruin", "watchtower"] },
+    { "id": "crystal_caverns", "name": "Crystal Caverns", "tier": 3, "waterChance": 0.34, "poiChance": 0.28, "waters": ["underground_pool", "fountain"],         "pois": ["cave", "crystal_grove", "shrine", "portal"] },
+    { "id": "shattered_isles", "name": "Shattered Isles", "tier": 4, "waterChance": 0.70, "poiChance": 0.22, "waters": ["coastal", "ocean", "lake"],             "pois": ["shipwreck", "ruin", "camp", "watchtower"] }
+  ],
+  "waters": [
+    { "id": "pond",             "name": "Pond",              "weight": 3, "minArea": 28,  "maxArea": 90 },
+    { "id": "lake",             "name": "Lake",              "weight": 3, "minArea": 80,  "maxArea": 260 },
+    { "id": "river",            "name": "River",             "weight": 2, "minArea": 40,  "maxArea": 180 },
+    { "id": "waterfall",        "name": "Waterfall",         "weight": 1, "minArea": 16,  "maxArea": 60 },
+    { "id": "underground_pool", "name": "Underground Pool",  "weight": 2, "minArea": 24,  "maxArea": 100 },
+    { "id": "coastal",          "name": "Coastal Shallows",  "weight": 2, "minArea": 60,  "maxArea": 200 },
+    { "id": "ocean",            "name": "Deep Ocean",        "weight": 1, "minArea": 180, "maxArea": 600 },
+    { "id": "sky_lake",         "name": "Sky Lake",          "weight": 1, "minArea": 30,  "maxArea": 120 },
+    { "id": "fountain",         "name": "Magical Fountain",  "weight": 1, "minArea": 12,  "maxArea": 40 }
+  ],
+  "pois": [
+    { "id": "ruin",          "name": "Sunken Ruin",     "weight": 3, "radius": 7 },
+    { "id": "shrine",        "name": "Ancient Shrine",  "weight": 2, "radius": 5 },
+    { "id": "camp",          "name": "Wanderer Camp",   "weight": 2, "radius": 6 },
+    { "id": "cave",          "name": "Cave Mouth",      "weight": 2, "radius": 8 },
+    { "id": "village",       "name": "Lost Village",    "weight": 1, "radius": 10 },
+    { "id": "watchtower",    "name": "Broken Watchtower","weight": 2, "radius": 6 },
+    { "id": "shipwreck",     "name": "Shipwreck",       "weight": 2, "radius": 7 },
+    { "id": "crystal_grove", "name": "Crystal Grove",   "weight": 2, "radius": 8 },
+    { "id": "portal",        "name": "Unstable Portal", "weight": 1, "radius": 4 }
+  ]
+}

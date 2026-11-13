@@ -4,6 +4,7 @@
   "packs": [
     { "id": "classes", "file": "classes.json", "root": "classes" },
     { "id": "biomes", "file": "biomes.json", "root": "biomes" },
+    { "id": "world", "file": "world.json", "root": "biomes", "arrays": ["waters", "pois"] },
     { "id": "loot", "file": "loot_tables.json", "arrays": ["rarities", "weapons", "affixes"] }
   ]
 }

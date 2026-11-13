@@ -248,6 +248,10 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
         bootError_ = "content: " + contentError;
         return;
     }
+    if (!world_.load(content_.world(), contentError)) {
+        bootError_ = "content: " + contentError;
+        return;
+    }
     if (!progression::ClassRegistry::instance().loadFrom(content_.classes(), contentError)) {
         bootError_ = "content: " + contentError;
         return;
@@ -266,6 +270,7 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
     const int classCount = (int)progression::ClassRegistry::instance().all().size();
     classId_ = std::max(0, std::min(std::max(0, classCount - 1), classId));
     campaignSeed_ = seed ? seed : 0x5EED1234A7ULL;
+    world_.reset(campaignSeed_);
 
     bool restored = false;
     if (hasSave) restored = loadSave();
@@ -308,6 +313,7 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
     setupQuests(region_);
     generateLevel(region_, stage_, false);
     if (planetActive_ && planetSeed_ != 0) enterPlanet(planetSeed_);
+    world_.update(player_.position().x, player_.position().z);
 
     dead_ = false;
     bootDone_ = true;
@@ -941,6 +947,7 @@ void GameRuntime::stepFixed(float dt) {
     }
 
     updateWorldEvents(dt);
+    world_.update(player_.position().x, player_.position().z);
     updateAudioState(dt);
     updateRemotes(dt);
 
@@ -3824,6 +3831,13 @@ bool GameRuntime::loadSave() {
         classId_       = std::max(0, std::min(4, j.value("classId", 0)));
         campaignSeed_  = j.value("seed", (uint64_t)campaignSeed_);
         rng_.setState(j.value("rng", rng_.state()));
+        world_.reset(campaignSeed_);
+        if (j.contains("world")) {
+            std::string worldError;
+            // A malformed world block must not abort the rest of the save; the
+            // world simply starts from its persisted seed and current centre.
+            (void)world_.fromJson(j["world"], worldError);
+        }
         region_        = std::max(0, std::min(4, j.value("region", 0)));
         stage_         = std::max(0, std::min(3, j.value("stage", 0)));
         unlockedRegions_ = std::max(1, std::min(5, j.value("unlocked", 1)));
@@ -4011,6 +4025,7 @@ std::string GameRuntime::buildSaveJson(bool pretty) const {
     j["pantheon"] = pantheon_.serialize();
     j["compendium"] = compendium_.serialize();
     j["assets"] = { { "seed", (unsigned)assetSeed_ }, { "props", propCount() } };
+    j["world"] = world_.toJson();
 
     return pretty ? j.dump(2) : j.dump();
 }

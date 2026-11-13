@@ -18,7 +18,9 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -1776,17 +1778,203 @@ int main() {
         check(a.ready() && b.ready(), "two runtimes boot from the same content");
         a.setFire(true);
         b.setFire(true);
-        for (int i = 0; i < 600; ++i) {
+        for (int i = 0; i < 3600; ++i) {
             a.tick(1.f / 60.f);
             b.tick(1.f / 60.f);
         }
         check(a.saveJson() == b.saveJson(),
-              "identical fixed-step inputs produce identical simulation state");
+              "identical fixed-step inputs produce identical simulation state at 3600 ticks");
+        check(a.world().toJson() == b.world().toJson(),
+              "identical seeds produce identical streamed world state at 3600 ticks");
         const auto detJson = nlohmann::json::parse(a.saveJson());
         check(detJson.contains("rng") && detJson["rng"].get<uint64_t>() != 0,
               "the RNG state is persisted in the save");
         a.shutdown();
         b.shutdown();
+    }
+
+    // --------------------------------------------------------------------
+    // WS2: streamed chunks, nine biomes, water, POIs and world persistence.
+    // --------------------------------------------------------------------
+    {
+        using dionite::world::OpenWorld;
+        dionite::core::ContentDb wdb;
+        std::string werr;
+        check(wdb.loadFromDirectory("assets/data", werr), "world test content loads");
+        OpenWorld probe;
+        check(probe.load(wdb.world(), werr), "the nine-biome world pack validates");
+        if (!werr.empty()) std::printf("    world error: %s\n", werr.c_str());
+        check(probe.biomes().size() == 9 && probe.waters().size() == 9 &&
+              probe.poiTypes().size() == 9,
+              "world catalog exposes 9 biomes, 9 waters and 9 POIs");
+        check(wdb.worldLoaded(), "ContentDb retains the world pack");
+
+        // The deterministic biome lattice guarantees every biome within 3x3
+        // biome cells (6x6 chunks), independent of seed.
+        probe.reset(0x2B10E5ULL);
+        std::set<int> covered;
+        for (int cy = 0; cy < 6; ++cy)
+            for (int cx = 0; cx < 6; ++cx) covered.insert(probe.biomeAtChunk(cx, cy));
+        checkf(covered.size() == 9, "all 9 biomes are reachable near spawn (%d found)",
+               (int)covered.size());
+
+        // Streaming boundary: 5x5 loaded, only the entering column generated.
+        probe.update(0.f, 0.f);
+        check(probe.loadedCount() == 25 && probe.generatedCount() == 25,
+              "streaming loads the 5x5 radius around spawn");
+        probe.update(0.f, 0.f);
+        check(probe.generatedCount() == 25, "a repeated centre does not regenerate chunks");
+        probe.update(OpenWorld::kChunkSize, 0.f);
+        check(probe.loadedCount() == 25 && probe.generatedCount() == 30,
+              "crossing a chunk boundary loads one new column and unloads one");
+        probe.update(-OpenWorld::kChunkSize, 0.f);
+        check(probe.loadedCount() == 25 && probe.generatedCount() == 35,
+              "streaming back across the seam retains generated history");
+        check(probe.chunk(0, 0) != nullptr && probe.chunk(3, 0) == nullptr,
+              "only chunks inside the radius stay loaded");
+
+        // Height must not crack at a chunk seam.
+        float worstSeam = 0.f;
+        for (int cy = -2; cy <= 2; ++cy) {
+            for (int cx = -1; cx <= 1; ++cx) {
+                const float x = cx * OpenWorld::kChunkSize;
+                const float z = (cy + 0.37f) * OpenWorld::kChunkSize;
+                worstSeam = std::max(worstSeam,
+                                     std::fabs(probe.heightAt(x - 0.001f, z) -
+                                               probe.heightAt(x + 0.001f, z)));
+            }
+        }
+        checkf(worstSeam < 0.01f, "chunk seams share one continuous height field (max %.5f)",
+               (double)worstSeam);
+
+        // Scan a deterministic region for water and POIs; every catalog type
+        // must be reachable, not merely declared.
+        std::set<int> waterSeen, poiSeen;
+        int waterChunks = 0, poiChunks = 0;
+        bool waterSane = true, poiSane = true;
+        for (int cy = -16; cy < 16; ++cy) {
+            for (int cx = -16; cx < 16; ++cx) {
+                const auto ch = probe.chunkFor(cx, cy);
+                if (ch.hasWater) {
+                    ++waterChunks;
+                    waterSeen.insert(ch.water);
+                    if (ch.water < 0 || ch.water >= (int)probe.waters().size() ||
+                        !(ch.waterArea >= probe.waters()[(size_t)ch.water].minArea &&
+                          ch.waterArea <= probe.waters()[(size_t)ch.water].maxArea) ||
+                        !(ch.waterLevel < ch.height)) {
+                        waterSane = false;
+                    }
+                }
+                for (const auto& poi : ch.pois) {
+                    ++poiChunks;
+                    bool found = false;
+                    for (size_t i = 0; i < probe.poiTypes().size(); ++i) {
+                        if (probe.poiTypes()[i].id == poi.id) {
+                            poiSeen.insert((int)i);
+                            found = true;
+                        }
+                    }
+                    const float minX = (float)cx * OpenWorld::kChunkSize;
+                    const float minZ = (float)cy * OpenWorld::kChunkSize;
+                    if (!found || poi.x < minX || poi.x > minX + OpenWorld::kChunkSize ||
+                        poi.z < minZ || poi.z > minZ + OpenWorld::kChunkSize ||
+                        poi.radius <= 0.f) {
+                        poiSane = false;
+                    }
+                }
+            }
+        }
+        check(waterChunks > 100 && waterSeen.size() == probe.waters().size() && waterSane,
+              "water bodies are generated for every water type and stay in their ranges");
+        check(poiChunks > 100 && poiSeen.size() == probe.poiTypes().size() && poiSane,
+              "POIs are generated for every type inside their chunks");
+
+        // Two independent worlds with the same seed and camera path agree.
+        OpenWorld wa, wb;
+        check(wa.load(wdb.world(), werr) && wb.load(wdb.world(), werr),
+              "two independent worlds adopt the same pack");
+        wa.reset(0x51EEDULL);
+        wb.reset(0x51EEDULL);
+        const float path[3][2] = { { 0.f, 0.f }, { 64.f, 0.f }, { -64.f, 128.f } };
+        for (const auto& step : path) {
+            wa.update(step[0], step[1]);
+            wb.update(step[0], step[1]);
+        }
+        check(wa.toJson() == wb.toJson(), "same seed and path produce identical world state");
+        check(wa.chunkFor(7, -3).height == wb.chunkFor(7, -3).height &&
+              wa.chunkFor(7, -3).biome == wb.chunkFor(7, -3).biome,
+              "chunk generation is pure and deterministic");
+
+        // Save/load restores generated history, discoveries and visited POIs.
+        const auto worldSaved = wa.toJson();
+        OpenWorld wc;
+        check(wc.load(wdb.world(), werr), "restore world adopts the pack");
+        wc.reset(0x51EEDULL);
+        std::string restoreError;
+        check(wc.fromJson(worldSaved, restoreError),
+              "world state restores from its save block");
+        wc.update(-64.f, 128.f);
+        check(wc.toJson() == worldSaved,
+              "generated chunks, discovered biomes and visited POIs survive save/load");
+        check(wc.generatedCount() == wa.generatedCount() &&
+              wc.discoveredBiomeCount() == wa.discoveredBiomeCount(),
+              "restored world counts match the live world");
+
+        // Runtime saves carry the world block and restore it on boot.
+        const std::string wsave = saveDir + "/ws2_runtime";
+        std::filesystem::remove_all(wsave);
+        {
+            GameRuntime wr;
+            wr.resize(1707, 960);
+            wr.boot(wsave, 0, 0x2B10E5ULL, false);
+            for (int i = 0; i < 120; ++i) wr.tick(1.f / 60.f);
+            wr.saveNow();
+            const auto live = wr.world().toJson();
+            const auto runtimeSave = nlohmann::json::parse(wr.saveJson());
+            check(runtimeSave.contains("world") && runtimeSave["world"] == live,
+                  "runtime save embeds the streamed world state");
+            wr.shutdown();
+
+            GameRuntime wl;
+            wl.resize(1707, 960);
+            wl.boot(wsave, 0, 0, true);
+            check(wl.loadedFromSave() && wl.world().toJson() == live,
+                  "runtime boot restores the identical world state");
+            wl.shutdown();
+        }
+
+        // Bad world content must fail boot by name, not fall back.
+        const std::string badWorld = "build/ws2_bad_content";
+        std::filesystem::remove_all(badWorld);
+        std::filesystem::create_directories(badWorld);
+        for (const auto& entry : std::filesystem::directory_iterator("assets/data")) {
+            if (entry.is_regular_file()) {
+                std::filesystem::copy_file(entry.path(),
+                                           std::filesystem::path(badWorld) / entry.path().filename(),
+                                           std::filesystem::copy_options::overwrite_existing);
+            }
+        }
+        {
+            std::ofstream broken(badWorld + "/world.json", std::ios::trunc);
+            broken << R"({"biomes":[],"waters":[],"pois":[]})";
+            broken.close();
+        }
+        GameRuntime badRt;
+        badRt.resize(1707, 960);
+        badRt.boot("build/ws2_bad_save", 0, 1, false, badWorld);
+        checkf(!badRt.ready() && badRt.bootError().find("world.json") != std::string::npos,
+               "invalid world content fails boot with a named world error (%s)",
+               badRt.bootError().c_str());
+
+        std::filesystem::remove(badWorld + "/world.json");
+        GameRuntime missingRt;
+        missingRt.resize(1707, 960);
+        missingRt.boot("build/ws2_missing_save", 0, 1, false, badWorld);
+        checkf(!missingRt.ready() &&
+               missingRt.bootError().find("world.json") != std::string::npos,
+               "a missing world pack fails boot with a named file error (%s)",
+               missingRt.bootError().c_str());
+        std::filesystem::remove_all(badWorld);
     }
 
     rt2.shutdown();

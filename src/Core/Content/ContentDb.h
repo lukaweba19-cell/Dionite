@@ -26,6 +26,8 @@ public:
 
     const nlohmann::json& classes() const { return classes_; }
     const nlohmann::json& biomes() const { return biomes_; }
+    const nlohmann::json& world() const { return world_; }
+    bool worldLoaded() const { return !world_.is_null(); }
     const nlohmann::json& weapons() const { return weapons_; }
 
     const nlohmann::json* classById(const std::string& id) const;
@@ -36,6 +38,7 @@ private:
     bool loaded_ = false;
     nlohmann::json classes_ = nlohmann::json::array();
     nlohmann::json biomes_ = nlohmann::json::array();
+    nlohmann::json world_ = nlohmann::json();
     nlohmann::json weapons_ = nlohmann::json::array();
 };
 

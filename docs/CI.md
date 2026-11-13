@@ -25,13 +25,13 @@ All non-Apple stages are executed on this host as part of the phase:
 
 ```sh
 sh scripts/ci/lint.sh      # LINT OK
-sh scripts/ci/content.sh   # 15 ContentDb checks / 0 failures
-sh scripts/ci/core.sh      # compile gate clean + 463 checks / 0 failures
+sh scripts/ci/content.sh   # 19 ContentDb checks / 0 failures
+sh scripts/ci/core.sh      # compile gate clean + 488 checks / 0 failures
 sh scripts/ci/abi.sh       # 136 ABI checks / 0 failures
-sh scripts/ci/sanitize.sh  # 463 + 136 checks under ASan/UBSan (slow, ~5 min locally)
+sh scripts/ci/sanitize.sh  # 488 + 136 checks under ASan/UBSan (slow, ~5 min locally)
 sh scripts/ci/server.sh    # 9/9 API tests
 sh scripts/ci/bench.sh     # 5/5 core benchmarks + API latency gates
-sh scripts/ci/smoke.sh     # packaged verifier: 463 checks / 0 failures
+sh scripts/ci/smoke.sh     # packaged verifier: 488 checks / 0 failures
 sh scripts/ci/ios.sh       # BLOCKED (exit 3): requires macOS + Xcode
 ```
 

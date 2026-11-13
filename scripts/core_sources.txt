@@ -2,6 +2,7 @@
 # One path per line, relative to the repository root.
 src/Game/GameRuntime.cpp
 src/Core/Content/ContentDb.cpp
+src/World/OpenWorld/OpenWorld.cpp
 src/Progression/Classes/ClassRegistry.cpp
 src/UI/ActionCatalog.cpp
 src/Rendering/AssetFactory.cpp
