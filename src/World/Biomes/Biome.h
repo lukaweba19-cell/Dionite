@@ -2,9 +2,12 @@
 // Dionite — World: Biome definitions (5 biomes)
 // ============================================================================
 #pragma once
+#include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
 #include <unordered_map>
+
+#include "Core/Content/CatalogData.h"
 
 namespace dionite::world {
 
@@ -38,26 +41,29 @@ public:
 private:
     void init() {
         if (!defs_.empty()) return;
-        defs_[BiomeId::VerdantWilds] = {
-            BiomeId::VerdantWilds, "Verdant Wilds", "#0a1a10", "#34d399", "forest",
-            1.0f, {"shade", "wraith", "archer"}, {"common", "magic"}
-        };
-        defs_[BiomeId::AshenWastes] = {
-            BiomeId::AshenWastes, "Ashen Wastes", "#1a0d05", "#f97316", "embers",
-            1.5f, {"brute", "wraith", "shade"}, {"magic", "rare"}
-        };
-        defs_[BiomeId::FrozenSpire] = {
-            BiomeId::FrozenSpire, "Frozen Spire", "#08121f", "#38bdf8", "wind",
-            2.0f, {"ironclad", "archer"}, {"rare", "epic"}
-        };
-        defs_[BiomeId::SunkenCrypts] = {
-            BiomeId::SunkenCrypts, "Sunken Crypts", "#061d22", "#2dd4bf", "abyss",
-            2.5f, {"wraith", "ironclad", "brute"}, {"epic", "legendary"}
-        };
-        defs_[BiomeId::SkyCitadel] = {
-            BiomeId::SkyCitadel, "Sky Citadel", "#1a1208", "#fde047", "thunder",
-            3.5f, {"ironclad", "brute", "archer"}, {"legendary", "mythic"}
-        };
+        for (const auto& row : core::catalogueArray("campaignBiomes")) {
+            const std::string id = row.value("id", std::string());
+            BiomeId biome = BiomeId::VerdantWilds;
+            if (id == "ashen_wastes") biome = BiomeId::AshenWastes;
+            else if (id == "frozen_spire") biome = BiomeId::FrozenSpire;
+            else if (id == "sunken_crypts") biome = BiomeId::SunkenCrypts;
+            else if (id == "sky_citadel") biome = BiomeId::SkyCitadel;
+
+            BiomeDef def;
+            def.id = biome;
+            def.name = row.value("name", std::string());
+            def.fogColor = row.value("fogColor", std::string());
+            def.ambientLight = row.value("ambientLight", std::string());
+            def.musicId = row.value("musicId", std::string());
+            def.baseDifficulty = row.value("baseDifficulty", 1.f);
+            if (const auto it = row.find("enemyPool"); it != row.end() && it->is_array()) {
+                def.enemyPool = it->get<std::vector<std::string>>();
+            }
+            if (const auto it = row.find("lootBoost"); it != row.end() && it->is_array()) {
+                def.lootBoost = it->get<std::vector<std::string>>();
+            }
+            defs_[biome] = std::move(def);
+        }
     }
     std::unordered_map<BiomeId, BiomeDef> defs_;
 };

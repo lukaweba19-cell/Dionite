@@ -101,6 +101,8 @@ bool ClassRegistry::loadFrom(const nlohmann::json& classes, std::string& error) 
         d.shadowBonus = affinity(row, "shadow");
         d.poisonBonus = affinity(row, "poison");
 
+        d.startingWeapon = row.value("startingWeapon", std::string());
+        d.playerColorHex = row.value("playerColor", std::string());
         d.startingSkillId = row.value("startingSkillId", std::string());
         if (row.contains("startingPassives")) {
             if (!row["startingPassives"].is_array()) {
@@ -118,8 +120,8 @@ bool ClassRegistry::loadFrom(const nlohmann::json& classes, std::string& error) 
         d.portraitAsset = row.value("portrait", std::string());
         d.ambientThemeId = row.value("ambientTheme", std::string());
         d.lobbyEmote = row.value("lobbyEmote", std::string());
-        if (d.startingSkillId.empty()) {
-            error = "classes: '" + d.codename + "' has no startingSkillId";
+        if (d.startingSkillId.empty() || d.startingWeapon.empty() || d.playerColorHex.empty()) {
+            error = "classes: '" + d.codename + "' has no startingSkillId, startingWeapon or playerColor";
             return false;
         }
         next.push_back(std::move(d));

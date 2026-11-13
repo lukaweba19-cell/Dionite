@@ -1,25 +1,47 @@
 #include "Lifestyle/Economy/PantheonSystem.h"
 
+#include "Core/Content/CatalogData.h"
+
 #include <algorithm>
 #include <cstdlib>
 
 namespace dionite::economy {
 namespace {
 
-const std::vector<GodDef> kGods = {
-    { "god_ash", "Vahl, the Ash-Father", "War", "Counts every blow struck in his name.",
-      GodDomain::War, Currency::SoulFragment, 10, 25 },
-    { "god_tide", "Neru of the Long Tide", "Tide", "Keeps what the sea forgets.",
-      GodDomain::Tide, Currency::FishScale, 10, 25 },
-    { "god_hunt", "Sable, Who Runs Ahead", "Hunt", "The first hunter, still hungry.",
-      GodDomain::Hunt, Currency::HuntMark, 10, 25 },
-    { "god_forge", "Orun of the Cold Forge", "Craft", "Builds with what the world discards.",
-      GodDomain::Craft, Currency::BuildToken, 10, 25 },
-    { "god_beast", "Ith, the Many-Mouthed", "Beasts", "Speaks for everything that cannot.",
-      GodDomain::Beasts, Currency::BondEssence, 10, 25 },
-    { "god_coin", "Marr, the Quiet Ledger", "Wealth", "Nothing is given, only owed.",
-      GodDomain::Wealth, Currency::Pearl, 10, 25 },
-};
+GodDomain domainFrom(const std::string& value) {
+    if (value == "Tide") return GodDomain::Tide;
+    if (value == "Hunt") return GodDomain::Hunt;
+    if (value == "Craft") return GodDomain::Craft;
+    if (value == "Beasts") return GodDomain::Beasts;
+    if (value == "Wealth") return GodDomain::Wealth;
+    return GodDomain::War;
+}
+
+Currency currencyFrom(const std::string& value) {
+    if (value == "FishScale") return Currency::FishScale;
+    if (value == "Pearl") return Currency::Pearl;
+    if (value == "HuntMark") return Currency::HuntMark;
+    if (value == "BuildToken") return Currency::BuildToken;
+    if (value == "BondEssence") return Currency::BondEssence;
+    return Currency::SoulFragment;
+}
+
+std::vector<GodDef> build() {
+    std::vector<GodDef> out;
+    for (const auto& row : core::catalogueArray("gods")) {
+        GodDef def;
+        def.id = row.value("id", std::string());
+        def.name = row.value("name", std::string());
+        def.domain = row.value("domain", std::string());
+        def.description = row.value("description", std::string());
+        def.godDomain = domainFrom(row.value("godDomain", std::string()));
+        def.offering = currencyFrom(row.value("offering", std::string()));
+        def.offeringUnits = row.value("offeringUnits", 10);
+        def.favorPerOffering = row.value("favorPerOffering", 25);
+        out.push_back(std::move(def));
+    }
+    return out;
+}
 
 int readInt(const std::string& json, const char* key, int fallback) {
     const std::string needle = std::string("\"") + key + "\":";
@@ -30,11 +52,15 @@ int readInt(const std::string& json, const char* key, int fallback) {
 
 } // namespace
 
-const std::vector<GodDef>& gods() { return kGods; }
+const std::vector<GodDef>& gods() {
+    static const std::vector<GodDef> all = build();
+    return all;
+}
 
 int godIndexOf(const std::string& id) {
-    for (size_t i = 0; i < kGods.size(); ++i) {
-        if (kGods[i].id == id) return (int)i;
+    const auto& all = gods();
+    for (size_t i = 0; i < all.size(); ++i) {
+        if (all[i].id == id) return (int)i;
     }
     return -1;
 }
@@ -53,7 +79,7 @@ const char* godDomainName(GodDomain domain) {
 
 PantheonSystem::PantheonSystem() { reset(); }
 
-void PantheonSystem::reset() { state_.assign(kGods.size(), GodState{}); }
+void PantheonSystem::reset() { state_.assign(gods().size(), GodState{}); }
 
 int PantheonSystem::favor(int god) const {
     if (god < 0 || god >= (int)state_.size()) return 0;
@@ -75,11 +101,11 @@ int PantheonSystem::offerings(int god) const {
 }
 
 bool PantheonSystem::offer(int god, CurrencySystem& wallet, std::string* reason) {
-    if (god < 0 || god >= (int)kGods.size() || god >= (int)state_.size()) {
+    if (god < 0 || god >= (int)gods().size() || god >= (int)state_.size()) {
         if (reason) *reason = "Unknown god";
         return false;
     }
-    const GodDef& def = kGods[(size_t)god];
+    const GodDef& def = gods()[(size_t)god];
     if (!wallet.spend(def.offering, def.offeringUnits, reason)) return false;
 
     GodState& state = state_[(size_t)god];
@@ -90,10 +116,10 @@ bool PantheonSystem::offer(int god, CurrencySystem& wallet, std::string* reason)
 
 Blessing PantheonSystem::blessing() const {
     Blessing out;
-    for (int i = 0; i < (int)kGods.size(); ++i) {
+    for (int i = 0; i < (int)gods().size(); ++i) {
         const int rank = tier(i);
         if (rank <= 0) continue;
-        switch (kGods[(size_t)i].godDomain) {
+        switch (gods()[(size_t)i].godDomain) {
         case GodDomain::War: out.power += 0.02f * (float)rank; break;
         case GodDomain::Tide: out.fortune += 0.015f * (float)rank; break;
         case GodDomain::Hunt: out.power += 0.015f * (float)rank; break;

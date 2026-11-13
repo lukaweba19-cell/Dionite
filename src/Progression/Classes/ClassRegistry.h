@@ -52,6 +52,9 @@ struct ClassDefinition {
     float shadowBonus = 1.f;
     float poisonBonus = 1.f;
 
+    std::string startingWeapon;
+    std::string playerColorHex;
+
     std::string startingSkillId;
     std::vector<std::string> startingPassiveIds;
     std::string portraitAsset;

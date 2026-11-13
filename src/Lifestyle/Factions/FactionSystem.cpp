@@ -1,5 +1,7 @@
 #include "Lifestyle/Factions/FactionSystem.h"
 
+#include "Core/Content/CatalogData.h"
+
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -7,18 +9,27 @@
 namespace dionite::factions {
 namespace {
 
-const std::vector<FactionDef> kFactions = {
-    { "verdant_circle", "Verdant Circle",
-      "Druids and foragers who keep the wilds alive.", Favor::Gathering, 0.012f },
-    { "ashguild", "Ashguild",
-      "Smiths and miners of the ashen deeps.", Favor::Hunting, 0.010f },
-    { "tidewardens", "Tidewardens",
-      "Coastal wardens who chart every shoal.", Favor::Fishing, 0.010f },
-    { "starfarers", "Starfarers",
-      "Pilots and cartographers of the seeded dark.", Favor::Space, 0.012f },
-    { "night_market", "Night Market",
-      "Brokers who never ask where a thing came from.", Favor::Trade, 0.010f },
-};
+Favor favorFrom(const std::string& value) {
+    if (value == "Gathering") return Favor::Gathering;
+    if (value == "Hunting") return Favor::Hunting;
+    if (value == "Fishing") return Favor::Fishing;
+    if (value == "Space") return Favor::Space;
+    return Favor::Trade;
+}
+
+std::vector<FactionDef> build() {
+    std::vector<FactionDef> out;
+    for (const auto& row : core::catalogueArray("factions")) {
+        FactionDef def;
+        def.id = row.value("id", std::string());
+        def.name = row.value("name", std::string());
+        def.description = row.value("description", std::string());
+        def.favors = favorFrom(row.value("favor", std::string()));
+        def.perRank = row.value("perRank", 0.01f);
+        out.push_back(std::move(def));
+    }
+    return out;
+}
 
 int readInt(const std::string& json, const char* key, int fallback) {
     const std::string needle = std::string("\"") + key + "\":";
@@ -29,11 +40,15 @@ int readInt(const std::string& json, const char* key, int fallback) {
 
 } // namespace
 
-const std::vector<FactionDef>& factions() { return kFactions; }
+const std::vector<FactionDef>& factions() {
+    static const std::vector<FactionDef> all = build();
+    return all;
+}
 
 int indexOf(const std::string& id) {
-    for (size_t i = 0; i < kFactions.size(); ++i) {
-        if (kFactions[i].id == id) return (int)i;
+    const auto& all = factions();
+    for (size_t i = 0; i < all.size(); ++i) {
+        if (all[i].id == id) return (int)i;
     }
     return -1;
 }
@@ -76,7 +91,7 @@ const char* favorName(Favor favor) {
 FactionSystem::FactionSystem() { reset(); }
 
 void FactionSystem::reset() {
-    rep_.assign(kFactions.size(), 0);
+    rep_.assign(factions().size(), 0);
     bonus_ = Bonus{};
 }
 
@@ -101,11 +116,12 @@ float FactionSystem::priceMultiplier(int index) const {
 
 void FactionSystem::recompute() {
     bonus_ = Bonus{};
-    for (size_t i = 0; i < rep_.size() && i < kFactions.size(); ++i) {
+    const auto& all = factions();
+    for (size_t i = 0; i < rep_.size() && i < all.size(); ++i) {
         const float steps = (float)rankForRep(rep_[i]);
         if (steps <= 0.f) continue;
-        const float amount = kFactions[i].perRank * steps;
-        switch (kFactions[i].favors) {
+        const float amount = all[i].perRank * steps;
+        switch (all[i].favors) {
         case Favor::Gathering: bonus_.gatherYield += amount; break;
         case Favor::Hunting: bonus_.goldFind += amount; break;
         case Favor::Fishing: bonus_.saleBonus += amount; break;

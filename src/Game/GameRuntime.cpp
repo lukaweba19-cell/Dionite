@@ -204,10 +204,13 @@ constexpr Archetype kArch[4] = {
 // which region name/colour slot each archetype wears
 constexpr int kArchSkin[4] = { 0, 3, 2, 1 };
 
-const char* kClassWeapon[5] = { "rifle", "frostwand", "staff", "pistol", "shotgun" };
-const uint32_t kClassColor[5] = {
-    rgb(206, 166, 86), rgb(156, 94, 208), rgb(84, 144, 232), rgb(74, 174, 114), rgb(94, 194, 224)
-};
+uint32_t classColorFor(int index) {
+    const auto& all = progression::ClassRegistry::instance().all();
+    if (index >= 0 && index < (int)all.size()) {
+        return parseHex(all[(size_t)index].playerColorHex, 0xFFFFFFFFu);
+    }
+    return 0xFFFFFFFFu;
+}
 const uint32_t kRarityColor[6] = {
     rgb(176, 176, 176), rgb(59, 130, 246), rgb(251, 191, 36),
     rgb(168, 85, 247), rgb(249, 115, 22), rgb(225, 29, 72)
@@ -270,9 +273,10 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
         bootError_ = "content: " + contentError;
         return;
     }
-    for (const char* id : kClassWeapon) {
-        if (!combat::WeaponSystem::hasTemplate(id)) {
-            bootError_ = std::string("content: class weapon template '") + id + "' is missing";
+    for (const auto& def : progression::ClassRegistry::instance().all()) {
+        if (!combat::WeaponSystem::hasTemplate(def.startingWeapon)) {
+            bootError_ = std::string("content: class weapon template '") +
+                         def.startingWeapon + "' is missing";
             return;
         }
     }
@@ -403,8 +407,9 @@ void GameRuntime::buildLoadout() {
         weapon_.displayName = it.name;
     } else {
         equippedIdx_ = -1;
-        weapon_ = combat::WeaponSystem::fromTemplate(
-            kClassWeapon[std::max(0, std::min(4, classId_))]);
+        const auto& classes = progression::ClassRegistry::instance().all();
+        const int index = std::max(0, std::min((int)classes.size() - 1, classId_));
+        weapon_ = combat::WeaponSystem::fromTemplate(classes[(size_t)index].startingWeapon);
         weapon_.damage *= (1.f + (level_ - 1) * 0.07f);
     }
     weapon_.currentMagazine = weapon_.magazineSize;
@@ -3499,7 +3504,7 @@ void GameRuntime::rebuildInstances() {
         const math::Vec3 pp = player_.position();
         math::Vec3 aim = player_.aimDir(); aim.y = 0;
         const float yaw = (aim.length() > 1e-3f) ? std::atan2(aim.x, aim.z) : 0.f;
-        const uint32_t cls = kClassColor[std::max(0, std::min(4, classId_))];
+        const uint32_t cls = classColorFor(classId_);
 
         instAdd_.push_back(mkInst(pp.x, 0.04f, pp.z, time_ * 1.5f,
                                   2.6f, 1.f, 2.6f,
@@ -3525,7 +3530,7 @@ void GameRuntime::rebuildInstances() {
 
     // ---- remote players (player hubs / presence) -------------------------
     for (const auto& r : remotes_) {
-        const uint32_t cls = kClassColor[std::max(0, std::min(4, r.classId))];
+        const uint32_t cls = classColorFor(r.classId);
         instAdd_.push_back(mkInst(r.renderPos.x, 0.04f, r.renderPos.z, time_,
                                   2.2f, 1.f, 2.2f, withAlpha(cls, 70), 1.4f,
                                   DI_MESH_QUAD, DI_FLAG_UNLIT, time_ * 2.f));

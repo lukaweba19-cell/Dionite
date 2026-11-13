@@ -52,6 +52,22 @@ int main() {
     check(db.classById("not_a_class") == nullptr, "unknown class id returns null");
     check(db.weaponById("pistol") != nullptr, "weapon lookup by stable id works");
     check(db.biomeById("ashen_wastes") != nullptr, "biome lookup by stable id works");
+    check(db.catalogues().is_object(), "the lifestyle catalogue pack is retained");
+    check(db.catalogues()["fish"].size() == 320 &&
+          db.catalogues()["pets"].size() == 48 &&
+          db.catalogues()["quarry"].size() == 30,
+          "fish, pet and quarry catalogues load from JSON");
+    check(db.catalogues()["tools"].size() == 20 &&
+          db.catalogues()["nodes"].size() == 30 &&
+          db.catalogues()["buildings"].size() == 12,
+          "gathering and building catalogues load from JSON");
+    check(db.catalogues()["vehicles"].size() == 12 &&
+          db.catalogues()["factions"].size() == 5 &&
+          db.catalogues()["bazaar"].size() == 14,
+          "vehicle, faction and bazaar catalogues load from JSON");
+    check(db.classById("crusader")->value("startingWeapon", std::string()) == "rifle" &&
+          db.classById("crusader")->value("playerColor", std::string()) == "#CEA656",
+          "class weapon and player colour come from JSON");
 
     // A missing manifest must fail by name, not silently use defaults.
     const std::string empty = "build/content_empty";

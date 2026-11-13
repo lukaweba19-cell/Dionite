@@ -1,25 +1,33 @@
 #include "Lifestyle/Economy/CompendiumSystem.h"
 
+#include "Core/Content/CatalogData.h"
+
 #include <algorithm>
 #include <cstdlib>
+#include <vector>
 
 namespace dionite::economy {
 namespace {
 
 // Soul Fragments awarded when crossing 25 / 50 / 75 / 100 percent.
-constexpr int kTierRewards[4] = { 5, 10, 20, 40 };
+const std::vector<int>& tierRewards() {
+    static const std::vector<int> rewards = [] {
+        std::vector<int> out;
+        for (const auto& row : core::catalogueArray("compendiumTiers")) {
+            out.push_back(row.value("reward", 0));
+        }
+        return out;
+    }();
+    return rewards;
+}
 
 int defaultTarget(CompendiumCategory category) {
-    switch (category) {
-    case CompendiumCategory::Fish: return 320;
-    case CompendiumCategory::Pets: return 44;
-    case CompendiumCategory::Quarry: return 30;
-    case CompendiumCategory::Resources: return 30;
-    case CompendiumCategory::Planets: return 8;
-    case CompendiumCategory::Factions: return 5;
-    case CompendiumCategory::Count:
-    default: return 1;
+    const auto& rows = core::catalogueArray("compendiumTargets");
+    const int index = (int)category;
+    if (index >= 0 && index < (int)rows.size()) {
+        return rows[(size_t)index].value("target", 1);
     }
+    return 1;
 }
 
 int readInt(const std::string& json, const char* key, int fallback) {
@@ -68,7 +76,8 @@ int CompendiumSystem::observe(CompendiumCategory category, int count) {
     for (int tier = entry.tiers; tier < 4; ++tier) {
         const int threshold = (entry.target * (tier + 1) + 3) / 4;
         if (entry.observed < threshold) break;
-        awarded += kTierRewards[tier];
+        const auto& rewards = tierRewards();
+        awarded += tier < (int)rewards.size() ? rewards[(size_t)tier] : 0;
         entry.tiers = tier + 1;
     }
     return awarded;

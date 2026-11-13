@@ -1,89 +1,56 @@
 #include "Lifestyle/Gathering/GatherDatabase.h"
 
+#include "Core/Content/CatalogData.h"
+
+#include <algorithm>
+
 namespace dionite::gathering {
 namespace {
 
-struct NodeTemplate {
-    const char* category;
-    const char* terrain;
-    const char* names[5];
-    const char* rareId;
-    Category cat;
-    ToolFamily family;
-    int region;
-};
-
-constexpr NodeTemplate kNodes[] = {
-    { "Wood", "Forest", { "Ashwood", "Ironbark", "Silver Birch", "Elderwood", "Worldroot" },
-      "resin_amber", Category::Wood, ToolFamily::Axe, 0 },
-    { "Stone", "Cliffs", { "Granite", "Basalt", "Marble", "Obsidian", "Runestone" },
-      "crystal_dust", Category::Stone, ToolFamily::Pickaxe, 0 },
-    { "Ore", "Caverns", { "Copper Vein", "Iron Vein", "Silver Vein", "Gold Vein", "Starmetal Vein" },
-      "ore_slag", Category::Ore, ToolFamily::Pickaxe, 1 },
-    { "Crystal", "Crystal Fields", { "Quartz", "Amethyst", "Sunstone", "Void Crystal", "Aether Crystal" },
-      "crystal_shard", Category::Crystal, ToolFamily::Chisel, 2 },
-    { "Organic", "Marsh", { "Reed Fiber", "Amber Resin", "Bloodmoss", "Glowcap", "Wyrd Bloom" },
-      "spore_sac", Category::Organic, ToolFamily::Sickle, 1 },
-    { "Exotic", "Crater", { "Meteor Shard", "Void Salt", "Star Coral", "Aetherium", "Planet Core" },
-      "void_mote", Category::Exotic, ToolFamily::Chisel, 4 },
-};
-
-constexpr int kPerFamily = 5;
-
-std::vector<ToolDef> buildTools() {
+std::vector<ToolDef> loadTools() {
     std::vector<ToolDef> out;
-    struct FamilyTemplate { ToolFamily family; const char* names[5]; };
-    const FamilyTemplate families[] = {
-        { ToolFamily::Axe,     { "Stone Axe", "Iron Axe", "Steel Axe", "Crystal Axe", "Void Axe" } },
-        { ToolFamily::Pickaxe, { "Stone Pick", "Iron Pick", "Steel Pick", "Crystal Pick", "Void Pick" } },
-        { ToolFamily::Sickle,  { "Bone Sickle", "Iron Sickle", "Steel Sickle", "Crystal Sickle", "Void Sickle" } },
-        { ToolFamily::Chisel,  { "Flint Chisel", "Iron Chisel", "Steel Chisel", "Crystal Chisel", "Void Chisel" } },
-    };
-    for (const auto& family : families) {
-        for (int i = 0; i < 5; ++i) {
-            ToolDef tool;
-            tool.family = family.family;
-            tool.tier = i + 1;
-            tool.name = family.names[i];
-            tool.speed = 1.f + 0.18f * (float)tool.tier;
-            tool.yieldBonus = i;
-            tool.doubleChance = 0.04f * (float)tool.tier;
-            tool.rareChance = 0.03f * (float)tool.tier;
-            tool.durability = 20 + 25 * tool.tier;
-            tool.price = 80 * tool.tier * tool.tier;
-            tool.levelReq = 1 + i * 8;
-            tool.id = std::string("tool_") + std::to_string((int)family.family) + "_" +
-                      std::to_string(tool.tier);
-            out.push_back(std::move(tool));
-        }
+    for (const auto& row : core::catalogueArray("tools")) {
+        ToolDef tool;
+        tool.id = row.value("id", std::string());
+        tool.name = row.value("name", std::string());
+        const int family = row.value("family", 0);
+        tool.family = (ToolFamily)std::max(0, std::min((int)ToolFamily::Chisel, family));
+        tool.tier = row.value("tier", 1);
+        tool.speed = row.value("speed", 1.f);
+        tool.yieldBonus = row.value("yieldBonus", 0);
+        tool.doubleChance = row.value("doubleChance", 0.f);
+        tool.rareChance = row.value("rareChance", 0.f);
+        tool.durability = row.value("durability", 40);
+        tool.price = row.value("price", 80);
+        tool.levelReq = row.value("levelReq", 1);
+        out.push_back(std::move(tool));
     }
     return out;
 }
 
-std::vector<ResourceNode> buildNodes() {
+std::vector<ResourceNode> loadNodes() {
     std::vector<ResourceNode> out;
-    for (const auto& family : kNodes) {
-        for (int i = 0; i < kPerFamily; ++i) {
-            ResourceNode node;
-            node.category = family.cat;
-            node.toolFamily = family.family;
-            node.terrain = family.terrain;
-            node.name = family.names[i];
-            node.rareId = family.rareId;
-            node.region = family.region;
-            node.rarity = i + 1;
-            node.requiredTier = i + 1;
-            node.levelReq = 1 + i * 7;
-            node.maxCharges = 3 + i;
-            node.baseYield = 1 + i / 2;
-            node.value = 8 + i * 7;
-            node.gatherTime = 1.2f + 0.45f * (float)i;
-            node.regrowSeconds = 40.f + 25.f * (float)i;
-            node.bonusChance = 0.08f + 0.02f * (float)i;
-            node.id = std::string("res_") + std::to_string((int)family.cat) + "_" +
-                      std::to_string(i);
-            out.push_back(std::move(node));
-        }
+    for (const auto& row : core::catalogueArray("nodes")) {
+        ResourceNode node;
+        node.id = row.value("id", std::string());
+        node.name = row.value("name", std::string());
+        node.terrain = row.value("terrain", std::string());
+        node.rareId = row.value("rareId", std::string());
+        const int category = row.value("category", 0);
+        node.category = (Category)std::max(0, std::min((int)Category::Exotic, category));
+        const int family = row.value("toolFamily", 0);
+        node.toolFamily = (ToolFamily)std::max(0, std::min((int)ToolFamily::Chisel, family));
+        node.rarity = row.value("rarity", 1);
+        node.levelReq = row.value("levelReq", 1);
+        node.region = row.value("region", 0);
+        node.requiredTier = row.value("requiredTier", 1);
+        node.maxCharges = row.value("maxCharges", 3);
+        node.baseYield = row.value("baseYield", 1);
+        node.value = row.value("value", 10);
+        node.gatherTime = row.value("gatherTime", 1.6f);
+        node.regrowSeconds = row.value("regrowSeconds", 60.f);
+        node.bonusChance = row.value("bonusChance", 0.10f);
+        out.push_back(std::move(node));
     }
     return out;
 }
@@ -113,12 +80,12 @@ const char* categoryName(Category category) {
 }
 
 const std::vector<ToolDef>& toolDefs() {
-    static const std::vector<ToolDef> all = buildTools();
+    static const std::vector<ToolDef> all = loadTools();
     return all;
 }
 
 const std::vector<ResourceNode>& nodes() {
-    static const std::vector<ResourceNode> all = buildNodes();
+    static const std::vector<ResourceNode> all = loadNodes();
     return all;
 }
 

@@ -91,6 +91,7 @@ bool ContentDb::loadFromDirectory(const std::string& dir, std::string& error) {
     json biomes = json::array();
     json world;
     json weapons = json::array();
+    json catalogues;
 
     for (const auto& pack : *packsIt) {
         if (!pack.is_object()) {
@@ -115,6 +116,7 @@ bool ContentDb::loadFromDirectory(const std::string& dir, std::string& error) {
             if (pack.value("id", std::string()) == "classes") classes = *rows;
             if (pack.value("id", std::string()) == "biomes") biomes = *rows;
             if (pack.value("id", std::string()) == "world") world = doc;
+            if (pack.value("id", std::string()) == "catalogues") catalogues = doc;
         }
         if (pack.contains("arrays")) {
             const auto& arrays = pack["arrays"];
@@ -135,6 +137,7 @@ bool ContentDb::loadFromDirectory(const std::string& dir, std::string& error) {
                 if (key == "weapons") weapons = *rows;
             }
             if (pack.value("id", std::string()) == "world") world = doc;
+            if (pack.value("id", std::string()) == "catalogues") catalogues = doc;
         }
     }
 
@@ -155,6 +158,7 @@ bool ContentDb::loadFromDirectory(const std::string& dir, std::string& error) {
     biomes_ = std::move(biomes);
     world_ = std::move(world);
     weapons_ = std::move(weapons);
+    catalogues_ = std::move(catalogues);
     loaded_ = true;
     return true;
 }

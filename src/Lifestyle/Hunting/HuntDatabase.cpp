@@ -1,58 +1,32 @@
 #include "Lifestyle/Hunting/HuntDatabase.h"
 
+#include "Core/Content/CatalogData.h"
+
+#include <algorithm>
+
 namespace dionite::hunting {
 namespace {
 
-struct FamilyTemplate {
-    const char* family;
-    const char* habitat;
-    const char* names[5];
-    const char* materialId;
-    const char* materialName;
-    const char* trophyName;
-    Behaviour behaviour;
-    int region;
-};
-
-constexpr FamilyTemplate kFamilies[] = {
-    { "Deer",    "Forest", { "Roe Deer", "Ash Stag", "Mossback Elk", "White Hart", "Elderwood King" },
-      "hide_soft", "Soft Hide", "Antler Crown", Behaviour::Skittish, 0 },
-    { "Boar",    "Marsh",  { "Reed Sow", "Tusk Boar", "Bog Ripper", "Iron Snout", "Mire Tyrant" },
-      "tusk_ivory", "Ivory Tusk", "Cracked Tusk", Behaviour::Aggressive, 1 },
-    { "Wolf",    "Tundra", { "Grey Runner", "Frost Wolf", "Pack Leader", "Moon Howler", "Winter Fang" },
-      "pelt_frost", "Frost Pelt", "Wolf Skull", Behaviour::Herd, 2 },
-    { "Raptor",  "Cliffs", { "Dust Kite", "Rock Falcon", "Storm Talon", "Sun Eagle", "Sky Sovereign" },
-      "feather_storm", "Storm Feather", "Talon Relic", Behaviour::Skittish, 3 },
-    { "Serpent", "Ashlands", { "Cinder Adder", "Ember Coil", "Magma Viper", "Ash Wyrm", "Caldera Serpent" },
-      "scale_ember", "Ember Scale", "Molten Fang", Behaviour::Nocturnal, 4 },
-    { "Beast",   "Wilds",  { "River Otter", "Cave Bear", "Shadow Cat", "Dire Mammoth", "World Stag" },
-      "bone_dense", "Dense Bone", "Beast Heart", Behaviour::Aggressive, 0 },
-};
-
-constexpr int kPerFamily = 5;
-
-std::vector<Quarry> build() {
+std::vector<Quarry> load() {
     std::vector<Quarry> out;
-    out.reserve(sizeof(kFamilies) / sizeof(kFamilies[0]) * kPerFamily);
-    for (const auto& family : kFamilies) {
-        for (int i = 0; i < kPerFamily; ++i) {
-            Quarry quarry;
-            quarry.family = family.family;
-            quarry.habitat = family.habitat;
-            quarry.name = family.names[i];
-            quarry.materialId = family.materialId;
-            quarry.materialName = family.materialName;
-            quarry.trophyName = family.trophyName;
-            quarry.behaviour = family.behaviour;
-            quarry.region = family.region;
-            quarry.rarity = i + 1;
-            quarry.levelReq = 1 + i * 8;
-            quarry.trophyValue = 30 + i * 55;
-            quarry.materialCount = 1 + i;
-            quarry.xp = 20 + i * 18;
-            quarry.id = std::string("quarry_") + family.family + "_" + std::to_string(i);
-            out.push_back(std::move(quarry));
-        }
+    for (const auto& row : core::catalogueArray("quarry")) {
+        Quarry quarry;
+        quarry.id = row.value("id", std::string());
+        quarry.name = row.value("name", std::string());
+        quarry.family = row.value("family", std::string());
+        quarry.habitat = row.value("habitat", std::string());
+        quarry.materialId = row.value("materialId", std::string());
+        quarry.materialName = row.value("materialName", std::string());
+        quarry.trophyName = row.value("trophyName", std::string());
+        const int behaviour = row.value("behaviour", 0);
+        quarry.behaviour = (Behaviour)std::max(0, std::min((int)Behaviour::Nocturnal, behaviour));
+        quarry.rarity = row.value("rarity", 1);
+        quarry.levelReq = row.value("levelReq", 1);
+        quarry.region = row.value("region", 0);
+        quarry.trophyValue = row.value("trophyValue", 25);
+        quarry.materialCount = row.value("materialCount", 1);
+        quarry.xp = row.value("xp", 20);
+        out.push_back(std::move(quarry));
     }
     return out;
 }
@@ -70,7 +44,7 @@ const char* behaviourName(Behaviour behaviour) {
 }
 
 const std::vector<Quarry>& quarries() {
-    static const std::vector<Quarry> catalogue = build();
+    static const std::vector<Quarry> catalogue = load();
     return catalogue;
 }
 

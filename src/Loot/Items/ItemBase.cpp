@@ -1,25 +1,26 @@
 #include "ItemBase.h"
+
+#include "Core/Content/CatalogData.h"
+
 #include <algorithm>
 #include <ctime>
 
 namespace dionite::loot {
 
-static const char* baseIds[] = {"pistol","smg","shotgun","rifle","launcher","staff","frostwand"};
-static const std::vector<Affix> affixPool = {
-    {"cruel","Cruel","dmgPct",0.30f},
-    {"savage","Savage","dmgPct",0.18f},
-    {"razor","Razor","critChance",0.08f},
-    {"merciless","Merciless","critMult",0.5f},
-    {"fervent","Fervent","firePct",0.18f},
-    {"vampiric","Vampiric","lifesteal",0.06f},
-    {"piercing","Piercing","pierce",1.f},
-    {"echoing","Echoing","echo",0.25f},
-    {"glacial","Glacial","slow",0.35f},
-};
-
 Item LootRoller::rollWeapon(int level, float luck) {
+    const auto& baseIds = core::lootArray("weapons");
+    const auto& affixRows = core::lootArray("affixes");
+    std::vector<Affix> affixPool;
+    affixPool.reserve(affixRows.size());
+    for (const auto& row : affixRows) {
+        affixPool.push_back({ row.value("id", std::string()),
+                              row.value("name", std::string()),
+                              row.value("stat", std::string()),
+                              row.value("amt", 0.f) });
+    }
+
     Item it;
-    it.baseId = baseIds[rng_.range(0, 6)];
+    it.baseId = baseIds[(size_t)rng_.range(0, (int)baseIds.size() - 1)].value("id", std::string());
     it.kind = "weapon";
     it.rarity = rollRarity(luck);
     it.ilvl = level;

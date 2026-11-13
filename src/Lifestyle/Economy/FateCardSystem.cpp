@@ -1,10 +1,35 @@
 #include "Lifestyle/Economy/FateCardSystem.h"
 
+#include "Core/Content/CatalogData.h"
+
 #include <algorithm>
 #include <cstdlib>
 
 namespace dionite::economy {
 namespace {
+
+FateEffect effectFrom(const std::string& value) {
+    if (value == "Power") return FateEffect::Power;
+    if (value == "Fortune") return FateEffect::Fortune;
+    if (value == "Vitality") return FateEffect::Vitality;
+    return FateEffect::Health;
+}
+
+std::vector<FateCard> build() {
+    std::vector<FateCard> out;
+    for (const auto& row : core::catalogueArray("fate")) {
+        FateCard card;
+        card.id = row.value("id", std::string());
+        card.name = row.value("name", std::string());
+        card.lore = row.value("lore", std::string());
+        card.effect = effectFrom(row.value("effect", std::string()));
+        card.value = row.value("value", 0.f);
+        card.cost = row.value("cost", 10);
+        card.rarity = row.value("rarity", 1);
+        out.push_back(std::move(card));
+    }
+    return out;
+}
 
 uint64_t mix(uint64_t x) {
     x ^= x >> 33;
@@ -15,32 +40,6 @@ uint64_t mix(uint64_t x) {
     return x;
 }
 
-const std::vector<FateCard> kCards = {
-    { "fate_ember", "The Ember That Stayed", "A fire that never asked to be fed.",
-      FateEffect::Health, 8.f, 10, 1 },
-    { "fate_hollow", "Hollow Vow", "Spoken in a room with no witness.",
-      FateEffect::Power, 0.03f, 10, 1 },
-    { "fate_coin", "Coin With Two Faces", "Spend it and it comes back lighter.",
-      FateEffect::Fortune, 0.03f, 10, 1 },
-    { "fate_root", "Root of the First Tree", "It still remembers rain.",
-      FateEffect::Vitality, 8.f, 14, 2 },
-    { "fate_knife", "Knife Without a Handle", "The cut arrives before the hand.",
-      FateEffect::Power, 0.04f, 18, 2 },
-    { "fate_tide", "Tide Ledger", "Every wave owes something to the last.",
-      FateEffect::Fortune, 0.04f, 18, 2 },
-    { "fate_lantern", "Lantern of Small Hours", "Burns best when nothing is left.",
-      FateEffect::Health, 14.f, 22, 3 },
-    { "fate_wheel", "The Wheel, Unbroken", "It does not turn for you twice.",
-      FateEffect::Fortune, 0.05f, 26, 3 },
-    { "fate_crown", "Crown of Salt", "Worn by a king the sea kept.",
-      FateEffect::Vitality, 14.f, 26, 3 },
-    { "fate_void", "The Quiet Between Stars", "Something there is listening back.",
-      FateEffect::Power, 0.06f, 34, 4 },
-    { "fate_heart", "Second Heart", "It beats a half-beat late.",
-      FateEffect::Health, 22.f, 40, 4 },
-    { "fate_name", "Your Name, Unwritten", "The deck deals it last.",
-      FateEffect::Power, 0.08f, 55, 5 },
-};
 
 int readInt(const std::string& json, const char* key, int fallback) {
     const std::string needle = std::string("\"") + key + "\":";
@@ -51,11 +50,15 @@ int readInt(const std::string& json, const char* key, int fallback) {
 
 } // namespace
 
-const std::vector<FateCard>& fateCards() { return kCards; }
+const std::vector<FateCard>& fateCards() {
+    static const std::vector<FateCard> all = build();
+    return all;
+}
 
 int fateIndexOf(const std::string& id) {
-    for (size_t i = 0; i < kCards.size(); ++i) {
-        if (kCards[i].id == id) return (int)i;
+    const auto& all = fateCards();
+    for (size_t i = 0; i < all.size(); ++i) {
+        if (all[i].id == id) return (int)i;
     }
     return -1;
 }
@@ -73,7 +76,7 @@ const char* fateEffectName(FateEffect effect) {
 FateCardSystem::FateCardSystem() { reset(); }
 
 void FateCardSystem::reset() {
-    owned_.assign(kCards.size(), 0);
+    owned_.assign(fateCards().size(), 0);
     rng_ = 0x9E3779B97F4A7C15ULL;
     draws_ = 0;
 }
@@ -100,7 +103,7 @@ int FateCardSystem::draw(CurrencySystem& wallet, std::string* reason) {
 
     rng_ = mix(rng_ + 0x9E3779B97F4A7C15ULL);
     const int pick = available[(size_t)(rng_ % available.size())];
-    const FateCard& card = kCards[(size_t)pick];
+    const FateCard& card = fateCards()[(size_t)pick];
     if (!wallet.spend(Currency::SoulFragment, card.cost, reason)) return -1;
 
     owned_[(size_t)pick] = 1;

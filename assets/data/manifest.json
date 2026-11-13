@@ -2,9 +2,55 @@
   "$schema": "dionite-content-manifest-v1",
   "version": 1,
   "packs": [
-    { "id": "classes", "file": "classes.json", "root": "classes" },
-    { "id": "biomes", "file": "biomes.json", "root": "biomes" },
-    { "id": "world", "file": "world.json", "root": "biomes", "arrays": ["waters", "pois"] },
-    { "id": "loot", "file": "loot_tables.json", "arrays": ["rarities", "weapons", "affixes"] }
+    {
+      "id": "classes",
+      "file": "classes.json",
+      "root": "classes"
+    },
+    {
+      "id": "biomes",
+      "file": "biomes.json",
+      "root": "biomes"
+    },
+    {
+      "id": "world",
+      "file": "world.json",
+      "root": "biomes",
+      "arrays": [
+        "waters",
+        "pois"
+      ]
+    },
+    {
+      "id": "loot",
+      "file": "loot_tables.json",
+      "arrays": [
+        "rarities",
+        "weapons",
+        "affixes"
+      ]
+    },
+    {
+      "id": "catalogues",
+      "file": "catalogues.json",
+      "arrays": [
+        "factions",
+        "bazaar",
+        "fate",
+        "gods",
+        "buildings",
+        "vehicles",
+        "fish",
+        "rods",
+        "baits",
+        "pets",
+        "quarry",
+        "tools",
+        "nodes",
+        "compendiumTargets",
+        "compendiumTiers",
+        "campaignBiomes"
+      ]
+    }
   ]
 }
