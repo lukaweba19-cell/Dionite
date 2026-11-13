@@ -1,5 +1,5 @@
 // ============================================================================
-// Dionite — Swift ↔ C++ bridge (ABI 2).
+// Dionite — Swift ↔ C++ bridge (ABI 3).
 //
 // The only place Swift touches the game core. Per frame the host makes exactly
 // two crossings: `dionite_tick()` and `dionite_frame()`. Everything in the frame
@@ -72,16 +72,21 @@ final class DioniteBridge {
 
     @discardableResult
     func boot(saveDir: String, classId: Int32, seed: UInt64, hasSave: Bool,
-              width: Int32, height: Int32) -> Bool {
+              width: Int32, height: Int32, slot: Int32 = 0) -> Bool {
         var params = DIBootParams()
+        params.slot = slot
         params.seed = seed
         params.classId = classId
         params.hasSave = hasSave ? 1 : 0
         params.width = max(1, width)
         params.height = max(1, height)
+        let contentDir = (Bundle.main.resourcePath ?? "") + "/assets/data"
         let started = saveDir.withCString { directory -> Int32 in
             params.saveDir = directory
-            return dionite_boot(&params)
+            return contentDir.withCString { content -> Int32 in
+                params.contentDir = content
+                return dionite_boot(&params)
+            }
         }
         if started != 0 {
             textRevision = .max

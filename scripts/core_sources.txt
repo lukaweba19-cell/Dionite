@@ -1,6 +1,8 @@
 # Translation units linked into the headless verifier and core benchmark.
 # One path per line, relative to the repository root.
 src/Game/GameRuntime.cpp
+src/Core/Content/ContentDb.cpp
+src/Progression/Classes/ClassRegistry.cpp
 src/UI/ActionCatalog.cpp
 src/Rendering/AssetFactory.cpp
 src/Audio/SoundRecipes.cpp

@@ -1,20 +1,97 @@
 #include "WeaponBase.h"
 
+#include <set>
+
 namespace dionite::combat {
+namespace {
+
+using json = nlohmann::json;
+
+std::vector<WeaponBase> g_templates;
+
+bool kindFor(const std::string& value, WeaponKind& out) {
+    if (value == "Pistol")   { out = WeaponKind::Pistol; return true; }
+    if (value == "SMG")      { out = WeaponKind::SMG; return true; }
+    if (value == "Shotgun")  { out = WeaponKind::Shotgun; return true; }
+    if (value == "Rifle")    { out = WeaponKind::Rifle; return true; }
+    if (value == "Launcher") { out = WeaponKind::Launcher; return true; }
+    if (value == "Staff")    { out = WeaponKind::Staff; return true; }
+    if (value == "Wand")     { out = WeaponKind::Wand; return true; }
+    return false;
+}
+
+} // namespace
+
+bool WeaponSystem::loadFrom(const nlohmann::json& weapons, std::string& error) {
+    error.clear();
+    if (!weapons.is_array() || weapons.empty()) {
+        error = "weapons: expected a non-empty array";
+        return false;
+    }
+
+    std::vector<WeaponBase> next;
+    std::set<std::string> ids;
+    for (const auto& row : weapons) {
+        if (!row.is_object()) {
+            error = "weapons: row is not an object";
+            return false;
+        }
+        WeaponBase w;
+        w.id = row.value("id", std::string());
+        w.displayName = row.value("name", std::string());
+        if (w.id.empty() || w.displayName.empty()) {
+            error = "weapons: a template has no id or name";
+            return false;
+        }
+        if (!ids.insert(w.id).second) {
+            error = "weapons: duplicate id '" + w.id + "'";
+            return false;
+        }
+        if (!kindFor(row.value("weaponKind", std::string()), w.kind)) {
+            error = "weapons: '" + w.id + "' has an unknown weaponKind";
+            return false;
+        }
+        w.damage = row.value("dmg", 0.f);
+        w.fireRate = row.value("fireRate", 0.f);
+        w.projectileSpeed = row.value("projectileSpeed", 0.f);
+        w.spread = row.value("spread", 0.f);
+        w.magazineSize = row.value("magazine", 0);
+        w.pellets = row.value("pellets", 1);
+        w.reloadTime = row.value("reloadTime", 1.6f);
+        w.projColor = row.value("projColor", std::string("#ffffff"));
+        w.burnDmg = row.value("burnDmg", 0.f);
+        w.slow = row.value("slow", 0.f);
+        w.explodeDmg = row.value("explodeDmg", 0.f);
+        w.explodeRadius = row.value("explodeRadius", 0.f);
+        if (w.damage <= 0.f || w.fireRate <= 0.f || w.projectileSpeed <= 0.f ||
+            w.magazineSize <= 0 || w.pellets < 1 || w.reloadTime <= 0.f) {
+            error = "weapons: '" + w.id + "' has invalid combat stats";
+            return false;
+        }
+        w.currentMagazine = w.magazineSize;
+        next.push_back(std::move(w));
+    }
+
+    g_templates = std::move(next);
+    return true;
+}
+
+bool WeaponSystem::hasTemplate(const std::string& id) {
+    for (const auto& w : g_templates) if (w.id == id) return true;
+    return false;
+}
+
+int WeaponSystem::templateCount() { return (int)g_templates.size(); }
 
 WeaponBase WeaponSystem::fromTemplate(const std::string& id) {
-    WeaponBase w;
-    w.id = id;
-    w.magazineSize = 12; w.reloadTime = 1.6f; w.projColor = "#fbbf24";
-    if (id == "pistol")    { w.displayName="Soulpiercer Pistol"; w.kind=WeaponKind::Pistol;  w.damage=12; w.fireRate=0.2f;  w.projectileSpeed=540; w.spread=0.04f; w.magazineSize=12; }
-    else if (id=="smg")    { w.displayName="Whisper SMG";        w.kind=WeaponKind::SMG;     w.damage=6;  w.fireRate=0.08f; w.projectileSpeed=600; w.spread=0.12f; w.magazineSize=40; w.projColor="#60a5fa"; }
-    else if (id=="shotgun"){ w.displayName="Hex Scattergun";     w.kind=WeaponKind::Shotgun; w.damage=5;  w.pellets=7; w.fireRate=0.55f;w.projectileSpeed=520; w.spread=0.35f; w.magazineSize=6; w.projColor="#f97316"; }
-    else if (id=="rifle")  { w.displayName="Stormcaller Rifle";  w.kind=WeaponKind::Rifle;   w.damage=28; w.fireRate=0.5f;  w.projectileSpeed=800; w.spread=0.01f; w.magazineSize=10; w.projColor="#a855f7"; }
-    else if (id=="launcher"){w.displayName="Vesper Launcher";    w.kind=WeaponKind::Launcher;w.damage=65; w.fireRate=1.0f;  w.projectileSpeed=380; w.spread=0.02f; w.magazineSize=4;  w.explodeDmg=80; w.explodeRadius=90; w.projColor="#e11d48"; }
-    else if (id=="staff")  { w.displayName="Ember Staff";        w.kind=WeaponKind::Staff;   w.damage=18; w.fireRate=0.32f; w.projectileSpeed=460; w.spread=0.02f; w.magazineSize=20; w.burnDmg=5; w.projColor="#fbbf24"; }
-    else if (id=="frostwand"){w.displayName="Frostwand of Vael"; w.kind=WeaponKind::Wand;    w.damage=14; w.fireRate=0.22f; w.projectileSpeed=520; w.spread=0.03f; w.magazineSize=24; w.slow=0.4f; w.projColor="#38bdf8"; }
-    w.currentMagazine = w.magazineSize;
-    return w;
+    for (const auto& w : g_templates) {
+        if (w.id == id) return w;
+    }
+    // No hardcoded fallback. A missing id yields an inert weapon and boot
+    // validation reports the unknown template before gameplay starts.
+    WeaponBase missing;
+    missing.id = id;
+    return missing;
 }
 
 } // namespace dionite::combat

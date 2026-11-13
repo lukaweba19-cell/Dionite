@@ -191,8 +191,16 @@ int32_t dionite_boot(const DIBootParams* params) noexcept {
         g_lastError.clear();
 
         g_rt = std::make_unique<GameRuntime>();
+        const char* contentDir = params->contentDir ? params->contentDir : "assets/data";
         g_rt->boot(params->saveDir ? params->saveDir : "", (int)params->classId,
-                   (uint64_t)params->seed, params->hasSave != 0);
+                   (uint64_t)params->seed, params->hasSave != 0, contentDir,
+                   (int)params->slot);
+        if (!g_rt->ready()) {
+            setError(g_rt->bootError().empty() ? "dionite_boot: runtime did not become ready"
+                                               : g_rt->bootError().c_str());
+            g_rt.reset();
+            return 0;
+        }
         if (params->width > 0 && params->height > 0) {
             g_rt->resize((int)params->width, (int)params->height);
         }
@@ -1243,11 +1251,15 @@ int32_t dionite_resumed_save(void) noexcept {
 
 int32_t dionite_save_exists(const char* saveDir) noexcept {
     if (!saveDir || !*saveDir) return 0;
-    std::string path(saveDir);
-    if (path.back() != '/') path += '/';
-    path += "dionite_save.json";
-    std::ifstream in(path, std::ios::binary);
-    return in.good() ? 1 : 0;
+    std::string base(saveDir);
+    if (base.back() != '/') base += '/';
+    for (int slot = 0; slot < GameRuntime::kSaveSlots; ++slot) {
+        const std::string path = base + "dionite_save_slot_" + std::to_string(slot) + ".json";
+        std::ifstream in(path, std::ios::binary);
+        if (in.good()) return 1;
+    }
+    std::ifstream legacy(base + "dionite_save.json", std::ios::binary);
+    return legacy.good() ? 1 : 0;
 }
 
 int32_t dionite_save_json(char* out, int32_t capacity) noexcept {

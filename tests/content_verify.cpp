@@ -40,6 +40,10 @@ int main() {
     check(db.biomeCount() == 5, "five biomes load from JSON");
     check(db.weaponCount() == 7, "seven weapon templates load from JSON");
     check(db.classById("crusader") != nullptr, "class lookup by stable id works");
+    check(db.classById("crusader")->value("baseHealth", 0.f) == 130.f,
+          "class stats come from JSON");
+    check(db.weaponById("rifle")->value("projectileSpeed", 0.f) == 800.f,
+          "weapon stats come from JSON");
     check(db.classById("not_a_class") == nullptr, "unknown class id returns null");
     check(db.weaponById("pistol") != nullptr, "weapon lookup by stable id works");
     check(db.biomeById("ashen_wastes") != nullptr, "biome lookup by stable id works");

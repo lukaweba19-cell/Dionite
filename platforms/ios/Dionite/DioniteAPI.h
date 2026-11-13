@@ -26,7 +26,7 @@
 extern "C" {
 #endif
 
-#define DIONITE_ABI_VERSION 2
+#define DIONITE_ABI_VERSION 3
 
 #ifdef __cplusplus
 #define DI_NOEXCEPT noexcept
@@ -43,6 +43,8 @@ typedef struct DIBootParams {
     int32_t     hasSave;  // 1 = resume the save found in saveDir
     int32_t     width;    // drawable width in pixels
     int32_t     height;   // drawable height in pixels
+    const char* contentDir; // UTF-8 assets/data directory; NULL = "assets/data"
+    int32_t     slot;       // save slot 0..5
 } DIBootParams;
 
 // Returns 1 when the runtime is ready, 0 on failure (`dionite_last_error`).

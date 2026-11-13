@@ -25,13 +25,13 @@ All non-Apple stages are executed on this host as part of the phase:
 
 ```sh
 sh scripts/ci/lint.sh      # LINT OK
-sh scripts/ci/content.sh   # 13 ContentDb checks / 0 failures
-sh scripts/ci/core.sh      # compile gate clean + 455 checks / 0 failures
-sh scripts/ci/abi.sh       # 134 ABI checks / 0 failures
-sh scripts/ci/sanitize.sh  # 455 + 134 checks under ASan/UBSan (slow, ~5 min locally)
+sh scripts/ci/content.sh   # 15 ContentDb checks / 0 failures
+sh scripts/ci/core.sh      # compile gate clean + 463 checks / 0 failures
+sh scripts/ci/abi.sh       # 136 ABI checks / 0 failures
+sh scripts/ci/sanitize.sh  # 463 + 136 checks under ASan/UBSan (slow, ~5 min locally)
 sh scripts/ci/server.sh    # 9/9 API tests
 sh scripts/ci/bench.sh     # 5/5 core benchmarks + API latency gates
-sh scripts/ci/smoke.sh     # packaged verifier: 455 checks / 0 failures
+sh scripts/ci/smoke.sh     # packaged verifier: 463 checks / 0 failures
 sh scripts/ci/ios.sh       # BLOCKED (exit 3): requires macOS + Xcode
 ```
 
@@ -49,10 +49,9 @@ sh scripts/ci/ios.sh       # BLOCKED (exit 3): requires macOS + Xcode
 
 ## Hardening found while wiring CI
 
-1. `src/Networking/Client/NetworkClient.h` returned a fake `200 {}` for every
-   request, which made a failed cloud-save pull look successful. It now uses an
-   injected host transport and returns `503` with a named error when none is
-   configured.
+1. The unused C++ `Networking` client stack was removed. Transport, Apple-ID auth
+   and Keychain stay in the iOS host; the portable core owns save serialization
+   through `saveJson()` and the v5 slot files.
 2. `scripts/test_core.sh` and the benchmark duplicated the core TU list; both now
    read `scripts/core_sources.txt`, so a new translation unit cannot silently
    miss one gate.

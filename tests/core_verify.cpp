@@ -18,6 +18,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -337,6 +338,64 @@ int main() {
         blobOk = false;
     }
     check(blobOk, "saveJson parses and carries the current schema");
+
+    // Six save slots, legacy migration and corrupt-save rejection.
+    {
+        const std::string slotDir = saveDir + "/slots";
+        ::mkdir(slotDir.c_str(), 0755);
+        for (int slot = 0; slot < GameRuntime::kSaveSlots; ++slot) {
+            std::remove((slotDir + "/dionite_save_slot_" + std::to_string(slot) + ".json").c_str());
+        }
+        std::remove((slotDir + "/dionite_save.json").c_str());
+
+        GameRuntime slot0;
+        slot0.resize(1707, 960);
+        slot0.boot(slotDir, 0, 0x5107ULL, false);
+        for (int i = 0; i < 90; ++i) slot0.tick(1.f / 60.f);
+        slot0.saveNow();
+        slot0.shutdown();
+        std::ifstream slot0File(slotDir + "/dionite_save_slot_0.json", std::ios::binary);
+        check(slot0File.good(), "slot 0 writes its own save file");
+
+        GameRuntime empty1;
+        empty1.resize(1707, 960);
+        empty1.boot(slotDir, 0, 0x5107ULL, true, "assets/data", 1);
+        check(!empty1.loadedFromSave(), "an empty slot does not load another slot");
+        empty1.shutdown();
+
+        // Rewrite slot 0 as a v4 single-file save and prove migration.
+        {
+            nlohmann::json legacy;
+            {
+                std::ifstream in(slotDir + "/dionite_save_slot_0.json", std::ios::binary);
+                in >> legacy;
+            }
+            legacy["version"] = 4;
+            legacy.erase("slot");
+            std::remove((slotDir + "/dionite_save_slot_0.json").c_str());
+            std::ofstream out(slotDir + "/dionite_save.json", std::ios::binary | std::ios::trunc);
+            out << legacy.dump(2);
+        }
+        GameRuntime migrated;
+        migrated.resize(1707, 960);
+        migrated.boot(slotDir, 0, 0, true);
+        check(migrated.loadedFromSave(), "a v4 single-file save migrates into slot 0");
+        migrated.saveNow();
+        migrated.shutdown();
+        std::ifstream migratedFile(slotDir + "/dionite_save_slot_0.json", std::ios::binary);
+        check(migratedFile.good(), "a migrated save rewrites the slot file");
+
+        {
+            std::ofstream broken(slotDir + "/dionite_save_slot_1.json",
+                                 std::ios::binary | std::ios::trunc);
+            broken << "{\"version\":5,\"classId\":0";
+        }
+        GameRuntime corrupt;
+        corrupt.resize(1707, 960);
+        corrupt.boot(slotDir, 0, 0, true, "assets/data", 1);
+        check(!corrupt.loadedFromSave(), "a truncated save is rejected without crashing");
+        corrupt.shutdown();
+    }
 
     // Vehicles & travel: catalogue, gates, trips, effects and persistence.
     {
@@ -1699,6 +1758,35 @@ int main() {
                   "the audio mix round-trips with the save");
             mixLoad.shutdown();
         }
+    }
+
+    // --------------------------------------------------------------------
+    // WS1: fixed-step determinism and RNG persistence.
+    // --------------------------------------------------------------------
+    {
+        const std::string detA = saveDir + "/det_a";
+        const std::string detB = saveDir + "/det_b";
+        std::remove((detA + "/dionite_save.json").c_str());
+        std::remove((detB + "/dionite_save.json").c_str());
+        GameRuntime a, b;
+        a.resize(1707, 960);
+        b.resize(1707, 960);
+        a.boot(detA, 0, 0xD37E4ULL, false);
+        b.boot(detB, 0, 0xD37E4ULL, false);
+        check(a.ready() && b.ready(), "two runtimes boot from the same content");
+        a.setFire(true);
+        b.setFire(true);
+        for (int i = 0; i < 600; ++i) {
+            a.tick(1.f / 60.f);
+            b.tick(1.f / 60.f);
+        }
+        check(a.saveJson() == b.saveJson(),
+              "identical fixed-step inputs produce identical simulation state");
+        const auto detJson = nlohmann::json::parse(a.saveJson());
+        check(detJson.contains("rng") && detJson["rng"].get<uint64_t>() != 0,
+              "the RNG state is persisted in the save");
+        a.shutdown();
+        b.shutdown();
     }
 
     rt2.shutdown();

@@ -4,6 +4,7 @@
 #pragma once
 #include "Core/Math/Vector.h"
 #include "Core/Math/Random.h"
+#include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
 #include <memory>
@@ -62,6 +63,12 @@ struct WeaponBase {
 
 class WeaponSystem {
 public:
+    /// Replaces the template catalogue from the JSON weapons array. No
+    /// hardcoded fallback: invalid rows are a named content error.
+    static bool loadFrom(const nlohmann::json& weapons, std::string& error);
+    static bool hasTemplate(const std::string& id);
+    static int templateCount();
+
     // Fires the weapon if cooldown allows. Returns true if it fired.
     bool fire(WeaponBase& w, const math::Vec3& origin, const math::Vec3& dir,
               math::Random& rng,

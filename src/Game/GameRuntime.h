@@ -16,6 +16,7 @@
 #include "Game/Snapshot.h"
 
 #include "Audio/AudioManager.h"
+#include "Core/Content/ContentDb.h"
 #include "Core/Math/Random.h"
 #include "Player/Controller/PlayerController.h"
 #include "Player/Camera/GameCamera.h"
@@ -65,15 +66,19 @@ public:
     GameRuntime() = default;
 
     // -- Lifecycle ----------------------------------------------------------
-    void boot(const std::string& saveDir, int classId, uint64_t seed, bool hasSave);
+    void boot(const std::string& saveDir, int classId, uint64_t seed, bool hasSave,
+              const std::string& contentDir = "assets/data", int slot = 0);
     void shutdown();
+    bool ready() const { return bootDone_; }
+    const std::string& bootError() const { return bootError_; }
     void tick(float dt);
     /// Fraction (0..1) through the next fixed step, for render interpolation.
     float interpolationAlpha() const { return interpolationAlpha_; }
     void resize(int width, int height);
     void setPaused(bool p) { paused_ = p; }
     bool paused() const { return paused_; }
-    static constexpr int kVersion = 4;
+    static constexpr int kVersion = 5;
+    static constexpr int kSaveSlots = 6;
 
     // -- Input (called from the platform bridge) ----------------------------
     void setMove(float x, float y);
@@ -383,6 +388,9 @@ private:
 
     // -- Campaign / meta state ---------------------------------------------
     std::string saveDir_;
+    int   saveSlot_ = 0;
+    std::string bootError_;
+    core::ContentDb content_;
     int   classId_ = 0;
     uint64_t campaignSeed_ = 1;
     int   region_ = 0;             // current biome 0..4

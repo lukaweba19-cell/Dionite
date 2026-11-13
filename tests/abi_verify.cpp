@@ -46,8 +46,19 @@ int main() {
     check(dionite_boot(nullptr) == 0, "null boot params are rejected");
     check(std::strlen(dionite_last_error()) > 0, "rejected boot names its error");
 
+    DIBootParams missing{};
+    missing.saveDir = dir.c_str();
+    missing.contentDir = "build/does_not_exist";
+    missing.classId = 0;
+    missing.width = 1280;
+    missing.height = 720;
+    check(dionite_boot(&missing) == 0, "missing content is rejected at boot");
+    check(std::strstr(dionite_last_error(), "content") != nullptr,
+          "missing content error names the content root");
+
     DIBootParams params{};
     params.saveDir = dir.c_str();
+    params.contentDir = "assets/data";
     params.seed = 0x5EED1234ULL;
     params.classId = 0;
     params.hasSave = 0;

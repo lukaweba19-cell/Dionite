@@ -234,9 +234,37 @@ audio::Ambient ambientForRegion(int region) {
 // ===========================================================================
 // Lifecycle
 // ===========================================================================
-void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, bool hasSave) {
+void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, bool hasSave,
+                       const std::string& contentDir, int slot) {
+    bootDone_ = false;
+    bootError_.clear();
     saveDir_ = saveDir;
-    classId_ = std::max(0, std::min(4, classId));
+    saveSlot_ = std::max(0, std::min(kSaveSlots - 1, slot));
+
+    // Content is authoritative. A missing or invalid pack stops the boot with
+    // a named error instead of falling back to a hardcoded catalogue.
+    std::string contentError;
+    if (!content_.loadFromDirectory(contentDir, contentError)) {
+        bootError_ = "content: " + contentError;
+        return;
+    }
+    if (!progression::ClassRegistry::instance().loadFrom(content_.classes(), contentError)) {
+        bootError_ = "content: " + contentError;
+        return;
+    }
+    if (!combat::WeaponSystem::loadFrom(content_.weapons(), contentError)) {
+        bootError_ = "content: " + contentError;
+        return;
+    }
+    for (const char* id : kClassWeapon) {
+        if (!combat::WeaponSystem::hasTemplate(id)) {
+            bootError_ = std::string("content: class weapon template '") + id + "' is missing";
+            return;
+        }
+    }
+
+    const int classCount = (int)progression::ClassRegistry::instance().all().size();
+    classId_ = std::max(0, std::min(std::max(0, classCount - 1), classId));
     campaignSeed_ = seed ? seed : 0x5EED1234A7ULL;
 
     bool restored = false;
@@ -3768,11 +3796,18 @@ void GameRuntime::toast(int type, const char* fmt, ...) {
 std::string GameRuntime::savePath() const {
     std::string p = saveDir_;
     if (!p.empty() && p.back() != '/') p += '/';
-    return p + "dionite_save.json";
+    return p + "dionite_save_slot_" + std::to_string(saveSlot_) + ".json";
 }
 
 bool GameRuntime::loadSave() {
     std::ifstream in(savePath(), std::ios::binary);
+    if (!in && saveSlot_ == 0) {
+        // v4 and earlier wrote a single file; slot 0 migrates it forward.
+        std::string legacy = saveDir_;
+        if (!legacy.empty() && legacy.back() != '/') legacy += '/';
+        legacy += "dionite_save.json";
+        in.open(legacy, std::ios::binary);
+    }
     if (!in) return false;
     json j;
     try {
@@ -3788,6 +3823,7 @@ bool GameRuntime::loadSave() {
     try {
         classId_       = std::max(0, std::min(4, j.value("classId", 0)));
         campaignSeed_  = j.value("seed", (uint64_t)campaignSeed_);
+        rng_.setState(j.value("rng", rng_.state()));
         region_        = std::max(0, std::min(4, j.value("region", 0)));
         stage_         = std::max(0, std::min(3, j.value("stage", 0)));
         unlockedRegions_ = std::max(1, std::min(5, j.value("unlocked", 1)));
@@ -3927,8 +3963,10 @@ bool GameRuntime::loadSave() {
 std::string GameRuntime::buildSaveJson(bool pretty) const {
     json j;
     j["version"] = kVersion;
+    j["slot"] = saveSlot_;
     j["classId"] = classId_;
     j["seed"] = campaignSeed_;
+    j["rng"] = rng_.state();
     j["region"] = spireMode_ ? prevRegion_ : region_;
     j["stage"] = spireMode_ ? std::max(0, std::min(3, prevStage_)) : stage_;
     j["unlocked"] = unlockedRegions_;

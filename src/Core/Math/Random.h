@@ -11,6 +11,9 @@ public:
     explicit Random(uint64_t seed = 0xC0FFEE12345ULL) : state_(seed ? seed : 1) {}
     void seed(uint64_t s) { state_ = s ? s : 1; }
 
+    uint64_t state() const { return state_; }
+    void setState(uint64_t s) { state_ = s ? s : 1; }
+
     uint64_t next() {
         // SplitMix64
         uint64_t z = (state_ += 0x9E3779B97F4A7C15ULL);

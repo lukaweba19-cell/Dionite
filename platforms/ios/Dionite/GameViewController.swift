@@ -186,7 +186,7 @@ final class GameViewController: UIViewController, MTKViewDelegate {
     }
 
     private var saveFileURL: URL {
-        return URL(fileURLWithPath: saveDir + "dionite_save.json")
+        return URL(fileURLWithPath: saveDir + "dionite_save_slot_0.json")
     }
 
     private func readLocalSave() -> Data? {
