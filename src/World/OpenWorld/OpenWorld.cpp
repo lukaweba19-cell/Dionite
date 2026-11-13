@@ -32,6 +32,16 @@ bool finiteIn(float v, float lo, float hi) {
     return std::isfinite(v) && v >= lo && v <= hi;
 }
 
+bool validHex(const std::string& s) {
+    if (s.size() != 7 || s[0] != '#') return false;
+    for (size_t i = 1; i < s.size(); ++i) {
+        const char c = s[i];
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')))
+            return false;
+    }
+    return true;
+}
+
 float smooth(float t) { return t * t * (3.f - 2.f * t); }
 
 } // namespace
@@ -94,6 +104,19 @@ bool OpenWorld::load(const json& doc, std::string& error) {
         error = "world.json: 'pois' must be a non-empty array";
         return false;
     }
+    auto terrainIt = doc.find("terrain");
+    if (terrainIt == doc.end() || !terrainIt->is_object()) {
+        error = "world.json: 'terrain' must be an object";
+        return false;
+    }
+    const float baseHeight = terrainIt->value("baseHeight", 0.8f);
+    const float heightScale = terrainIt->value("heightScale", 1.f);
+    const float waterLevel = terrainIt->value("waterLevel", 1.2f);
+    if (!finiteIn(baseHeight, -100.f, 100.f) || !finiteIn(heightScale, 0.05f, 20.f) ||
+        !finiteIn(waterLevel, -100.f, 100.f)) {
+        error = "world.json: terrain baseHeight/heightScale/waterLevel are invalid";
+        return false;
+    }
 
     std::vector<WaterType> waters;
     std::unordered_map<std::string, int> waterIds;
@@ -150,6 +173,12 @@ bool OpenWorld::load(const json& doc, std::string& error) {
         WorldBiome b;
         if (!getString(row, "id", b.id) || !getString(row, "name", b.name)) {
             error = "world.json: every biome needs id and name";
+            return false;
+        }
+        if (!getString(row, "surface", b.surfaceHex) ||
+            !getString(row, "waterColor", b.waterHex) ||
+            !validHex(b.surfaceHex) || !validHex(b.waterHex)) {
+            error = "world.json: biome '" + b.id + "' needs #rrggbb surface and waterColor";
             return false;
         }
         if (!biomeIds.emplace(b.id, true).second) {
@@ -209,6 +238,9 @@ bool OpenWorld::load(const json& doc, std::string& error) {
     biomes_ = std::move(biomes);
     waters_ = std::move(waters);
     pois_ = std::move(pois);
+    terrainBase_ = baseHeight;
+    terrainHeightScale_ = heightScale;
+    waterLevel_ = waterLevel;
     loadedPack_ = true;
     loaded_.clear();
     generated_.clear();
@@ -226,6 +258,7 @@ void OpenWorld::reset(uint64_t seed) {
     discovered_.clear();
     hasCenter_ = false;
     centerCx_ = centerCy_ = 0;
+    streamRevision_ = 0;
 }
 
 int OpenWorld::biomeAtChunk(int cx, int cy) const {
@@ -247,7 +280,7 @@ float OpenWorld::heightAt(float x, float z) const {
     // borders sample the same lattice, so neighbouring chunks share a seam.
     const float cells[2] = { 16.f, 5.f };
     const float amps[2]  = { 7.0f, 1.8f };
-    float h = 1.5f;
+    float h = terrainBase_;
     for (int o = 0; o < 2; ++o) {
         const float c = cells[o];
         const float gx = x / c;
@@ -262,7 +295,7 @@ float OpenWorld::heightAt(float x, float z) const {
         const float d = unit(x0 + 1, z0 + 1, 101 + (uint64_t)o);
         const float top = a + (b - a) * fx;
         const float bottom = cA + (d - cA) * fx;
-        h += (top + (bottom - top) * fz) * amps[o];
+        h += (top + (bottom - top) * fz) * amps[o] * terrainHeightScale_;
     }
     return h;
 }
@@ -301,7 +334,7 @@ WorldChunk OpenWorld::chunkFor(int cx, int cy) const {
             out.hasWater = true;
             out.water = water;
             out.waterArea = w.minArea + (w.maxArea - w.minArea) * unit(cx, cy, 17);
-            out.waterLevel = out.height - 0.35f;
+            out.waterLevel = waterLevel_;
         }
     }
 
@@ -376,6 +409,7 @@ void OpenWorld::update(float worldX, float worldZ) {
     centerCx_ = ccx;
     centerCy_ = ccy;
     hasCenter_ = true;
+    ++streamRevision_;
 
     std::map<std::pair<int, int>, WorldChunk> next;
     std::vector<WorldChunk> all;
@@ -393,6 +427,31 @@ void OpenWorld::update(float worldX, float worldZ) {
     }
     loaded_ = std::move(next);
     markNearbyPois(all, worldX, worldZ);
+}
+
+bool OpenWorld::waterAtWorld(float x, float z) const {
+    if (!std::isfinite(x) || !std::isfinite(z)) return true;
+    const int cx = (int)std::floor(x / kChunkSize);
+    const int cy = (int)std::floor(z / kChunkSize);
+    const WorldChunk* ch = chunk(cx, cy);
+    return ch ? ch->hasWater : false;
+}
+
+bool OpenWorld::standableAt(float x, float z) const {
+    if (!std::isfinite(x) || !std::isfinite(z)) return false;
+    const WorldChunk* ch = chunk((int)std::floor(x / kChunkSize),
+                                 (int)std::floor(z / kChunkSize));
+    return ch && !ch->hasWater;
+}
+
+bool OpenWorld::resolveMove(float fromX, float fromZ, float& toX, float& toZ) const {
+    if (!std::isfinite(fromX) || !std::isfinite(fromZ) ||
+        !std::isfinite(toX) || !std::isfinite(toZ)) return false;
+    if (!standableAt(toX, toZ)) return false;
+    // Refuse a step that crosses a water edge even if the destination is dry:
+    // water is deep and blocking in this slice, not swimmable.
+    if (waterAtWorld(fromX, fromZ) || waterAtWorld(toX, toZ)) return false;
+    return true;
 }
 
 nlohmann::json OpenWorld::toJson() const {
@@ -475,6 +534,7 @@ bool OpenWorld::fromJson(const nlohmann::json& doc, std::string& error) {
     discovered_ = std::move(discovered);
     loaded_.clear();
     hasCenter_ = false;
+    streamRevision_ = 0;
     return true;
 }
 

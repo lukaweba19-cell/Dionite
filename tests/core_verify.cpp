@@ -1977,6 +1977,140 @@ int main() {
         std::filesystem::remove_all(badWorld);
     }
 
+    // --------------------------------------------------------------------
+    // WS2 follow-up: outdoor meshes, seam water and physical traversal.
+    // --------------------------------------------------------------------
+    {
+        using dionite::world::OpenWorld;
+        dionite::core::ContentDb db;
+        std::string err;
+        check(db.loadFromDirectory("assets/data", err), "outdoor test content loads");
+        OpenWorld probe;
+        check(probe.load(db.world(), err) && probe.biomes().size() == 9,
+              "outdoor probe loads the nine-biome pack");
+
+        uint64_t waterSeed = 0, drySeed = 0;
+        for (uint64_t seed = 1; seed <= 200 && (waterSeed == 0 || drySeed == 0); ++seed) {
+            probe.reset(seed);
+            probe.update(0.f, 0.f);
+            bool waterPair = false;
+            for (const auto& entry : probe.loadedChunks()) {
+                const auto& ch = entry.second;
+                const auto* right = probe.chunk(ch.cx + 1, ch.cy);
+                if (ch.hasWater && right && right->hasWater) waterPair = true;
+            }
+            if (waterSeed == 0 && waterPair) waterSeed = seed;
+
+            bool dryPath = true;
+            for (int x = 0; x <= 160; x += 4) {
+                if (!probe.standableAt((float)x, 0.f)) { dryPath = false; break; }
+            }
+            if (drySeed == 0 && dryPath) drySeed = seed;
+        }
+        check(waterSeed != 0, "a seed with adjacent water chunks exists near spawn");
+        check(drySeed != 0, "a seed with a dry chunk-crossing path exists");
+
+        // Mesh generation: 25 loaded chunks × 8x8 terrain cells, submitted in
+        // the normal instance stream; water chunks add their own quads.
+        GameRuntime wr;
+        wr.resize(1707, 960);
+        wr.boot(saveDir + "/ws2_mesh", 0, waterSeed, false);
+        wr.enterOpenWorld();
+        check(wr.openWorldMode() && wr.worldMeshCount() == 25 * 8 * 8,
+              "loaded chunks produce outdoor terrain meshes through the instance stream");
+        check(wr.worldWaterCount() > 0, "water chunks produce water quads");
+        int32_t op = 0, tr = 0, add = 0;
+        const DIInstance* all = wr.instanceData(op, tr, add);
+        check(all != nullptr && op + tr + add >= wr.worldMeshCount() + wr.worldWaterCount(),
+              "outdoor terrain and water are included in the render traversal");
+        bool finiteMesh = true;
+        for (const auto& q : wr.worldSurfaceInstances()) {
+            if (!std::isfinite(q.x) || !std::isfinite(q.y) || !std::isfinite(q.z) ||
+                q.mesh != DI_MESH_QUAD) finiteMesh = false;
+        }
+        check(finiteMesh, "every outdoor terrain cell is a finite ground quad");
+
+        // Water across a seam: both sides of a shared chunk boundary have
+        // water quads at the one JSON water level, with overlap at the seam.
+        probe.reset(waterSeed);
+        probe.update(0.f, 0.f);
+        int seamCx = 0, seamCy = 0;
+        bool foundSeam = false;
+        for (const auto& entry : probe.loadedChunks()) {
+            const auto* right = probe.chunk(entry.second.cx + 1, entry.second.cy);
+            if (entry.second.hasWater && right && right->hasWater) {
+                seamCx = entry.second.cx;
+                seamCy = entry.second.cy;
+                foundSeam = true;
+                break;
+            }
+        }
+        check(foundSeam, "adjacent water chunks were found for the seam test");
+        const float boundary = (float)(seamCx + 1) * OpenWorld::kChunkSize;
+        const float zMin = (float)seamCy * OpenWorld::kChunkSize;
+        const float zMax = zMin + OpenWorld::kChunkSize;
+        int leftWater = 0, rightWater = 0;
+        bool seamLevel = true;
+        for (const auto& q : wr.worldWaterInstances()) {
+            if (q.z < zMin || q.z > zMax) continue;
+            if (q.x < boundary && q.x >= boundary - 8.1f) ++leftWater;
+            if (q.x > boundary && q.x <= boundary + 8.1f) ++rightWater;
+            if (std::fabs(q.y - wr.world().waterLevel()) > 0.001f) seamLevel = false;
+        }
+        check(leftWater > 0 && rightWater > 0 && seamLevel,
+              "water is drawn on both sides of a chunk seam at one level");
+
+        // Physical traversal: enter the open world, walk across a chunk
+        // boundary, stay grounded, and keep the streamed window loaded.
+        GameRuntime walk;
+        walk.resize(1707, 960);
+        walk.boot(saveDir + "/ws2_walk", 0, drySeed, false);
+        walk.enterOpenWorld();
+        walk.setMove(1.f, 0.f);
+        for (int i = 0; i < 2400; ++i) walk.tick(1.f / 60.f);
+        DIHud walked{};
+        walk.fillHud(walked);
+        const float px = walked.playerX, pz = walked.playerZ;
+        const float traveled = std::sqrt(px * px + pz * pz);
+        check(traveled > OpenWorld::kChunkSize,
+              "the player physically crosses an outdoor chunk boundary");
+        check(std::fabs(walk.playerY() - walk.world().heightAt(px, pz)) < 0.02f,
+              "the player stays grounded on the streamed height field");
+        check(walk.world().standableAt(px, pz) && walk.world().loadedCount() == 25,
+              "streaming keeps the destination chunk loaded while walking");
+
+        // Missing chunks are not standable and reject a step, so a fast move
+        // can never fall through while streaming.
+        OpenWorld edge;
+        edge.load(db.world(), err);
+        edge.reset(drySeed);
+        edge.update(0.f, 0.f);
+        check(!edge.standableAt(4096.f, 0.f), "unloaded chunks are not standable");
+        float nx = 4096.f, nz = 0.f;
+        check(!edge.resolveMove(0.f, 0.f, nx, nz),
+              "movement into an unloaded chunk is rejected");
+
+        // Water is deliberately blocked in this slice, including from land.
+        probe.reset(waterSeed);
+        probe.update(0.f, 0.f);
+        float wxC = 0.f, wzC = 0.f;
+        bool foundWater = false;
+        for (const auto& entry : probe.loadedChunks()) {
+            if (entry.second.hasWater) {
+                wxC = ((float)entry.second.cx + 0.5f) * OpenWorld::kChunkSize;
+                wzC = ((float)entry.second.cy + 0.5f) * OpenWorld::kChunkSize;
+                foundWater = true;
+                break;
+            }
+        }
+        check(foundWater && probe.waterAtWorld(wxC, wzC) &&
+              !probe.standableAt(wxC, wzC),
+              "water is defined and blocked for traversal");
+        float wx = wxC, wz = wzC;
+        check(!probe.resolveMove(wxC - 100.f, wzC, wx, wz),
+              "a step into water is rejected");
+    }
+
     rt2.shutdown();
     rt.shutdown();
 

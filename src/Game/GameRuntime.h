@@ -157,6 +157,16 @@ public:
     // -- Streamed open world (WS2) ------------------------------------------
     world::OpenWorld& world() { return world_; }
     const world::OpenWorld& world() const { return world_; }
+    /// Leave the dungeon instance and walk the streamed surface. The campaign
+    /// remains available through the normal boot/travel paths.
+    void enterOpenWorld();
+    bool openWorldMode() const { return openWorldMode_; }
+    int  worldMeshCount() const { return (int)worldGeom_.size(); }
+    int  worldWaterCount() const { return (int)worldWater_.size(); }
+    const std::vector<DIInstance>& worldWaterInstances() const { return worldWater_; }
+    const std::vector<DIInstance>& worldSurfaceInstances() const { return worldGeom_; }
+    /// Feet height in open-world mode (otherwise the dungeon floor).
+    float playerY() const { return player_.position().y; }
 
     int  regionCount() const { return 5; }
     std::string regionName(int index) const;
@@ -331,6 +341,7 @@ private:
     void setupQuests(int region);
     void buildLoadout();
     void rebuildInstances();
+    void rebuildWorldGeometry();
 
     // -- Gameplay helpers ---------------------------------------------------
     void updateMovement(float dt);
@@ -397,6 +408,8 @@ private:
     std::string bootError_;
     core::ContentDb content_;
     world::OpenWorld world_;
+    bool openWorldMode_ = false;
+    int worldRevision_ = -1;
     int   classId_ = 0;
     uint64_t campaignSeed_ = 1;
     int   region_ = 0;             // current biome 0..4
@@ -586,6 +599,8 @@ private:
     std::vector<DIInstance> levelGeom_;
     std::vector<DIInstance> levelGeomTrans_;
     std::vector<DIInstance> levelGeomAdd_;
+    std::vector<DIInstance> worldGeom_;
+    std::vector<DIInstance> worldWater_;
 };
 
 } // namespace dionite::game

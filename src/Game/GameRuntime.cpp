@@ -314,6 +314,8 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
     generateLevel(region_, stage_, false);
     if (planetActive_ && planetSeed_ != 0) enterPlanet(planetSeed_);
     world_.update(player_.position().x, player_.position().z);
+    rebuildWorldGeometry();
+    worldRevision_ = world_.streamRevision();
 
     dead_ = false;
     bootDone_ = true;
@@ -948,6 +950,10 @@ void GameRuntime::stepFixed(float dt) {
 
     updateWorldEvents(dt);
     world_.update(player_.position().x, player_.position().z);
+    if (worldRevision_ != world_.streamRevision()) {
+        rebuildWorldGeometry();
+        worldRevision_ = world_.streamRevision();
+    }
     updateAudioState(dt);
     updateRemotes(dt);
 
@@ -1114,7 +1120,22 @@ void GameRuntime::updateMovement(float dt) {
 
     math::Vec3 after = player_.position();
     after.y = 0.f;
-    if (!walkableWorld(after)) {
+    if (openWorldMode_) {
+        float tx = after.x, tz = after.z;
+        if (!world_.resolveMove(before.x, before.z, tx, tz)) {
+            // Slide along the free axis; never enter water or an unloaded chunk.
+            tx = after.x; tz = before.z;
+            if (!world_.resolveMove(before.x, before.z, tx, tz)) {
+                tx = before.x; tz = after.z;
+                if (!world_.resolveMove(before.x, before.z, tx, tz)) {
+                    tx = before.x; tz = before.z;
+                }
+            }
+        }
+        player_.setPosition(math::Vec3(tx, world_.heightAt(tx, tz), tz));
+        hasNavGoal_ = false;
+        navPath_.clear();
+    } else if (!walkableWorld(after)) {
         const math::Vec3 sx{after.x, 0.f, before.z};
         const math::Vec3 sz{before.x, 0.f, after.z};
         if (walkableWorld(sx))      player_.setPosition(sx);
@@ -1127,6 +1148,7 @@ void GameRuntime::updateMovement(float dt) {
 }
 
 bool GameRuntime::walkableWorld(const math::Vec3& p) const {
+    if (openWorldMode_) return world_.standableAt(p.x, p.z);
     if (!nav_) return true;
     const int tx = (int)std::floor(p.x / kTile + 0.5f);
     const int ty = (int)std::floor(p.z / kTile + 0.5f);
@@ -1141,6 +1163,7 @@ void GameRuntime::queuePath(const math::Vec3& goal) {
 }
 
 math::Vec3 GameRuntime::snapWalkable(const math::Vec3& p) const {
+    if (openWorldMode_) return p;
     if (walkableWorld(p) || !nav_) return p;
     const int cx = (int)std::floor(p.x / kTile + 0.5f);
     const int cy = (int)std::floor(p.z / kTile + 0.5f);
@@ -3249,6 +3272,80 @@ int GameRuntime::fillRemotePlayers(DIRemotePlayer* out, int maxCount) const {
 }
 
 // ===========================================================================
+// Streamed world render + traversal (WS2)
+// ===========================================================================
+void GameRuntime::enterOpenWorld() {
+    if (!bootDone_) return;
+    openWorldMode_ = true;
+    hasNavGoal_ = false;
+    navPath_.clear();
+    world_.update(0.f, 0.f);
+    rebuildWorldGeometry();
+    worldRevision_ = world_.streamRevision();
+    float sx = 0.f, sz = 0.f;
+    if (!world_.standableAt(sx, sz)) {
+        for (const auto& entry : world_.loadedChunks()) {
+            const auto& ch = entry.second;
+            if (ch.hasWater) continue;
+            sx = ((float)ch.cx + 0.5f) * world::OpenWorld::kChunkSize;
+            sz = ((float)ch.cy + 0.5f) * world::OpenWorld::kChunkSize;
+            break;
+        }
+    }
+    player_.setPosition(math::Vec3(sx, world_.heightAt(sx, sz), sz));
+}
+
+void GameRuntime::rebuildWorldGeometry() {
+    worldGeom_.clear();
+    worldWater_.clear();
+    if (world_.biomes().empty()) return;
+
+    const float cell = world::OpenWorld::kChunkSize /
+                       (float)world::OpenWorld::kMeshCells;
+    for (const auto& entry : world_.loadedChunks()) {
+        const world::WorldChunk& ch = entry.second;
+        const auto& biome = world_.biomes()[(size_t)std::max(
+            0, std::min((int)world_.biomes().size() - 1, ch.biome))];
+        const uint32_t surface = parseHex(biome.surfaceHex, rgb(86, 104, 72));
+        const uint32_t water = parseHex(biome.waterHex, rgb(52, 104, 138));
+
+        for (int gy = 0; gy < world::OpenWorld::kMeshCells; ++gy) {
+            for (int gx = 0; gx < world::OpenWorld::kMeshCells; ++gx) {
+                const float wx = ((float)ch.cx + ((float)gx + 0.5f) /
+                                  (float)world::OpenWorld::kMeshCells) *
+                                 world::OpenWorld::kChunkSize;
+                const float wz = ((float)ch.cy + ((float)gy + 0.5f) /
+                                  (float)world::OpenWorld::kMeshCells) *
+                                 world::OpenWorld::kChunkSize;
+                const float h = world_.heightAt(wx, wz);
+                const float lift = std::max(0.f, std::min(0.45f, (h - 1.f) * 0.04f));
+                worldGeom_.push_back(mkInst(wx, h, wz, 0.f,
+                                            cell + 0.06f, 1.f, cell + 0.06f,
+                                            shade(surface, 0.82f + lift), 0.f,
+                                            DI_MESH_QUAD, 0));
+            }
+        }
+        if (ch.hasWater) {
+            for (int gy = 0; gy < world::OpenWorld::kMeshCells; ++gy) {
+                for (int gx = 0; gx < world::OpenWorld::kMeshCells; ++gx) {
+                    const float wx = ((float)ch.cx + ((float)gx + 0.5f) /
+                                      (float)world::OpenWorld::kMeshCells) *
+                                     world::OpenWorld::kChunkSize;
+                    const float wz = ((float)ch.cy + ((float)gy + 0.5f) /
+                                      (float)world::OpenWorld::kMeshCells) *
+                                     world::OpenWorld::kChunkSize;
+                    worldWater_.push_back(
+                        mkInst(wx, world_.waterLevel(), wz, 0.f,
+                               cell + 0.12f, 1.f, cell + 0.12f,
+                               withAlpha(water, 176), 0.18f,
+                               DI_MESH_QUAD, DI_FLAG_UNLIT));
+                }
+            }
+        }
+    }
+}
+
+// ===========================================================================
 // Snapshots
 // ===========================================================================
 void GameRuntime::rebuildInstances() {
@@ -3525,19 +3622,27 @@ const DIInstance* GameRuntime::instanceData(int32_t& opaque, int32_t& translucen
                                              int32_t& additive) {
     rebuildInstances();
     instAll_.clear();
-    instAll_.reserve(levelGeom_.size() + instOpaque_.size() +
-                     levelGeomTrans_.size() + instTrans_.size() +
-                     levelGeomAdd_.size() + instAdd_.size());
+    instAll_.reserve(levelGeom_.size() + worldGeom_.size() + instOpaque_.size() +
+                     levelGeomTrans_.size() + worldWater_.size() +
+                     instTrans_.size() + levelGeomAdd_.size() + instAdd_.size());
 
-    instAll_.insert(instAll_.end(), levelGeom_.begin(), levelGeom_.end());
+    if (!openWorldMode_) {
+        instAll_.insert(instAll_.end(), levelGeom_.begin(), levelGeom_.end());
+    }
+    instAll_.insert(instAll_.end(), worldGeom_.begin(), worldGeom_.end());
     instAll_.insert(instAll_.end(), instOpaque_.begin(), instOpaque_.end());
     opaque = (int32_t)instAll_.size();
 
-    instAll_.insert(instAll_.end(), levelGeomTrans_.begin(), levelGeomTrans_.end());
+    if (!openWorldMode_) {
+        instAll_.insert(instAll_.end(), levelGeomTrans_.begin(), levelGeomTrans_.end());
+    }
+    instAll_.insert(instAll_.end(), worldWater_.begin(), worldWater_.end());
     instAll_.insert(instAll_.end(), instTrans_.begin(), instTrans_.end());
     translucent = (int32_t)instAll_.size() - opaque;
 
-    instAll_.insert(instAll_.end(), levelGeomAdd_.begin(), levelGeomAdd_.end());
+    if (!openWorldMode_) {
+        instAll_.insert(instAll_.end(), levelGeomAdd_.begin(), levelGeomAdd_.end());
+    }
     instAll_.insert(instAll_.end(), instAdd_.begin(), instAdd_.end());
     additive = (int32_t)instAll_.size() - opaque - translucent;
 

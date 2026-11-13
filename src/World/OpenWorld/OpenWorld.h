@@ -25,6 +25,7 @@ namespace dionite::world {
 struct WorldBiome {
     std::string id, name;
     int   tier = 1;
+    std::string surfaceHex, waterHex;
     float waterChance = 0.f;
     float poiChance = 0.f;
     std::vector<int> waters;   // indices into waters()
@@ -66,6 +67,7 @@ public:
     static constexpr int   kRadius = 2;
     static constexpr int   kBiomeCount = 9;
     static constexpr int   kBiomeBlock = 2; // chunks per biome cell
+    static constexpr int   kMeshCells = 8; // 8 m terrain cells per chunk
 
     /// Validates and adopts a world pack from ContentDb. A missing/short/
     /// inconsistent pack is a named error; never a fallback.
@@ -88,6 +90,18 @@ public:
     int biomeAtChunk(int cx, int cy) const;
     int biomeAtWorld(float x, float z) const;
     float heightAt(float x, float z) const;
+    float waterLevel() const { return waterLevel_; }
+
+    /// True when the streamed chunk under the point is loaded and is water.
+    /// Water is deliberately blocked for traversal in this slice (deep water).
+    bool waterAtWorld(float x, float z) const;
+    /// True only when a loaded, dry chunk exists under the point. A missing
+    /// chunk is never standable, so the player cannot fall through while
+    /// streaming catches up.
+    bool standableAt(float x, float z) const;
+    /// Resolves a horizontal step against the streamed surface. Returns false
+    /// for water, missing chunks and non-finite input.
+    bool resolveMove(float fromX, float fromZ, float& toX, float& toZ) const;
 
     int loadedCount() const { return (int)loaded_.size(); }
     int generatedCount() const { return (int)generated_.size(); }
@@ -100,6 +114,8 @@ public:
     const std::vector<PoiType>& poiTypes() const { return pois_; }
     const std::set<std::pair<int, int>>& generatedChunks() const { return generated_; }
     const std::set<int>& discoveredBiomes() const { return discovered_; }
+    int streamRevision() const { return streamRevision_; }
+    const std::map<std::pair<int, int>, WorldChunk>& loadedChunks() const { return loaded_; }
 
     bool poiVisited(int cx, int cy, int poiIndex) const;
     bool markPoiVisited(int cx, int cy, int poiIndex);
@@ -131,6 +147,10 @@ private:
     std::set<int> discovered_;
     int centerCx_ = 0, centerCy_ = 0;
     bool hasCenter_ = false;
+    int streamRevision_ = 0;
+    float terrainBase_ = 1.5f;
+    float terrainHeightScale_ = 1.f;
+    float waterLevel_ = 1.2f;
 };
 
 } // namespace dionite::world
