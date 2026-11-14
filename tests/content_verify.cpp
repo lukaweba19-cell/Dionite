@@ -81,6 +81,15 @@ int main() {
           db.catalogues()["bossPatterns"][0]["phase1"].size() == 3 &&
           db.catalogues()["bossPatterns"][0]["phase2"].size() == 4,
           "boss phase patterns load from JSON");
+    check(db.lootRules().size() == 1 &&
+          db.lootRules()[0].value("affixRetryCap", 0) == 10 &&
+          db.lootRules()[0]["rollOrder"].size() == 5 &&
+          db.lootRules()[0].value("affixLevelScale", 0.f) == 0.04f,
+          "loot roll order, scaling and retry cap load from JSON");
+    check(db.catalogues()["bossPatterns"][0]["attacks"].size() == 3 &&
+          db.catalogues()["bossPatterns"][0]["attackSequence"][1] == "volley" &&
+          db.catalogues()["bossPatterns"][0]["attacks"][0].value("cooldownPhase1", 0.f) == 4.6f,
+          "boss attack parameters and sequencing load from JSON");
     const auto& bosses = dionite::combat::BossEncounterLibrary::instance().all();
     check(bosses.size() == 3 && bosses[0].phase1.size() == 3 &&
           bosses[0].phase2.size() == 3 && bosses[0].props.size() == 12,

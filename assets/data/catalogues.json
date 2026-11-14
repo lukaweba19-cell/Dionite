@@ -11503,6 +11503,77 @@
           "id": "charge",
           "duration": 3.2
         }
+      ],
+      "initialDelay": 3.5,
+      "phase2Delay": 1.2,
+      "contactRange": 3.0,
+      "contactDamageMultiplier": 0.5,
+      "contactCooldown": 1.3,
+      "attackSequence": [
+        "slam",
+        "volley",
+        "advance"
+      ],
+      "attacks": [
+        {
+          "id": "slam",
+          "kind": 0,
+          "cooldownPhase1": 4.6,
+          "cooldownPhase2": 3.2,
+          "damagePhase1": 1.5,
+          "damagePhase2": 2.0,
+          "effectDuration": 1.15,
+          "effectSize0": 1.4,
+          "effectSize1": 7.0,
+          "effectColor": [
+            255,
+            84,
+            60
+          ],
+          "effectAlpha": 200,
+          "triggerAt": 1.0,
+          "radius": 6.2,
+          "message": "slams the ground!"
+        },
+        {
+          "id": "volley",
+          "kind": 1,
+          "cooldownPhase1": 4.2,
+          "cooldownPhase2": 2.8,
+          "damagePhase1": 0.7,
+          "damagePhase2": 0.7,
+          "rayMin": -2,
+          "rayMax": 2,
+          "spreadStep": 0.22,
+          "projectileSpeed": 24.0,
+          "projectileOffsetY": 2.2,
+          "projectileRadius": 0.65,
+          "projectileLifetime": 3.0,
+          "projectileColor": "#fb923c",
+          "message": ""
+        },
+        {
+          "id": "advance",
+          "kind": 2,
+          "cooldownPhase1": 6.0,
+          "cooldownPhase2": 4.0,
+          "damagePhase1": 0.85,
+          "damagePhase2": 0.85,
+          "minDistance": 2.5,
+          "stopDistance": 2.8,
+          "effectDuration": 0.5,
+          "effectSize0": 3.0,
+          "effectSize1": 7.0,
+          "effectColor": [
+            255,
+            140,
+            48
+          ],
+          "effectAlpha": 200,
+          "shakeAmount": 0.35,
+          "shakeDuration": 4.0,
+          "message": ""
+        }
       ]
     }
   ],

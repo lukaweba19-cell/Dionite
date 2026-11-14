@@ -301,6 +301,109 @@ std::vector<combat::BossPattern> bossPatternsFor(const char* phase) {
     return out;
 }
 
+
+struct BossAttackDef {
+    std::string id;
+    std::string message;
+    int kind = 0;
+    float cooldown[2] = { 0.f, 0.f };
+    float damage[2] = { 1.f, 1.f };
+    float effectDuration = 0.f;
+    float effectSize0 = 0.f;
+    float effectSize1 = 0.f;
+    int effectColor[3] = { 255, 255, 255 };
+    int effectAlpha = 255;
+    float triggerAt = 0.f;
+    float radius = 0.f;
+    int rayMin = 0;
+    int rayMax = 0;
+    float spreadStep = 0.f;
+    float projectileSpeed = 0.f;
+    float projectileOffsetY = 0.f;
+    float projectileRadius = 0.f;
+    float projectileLifetime = 0.f;
+    std::string projectileColor;
+    float minDistance = 0.f;
+    float stopDistance = 0.f;
+    float shakeAmount = 0.f;
+    float shakeDuration = 0.f;
+};
+
+struct BossExecution {
+    std::vector<BossAttackDef> attacks;
+    std::vector<int> sequence;
+    float initialDelay = 3.5f;
+    float phase2Delay = 1.2f;
+    float contactRange = 3.0f;
+    float contactDamageMultiplier = 0.5f;
+    float contactCooldown = 1.3f;
+};
+
+BossExecution buildBossExecution() {
+    BossExecution out;
+    for (const auto& row : core::catalogueArray("bossPatterns")) {
+        out.initialDelay = row.value("initialDelay", out.initialDelay);
+        out.phase2Delay = row.value("phase2Delay", out.phase2Delay);
+        out.contactRange = row.value("contactRange", out.contactRange);
+        out.contactDamageMultiplier = row.value("contactDamageMultiplier", out.contactDamageMultiplier);
+        out.contactCooldown = row.value("contactCooldown", out.contactCooldown);
+        if (const auto it = row.find("attacks"); it != row.end() && it->is_array()) {
+            for (const auto& value : *it) {
+                BossAttackDef attack;
+                attack.id = value.value("id", std::string());
+                attack.message = value.value("message", std::string());
+                attack.kind = value.value("kind", 0);
+                attack.cooldown[0] = value.value("cooldownPhase1", 0.f);
+                attack.cooldown[1] = value.value("cooldownPhase2", 0.f);
+                attack.damage[0] = value.value("damagePhase1", 1.f);
+                attack.damage[1] = value.value("damagePhase2", 1.f);
+                attack.effectDuration = value.value("effectDuration", 0.f);
+                attack.effectSize0 = value.value("effectSize0", 0.f);
+                attack.effectSize1 = value.value("effectSize1", 0.f);
+                attack.effectAlpha = value.value("effectAlpha", 255);
+                attack.triggerAt = value.value("triggerAt", 0.f);
+                attack.radius = value.value("radius", 0.f);
+                attack.rayMin = value.value("rayMin", 0);
+                attack.rayMax = value.value("rayMax", 0);
+                attack.spreadStep = value.value("spreadStep", 0.f);
+                attack.projectileSpeed = value.value("projectileSpeed", 0.f);
+                attack.projectileOffsetY = value.value("projectileOffsetY", 0.f);
+                attack.projectileRadius = value.value("projectileRadius", 0.f);
+                attack.projectileLifetime = value.value("projectileLifetime", 0.f);
+                attack.projectileColor = value.value("projectileColor", std::string());
+                attack.minDistance = value.value("minDistance", 0.f);
+                attack.stopDistance = value.value("stopDistance", 0.f);
+                attack.shakeAmount = value.value("shakeAmount", 0.f);
+                attack.shakeDuration = value.value("shakeDuration", 0.f);
+                if (const auto c = value.find("effectColor"); c != value.end() && c->is_array() && c->size() >= 3) {
+                    attack.effectColor[0] = (*c)[0].get<int>();
+                    attack.effectColor[1] = (*c)[1].get<int>();
+                    attack.effectColor[2] = (*c)[2].get<int>();
+                }
+                out.attacks.push_back(std::move(attack));
+            }
+        }
+        if (const auto it = row.find("attackSequence"); it != row.end() && it->is_array()) {
+            for (const auto& entry : *it) {
+                const std::string id = entry.get<std::string>();
+                for (int i = 0; i < (int)out.attacks.size(); ++i) {
+                    if (out.attacks[(size_t)i].id == id) { out.sequence.push_back(i); break; }
+                }
+            }
+        }
+        if (out.sequence.empty()) {
+            for (int i = 0; i < (int)out.attacks.size(); ++i) out.sequence.push_back(i);
+        }
+        break;
+    }
+    return out;
+}
+
+const BossExecution& bossExecution() {
+    static const BossExecution all = buildBossExecution();
+    return all;
+}
+
 } // namespace
 
 // ===========================================================================
@@ -696,6 +799,7 @@ void GameRuntime::setupBoss(const world::Dungeon& d, int region, int floorNo) {
     boss_->phase = combat::BossPhase::Intro;
     boss_->phaseTimer = 2.4f;
     boss_->patternTimer = 3.0f;
+    bossAtkTimer_ = bossExecution().initialDelay;
     boss_->currentPattern = 0;
     // Pattern cadence only; the actual mechanics live in updateBoss() so they
     // can spawn telegraphs and projectiles through the runtime.
@@ -1565,7 +1669,7 @@ void GameRuntime::updateBoss(float dtGame) {
             toast(DI_EVENT_DANGER, "%s enrages!", boss_->name.c_str());
             postSound(audio::Sound::BossRoar, en.e.position, 1.f, 1.14f);
             camera_.shake(0.6f, 4.f);
-            bossAtkTimer_ = 1.2f;
+            bossAtkTimer_ = bossExecution().phase2Delay;
         }
         bossPhaseShown_ = ph;
     }
@@ -1573,72 +1677,81 @@ void GameRuntime::updateBoss(float dtGame) {
         return;
 
     // melee contact
+    const auto& exec = bossExecution();
     math::Vec3 to = pp - en.e.position; to.y = 0;
     const float dist = to.length();
-    if (dist < 3.0f && bossContactCd_ <= 0.f) {
-        damagePlayer(en.e.stats.dmg * 0.5f, en.e.position);
-        bossContactCd_ = 1.3f;
+    if (dist < exec.contactRange && bossContactCd_ <= 0.f) {
+        damagePlayer(en.e.stats.dmg * exec.contactDamageMultiplier, en.e.position);
+        bossContactCd_ = exec.contactCooldown;
     }
 
     // telegraphed special attacks
     bossAtkTimer_ -= dtGame;
     if (bossAtkTimer_ > 0.f) return;
+    if (exec.attacks.empty() || exec.sequence.empty()) return;
     const bool enraged = (boss_->phase == combat::BossPhase::Phase2);
-    const int kind = rng_.range(0, 2);
+    const int pick = rng_.range(0, 2);
+    const int attackIndex = exec.sequence[(size_t)pick % exec.sequence.size()];
+    if (attackIndex < 0 || attackIndex >= (int)exec.attacks.size()) return;
+    const BossAttackDef& attack = exec.attacks[(size_t)attackIndex];
+    bossAtkTimer_ = enraged ? attack.cooldown[1] : attack.cooldown[0];
 
-    if (kind == 0) {
+    if (attack.kind == 0) {
         Effect fx;
         fx.pos = pp;
-        fx.dur = 1.15f;
-        fx.size0 = 1.4f;
-        fx.size1 = 7.0f;
-        fx.rgba = withAlpha(rgb(255, 84, 60), 200);
+        fx.dur = attack.effectDuration;
+        fx.size0 = attack.effectSize0;
+        fx.size1 = attack.effectSize1;
+        fx.rgba = withAlpha(rgb((uint8_t)attack.effectColor[0],
+                                (uint8_t)attack.effectColor[1],
+                                (uint8_t)attack.effectColor[2]), (uint8_t)attack.effectAlpha);
         fx.mesh = DI_MESH_CYLINDER;
         fx.flags = DI_FLAG_UNLIT;
         fx.additive = true;
-        fx.triggerAt = 1.0f;
-        fx.radius = 6.2f;
-        fx.damage = en.e.stats.dmg * (enraged ? 2.0f : 1.5f);
+        fx.triggerAt = attack.triggerAt;
+        fx.radius = attack.radius;
+        fx.damage = en.e.stats.dmg * (enraged ? attack.damage[1] : attack.damage[0]);
         fx.hitsPlayer = true;
         effects_.push_back(fx);
-        toast(DI_EVENT_BOSS, "%s slams the ground!", boss_->name.c_str());
-        bossAtkTimer_ = enraged ? 3.2f : 4.6f;
-    } else if (kind == 1) {
+        if (!attack.message.empty())
+            toast(DI_EVENT_BOSS, "%s %s", boss_->name.c_str(), attack.message.c_str());
+    } else if (attack.kind == 1) {
         math::Vec3 dir = pp - en.e.position; dir.y = 0;
         dir = dir.length() > 1e-3f ? dir.normalized() : math::Vec3(0, 0, 1);
-        for (int k = -2; k <= 2; ++k) {
-            const float a = (float)k * 0.22f;
+        for (int k = attack.rayMin; k <= attack.rayMax; ++k) {
+            const float a = (float)k * attack.spreadStep;
             const float cs = std::cos(a), sn = std::sin(a);
             math::Vec3 d{ dir.x * cs - dir.z * sn, 0.f, dir.x * sn + dir.z * cs };
             auto* p = enemyProj_.spawn();
             if (!p) continue;
-            p->position = en.e.position + math::Vec3(0.f, 2.2f, 0.f);
-            p->velocity = d * 24.f;
-            p->damage = en.e.stats.dmg * 0.7f;
-            p->radius = 0.65f;
-            p->lifetime = 3.0f;
-            p->color = "#fb923c";
+            p->position = en.e.position + math::Vec3(0.f, attack.projectileOffsetY, 0.f);
+            p->velocity = d * attack.projectileSpeed;
+            p->damage = en.e.stats.dmg * (enraged ? attack.damage[1] : attack.damage[0]);
+            p->radius = attack.projectileRadius;
+            p->lifetime = attack.projectileLifetime;
+            p->color = attack.projectileColor;
             p->ownerTag = "enemy";
         }
-        bossAtkTimer_ = enraged ? 2.8f : 4.2f;
     } else {
         math::Vec3 dir = pp - en.e.position; dir.y = 0;
-        if (dir.length() > 2.5f) {
-            en.e.position = pp - dir.normalized() * 2.8f;
+        if (dir.length() > attack.minDistance) {
+            en.e.position = pp - dir.normalized() * attack.stopDistance;
             Effect fx;
             fx.pos = en.e.position;
-            fx.dur = 0.5f;
-            fx.size0 = 3.f;
-            fx.size1 = 7.f;
-            fx.rgba = withAlpha(rgb(255, 140, 48), 200);
+            fx.dur = attack.effectDuration;
+            fx.size0 = attack.effectSize0;
+            fx.size1 = attack.effectSize1;
+            fx.rgba = withAlpha(rgb((uint8_t)attack.effectColor[0],
+                                    (uint8_t)attack.effectColor[1],
+                                    (uint8_t)attack.effectColor[2]), (uint8_t)attack.effectAlpha);
             fx.mesh = DI_MESH_SPHERE;
             fx.flags = DI_FLAG_UNLIT;
             fx.additive = true;
             effects_.push_back(fx);
-            damagePlayer(en.e.stats.dmg * 0.85f, en.e.position);
-            camera_.shake(0.35f, 4.f);
+            damagePlayer(en.e.stats.dmg * (enraged ? attack.damage[1] : attack.damage[0]),
+                         en.e.position);
+            camera_.shake(attack.shakeAmount, attack.shakeDuration);
         }
-        bossAtkTimer_ = enraged ? 4.0f : 6.0f;
     }
 }
 

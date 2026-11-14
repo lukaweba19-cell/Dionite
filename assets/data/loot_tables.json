@@ -203,5 +203,23 @@
       "stat": "slow",
       "amt": 0.35
     }
+  ],
+  "lootRules": [
+    {
+      "id": "weapon_roll",
+      "name": "Weapon Roll",
+      "baseDamage": 10.0,
+      "damagePerLevel": 1.2,
+      "rarityDamageBonus": 0.18,
+      "affixRetryCap": 10,
+      "affixLevelScale": 0.04,
+      "rollOrder": [
+        "base",
+        "rarity",
+        "damage",
+        "sockets",
+        "affixes"
+      ]
+    }
   ]
 }

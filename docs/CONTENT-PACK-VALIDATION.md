@@ -1,6 +1,6 @@
 # Content pack validation report
 
-Last updated: 2026-11-13
+Last updated: 2026-11-14
 
 `assets/data/manifest.json` is the only entry point for content. Every pack it
 declares is read and validated by `ContentDb` at boot; a missing pack, duplicate
@@ -32,7 +32,10 @@ array. No registry in this report falls back to a compiled table.
 | Campaign region art and rosters | `catalogues.json` / `campaignRegions` | 5 | Palette colours, fog/ambient/sun values, enemy colour slots, mob roster, boss names and ambient-audio IDs now load into `RegionArt`. |
 | Enemy archetypes | `catalogues.json` / `enemyArchetypes` | 4 | Ranged flag, HP/damage/speed/size/range multipliers and colour-slot mapping. |
 | Campaign quest tracks | `catalogues.json` / `campaignQuests` | 15 | Three explicit quests per region with stable IDs, objectives, targets and rewards. |
-| Boss phase cadence | `catalogues.json` / `bossPatterns` | 1 set | Phase 1/2 pattern IDs and durations load into `BossInstance`; the mechanics behind each ID remain code. |
+| Boss phase cadence | `catalogues.json` / `bossPatterns` | 1 set | Phase 1/2 pattern IDs and durations load into `BossInstance`. |
+| Boss attack execution | `catalogues.json` / `bossPatterns[0].attacks`, `attackSequence` | 3 attacks | `slam`, `volley` and `advance` carry cooldowns per phase, damage multipliers, effect sizes/colours, trigger/radius, projectile spread/speed/radius/lifetime, reposition distances, shake and toast text. The sequence selects which attack a given RNG draw executes; the default `[slam, volley, advance]` preserves the old kind mapping exactly. |
+| Boss contact and opening delays | `catalogues.json` / `bossPatterns[0]` | 1 set | Contact range/damage/cooldown, initial attack delay and phase-2 delay load from JSON. |
+| Weapon roll rules | `loot_tables.json` / `lootRules` | 1 | Roll step order, base damage, damage per level, rarity damage bonus, affix level scale and no-repeat retry cap. The default order is `base, rarity, damage, sockets, affixes`, preserving the previous RNG sequence. |
 | Cinematic boss encounters | `catalogues.json` / `bossEncounters` | 3 | Encounter metadata, arena props, phase mechanics, telegraph/VFX/SFX ids and intro cinematics load into `BossEncounterLibrary`. |
 | Rarity socket/affix counts | `loot_tables.json` / `rarities` | 6 | `socketsFor`/`affixesFor` read the validated rarity rows; no parallel rule array. |
 | Runtime rarity colours | `loot_tables.json` / `rarities` | 6 | HUD colours parse the same validated rarity rows. |
@@ -42,16 +45,19 @@ The JSON is the source of truth for these tables. `src/Core/Content/CatalogData.
 is a read-only view over the already validated documents, not a fallback: the
 manifest and `ContentDb` still decide whether boot is allowed to continue.
 
-## Deliberately code-bound (with reasons)
+## Engine verbs (not content tables)
 
-| Code-bound table | Location | Reason |
+The remaining code is the implementation of a verb, not a hardcoded content
+row. The data chooses which verb runs, when it runs and every numeric parameter:
+
+| Engine code | Why it stays in code | Data form it already accepts |
 | --- | --- | --- |
-| Boss pattern mechanics | `src/Game/GameRuntime.cpp` (`updateBoss`) | Pattern IDs and cadence are JSON, but `advance`/`slam`/`volley`/`charge` map to compiled telegraph, projectile and boss-phase behaviour. |
-| Socket/affix rolling rules | `src/Loot/Items/ItemBase.cpp` | Counts, weights and luck coefficients are JSON; the no-repeat retry cap, level scaling and roll order are gameplay rules. |
+| `GameRuntime::updateBoss` attack branches | `slam`, `volley` and `advance` have different side effects (area effect, fan of projectiles, teleport-and-hit). A generic data VM for arbitrary effects would be a larger engine feature. | `kind` selects an existing verb; `attacks` supplies all parameters, and `attackSequence` supplies selection order. Adding a fourth verb needs a new branch, then its data row. |
+| `LootRoller::rollWeapon` step interpreter | The five roll steps have different dependencies (rarity before damage/sockets/affix counts, affix pool construction before affix draws). A generic RNG command list would replace typed item assembly. | `rollOrder` selects and orders the existing steps; `lootRules` supplies every coefficient and the retry cap. Adding a step needs a new branch, then its data row. |
 
-These entries stay in code intentionally and are listed here so there is no
-unlisted hardcoding. They are candidates for a later content-schema slice; the
-current slice does not change their values or the RNG paths that consume them.
+No gameplay table from the previous code-bound list remains in C++. The status
+list above is the complete moved set; the only retained code is the verb
+implementation described here.
 
 ## Determinism
 

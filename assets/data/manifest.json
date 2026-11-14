@@ -27,7 +27,8 @@
       "arrays": [
         "rarities",
         "weapons",
-        "affixes"
+        "affixes",
+        "lootRules"
       ]
     },
     {
