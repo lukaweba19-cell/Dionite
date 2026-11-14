@@ -25,7 +25,7 @@ All non-Apple stages are executed on this host as part of the phase:
 
 ```sh
 sh scripts/ci/lint.sh      # LINT OK
-sh scripts/ci/content.sh   # 49 ContentDb checks / 0 failures
+sh scripts/ci/content.sh   # 50 ContentDb checks / 0 failures
 sh scripts/ci/core.sh      # compile gate clean + 509 checks / 0 failures
 sh scripts/ci/abi.sh       # 136 ABI checks / 0 failures
 sh scripts/ci/sanitize.sh  # 509 + 136 checks under ASan/UBSan (slow, ~5 min locally)

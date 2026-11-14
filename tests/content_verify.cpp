@@ -80,10 +80,19 @@ int main() {
           db.catalogues()["campaignRegions"][0].value("ambientAudio", std::string()) == "forest" &&
           db.catalogues()["campaignQuests"][0].value("target", 0) == 14,
           "campaign region and quest values come from JSON");
-    check(db.catalogues()["bossPatterns"].size() == 1 &&
+    check(db.catalogues()["bossPatterns"].size() == 5 &&
           db.catalogues()["bossPatterns"][0]["phase1"].size() == 3 &&
           db.catalogues()["bossPatterns"][0]["phase2"].size() == 4,
-          "boss phase patterns load from JSON");
+          "five boss phase profiles load from JSON");
+    bool oneProfilePerRegion = true;
+    for (int region = 0; region < 5; ++region) {
+        oneProfilePerRegion = oneProfilePerRegion &&
+            db.catalogues()["bossPatterns"][region].value("region", -1) == region;
+    }
+    check(oneProfilePerRegion &&
+          db.catalogues()["bossPatterns"][3]["attackSequence"][0] == "volley" &&
+          db.catalogues()["bossPatterns"][4]["attackSequence"][0] == "slam",
+          "every campaign region has a distinct boss attack sequence");
     check(db.lootRules().size() == 1 &&
           db.lootRules()[0].value("affixRetryCap", 0) == 10 &&
           db.lootRules()[0]["rollOrder"].size() == 5 &&
@@ -91,7 +100,8 @@ int main() {
           "loot roll order, scaling and retry cap load from JSON");
     check(db.catalogues()["bossPatterns"][0]["attacks"].size() == 3 &&
           db.catalogues()["bossPatterns"][0]["attackSequence"][1] == "volley" &&
-          db.catalogues()["bossPatterns"][0]["attacks"][0].value("cooldownPhase1", 0.f) == 4.6f,
+          db.catalogues()["bossPatterns"][0]["attacks"][0].value("cooldownPhase1", 0.f) == 4.6f &&
+          db.catalogues()["bossPatterns"][1]["attacks"][1].value("rayMax", 0) == 3,
           "boss attack parameters and sequencing load from JSON");
     check(db.weaponById("staff")->value("damageType", std::string()) == "fire" &&
           db.weaponById("rifle")->value("damageType", std::string()) == "shock",

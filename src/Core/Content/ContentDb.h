@@ -8,6 +8,7 @@
 #pragma once
 
 #include <nlohmann/json.hpp>
+#include <memory>
 #include <string>
 
 namespace dionite::core {
@@ -31,7 +32,7 @@ public:
     const nlohmann::json& weapons() const { return weapons_; }
     const nlohmann::json& lootRules() const { return lootRules_; }
     const nlohmann::json& charms() const { return charms_; }
-    const nlohmann::json& catalogues() const { return catalogues_; }
+    const nlohmann::json& catalogues() const;
 
     const nlohmann::json* classById(const std::string& id) const;
     const nlohmann::json* biomeById(const std::string& id) const;
@@ -45,7 +46,7 @@ private:
     nlohmann::json weapons_ = nlohmann::json::array();
     nlohmann::json lootRules_ = nlohmann::json::array();
     nlohmann::json charms_ = nlohmann::json::array();
-    nlohmann::json catalogues_ = nlohmann::json();
+    std::shared_ptr<const nlohmann::json> catalogues_;
 };
 
 } // namespace dionite::core

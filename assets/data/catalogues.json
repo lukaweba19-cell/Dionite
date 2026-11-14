@@ -11506,8 +11506,8 @@
   ],
   "bossPatterns": [
     {
-      "id": "campaign_boss_patterns",
-      "name": "Campaign Boss Patterns",
+      "id": "verdant_boss_patterns",
+      "name": "Verdant Boss Patterns",
       "phase1": [
         {
           "id": "advance",
@@ -11610,7 +11610,440 @@
           "shakeDuration": 4.0,
           "message": ""
         }
-      ]
+      ],
+      "region": 0
+    },
+    {
+      "id": "ashen_boss_patterns",
+      "name": "Ashen Boss Patterns",
+      "phase1": [
+        {
+          "id": "advance",
+          "duration": 4.2
+        },
+        {
+          "id": "slam",
+          "duration": 4.2
+        },
+        {
+          "id": "volley",
+          "duration": 4.2
+        }
+      ],
+      "phase2": [
+        {
+          "id": "advance",
+          "duration": 3.0
+        },
+        {
+          "id": "slam",
+          "duration": 3.0
+        },
+        {
+          "id": "volley",
+          "duration": 3.0
+        },
+        {
+          "id": "charge",
+          "duration": 3.0
+        }
+      ],
+      "initialDelay": 3.0,
+      "phase2Delay": 1.0,
+      "contactRange": 3.0,
+      "contactDamageMultiplier": 0.5,
+      "contactCooldown": 1.3,
+      "attackSequence": [
+        "volley",
+        "slam",
+        "advance"
+      ],
+      "attacks": [
+        {
+          "id": "slam",
+          "kind": 0,
+          "cooldownPhase1": 4.2,
+          "cooldownPhase2": 3.0,
+          "damagePhase1": 1.4,
+          "damagePhase2": 1.9,
+          "effectDuration": 1.15,
+          "effectSize0": 1.4,
+          "effectSize1": 7.0,
+          "effectColor": [
+            255,
+            96,
+            32
+          ],
+          "effectAlpha": 200,
+          "triggerAt": 1.0,
+          "radius": 6.8,
+          "message": "detonates the ground!"
+        },
+        {
+          "id": "volley",
+          "kind": 1,
+          "cooldownPhase1": 3.8,
+          "cooldownPhase2": 2.6,
+          "damagePhase1": 0.6,
+          "damagePhase2": 0.6,
+          "rayMin": -3,
+          "rayMax": 3,
+          "spreadStep": 0.18,
+          "projectileSpeed": 28.0,
+          "projectileOffsetY": 2.2,
+          "projectileRadius": 0.65,
+          "projectileLifetime": 3.0,
+          "projectileColor": "#fb923c",
+          "message": ""
+        },
+        {
+          "id": "advance",
+          "kind": 2,
+          "cooldownPhase1": 5.5,
+          "cooldownPhase2": 3.6,
+          "damagePhase1": 0.85,
+          "damagePhase2": 0.85,
+          "minDistance": 2.5,
+          "stopDistance": 3.0,
+          "effectDuration": 0.5,
+          "effectSize0": 3.0,
+          "effectSize1": 7.0,
+          "effectColor": [
+            255,
+            140,
+            48
+          ],
+          "effectAlpha": 200,
+          "shakeAmount": 0.35,
+          "shakeDuration": 4.0,
+          "message": ""
+        }
+      ],
+      "region": 1
+    },
+    {
+      "id": "drowned_boss_patterns",
+      "name": "Drowned Boss Patterns",
+      "phase1": [
+        {
+          "id": "advance",
+          "duration": 5.0
+        },
+        {
+          "id": "slam",
+          "duration": 5.0
+        },
+        {
+          "id": "volley",
+          "duration": 5.0
+        }
+      ],
+      "phase2": [
+        {
+          "id": "advance",
+          "duration": 3.4
+        },
+        {
+          "id": "slam",
+          "duration": 3.4
+        },
+        {
+          "id": "volley",
+          "duration": 3.4
+        },
+        {
+          "id": "charge",
+          "duration": 3.4
+        }
+      ],
+      "initialDelay": 4.0,
+      "phase2Delay": 1.4,
+      "contactRange": 3.0,
+      "contactDamageMultiplier": 0.5,
+      "contactCooldown": 1.3,
+      "attackSequence": [
+        "advance",
+        "slam",
+        "volley"
+      ],
+      "attacks": [
+        {
+          "id": "slam",
+          "kind": 0,
+          "cooldownPhase1": 5.0,
+          "cooldownPhase2": 3.6,
+          "damagePhase1": 1.6,
+          "damagePhase2": 2.1,
+          "effectDuration": 1.15,
+          "effectSize0": 1.4,
+          "effectSize1": 7.0,
+          "effectColor": [
+            56,
+            189,
+            248
+          ],
+          "effectAlpha": 200,
+          "triggerAt": 1.0,
+          "radius": 7.0,
+          "message": "crashes like a tide!"
+        },
+        {
+          "id": "volley",
+          "kind": 1,
+          "cooldownPhase1": 4.8,
+          "cooldownPhase2": 3.2,
+          "damagePhase1": 0.55,
+          "damagePhase2": 0.55,
+          "rayMin": -4,
+          "rayMax": 4,
+          "spreadStep": 0.16,
+          "projectileSpeed": 22.0,
+          "projectileOffsetY": 2.2,
+          "projectileRadius": 0.65,
+          "projectileLifetime": 3.0,
+          "projectileColor": "#38bdf8",
+          "message": ""
+        },
+        {
+          "id": "advance",
+          "kind": 2,
+          "cooldownPhase1": 6.5,
+          "cooldownPhase2": 4.4,
+          "damagePhase1": 0.85,
+          "damagePhase2": 0.85,
+          "minDistance": 2.5,
+          "stopDistance": 3.2,
+          "effectDuration": 0.5,
+          "effectSize0": 3.0,
+          "effectSize1": 7.0,
+          "effectColor": [
+            255,
+            140,
+            48
+          ],
+          "effectAlpha": 200,
+          "shakeAmount": 0.35,
+          "shakeDuration": 4.0,
+          "message": ""
+        }
+      ],
+      "region": 2
+    },
+    {
+      "id": "frozen_boss_patterns",
+      "name": "Frozen Boss Patterns",
+      "phase1": [
+        {
+          "id": "advance",
+          "duration": 4.8
+        },
+        {
+          "id": "slam",
+          "duration": 4.8
+        },
+        {
+          "id": "volley",
+          "duration": 4.8
+        }
+      ],
+      "phase2": [
+        {
+          "id": "advance",
+          "duration": 3.1
+        },
+        {
+          "id": "slam",
+          "duration": 3.1
+        },
+        {
+          "id": "volley",
+          "duration": 3.1
+        },
+        {
+          "id": "charge",
+          "duration": 3.1
+        }
+      ],
+      "initialDelay": 3.6,
+      "phase2Delay": 1.3,
+      "contactRange": 3.0,
+      "contactDamageMultiplier": 0.5,
+      "contactCooldown": 1.3,
+      "attackSequence": [
+        "volley",
+        "advance",
+        "slam"
+      ],
+      "attacks": [
+        {
+          "id": "slam",
+          "kind": 0,
+          "cooldownPhase1": 4.8,
+          "cooldownPhase2": 3.3,
+          "damagePhase1": 1.8,
+          "damagePhase2": 2.3,
+          "effectDuration": 1.15,
+          "effectSize0": 1.4,
+          "effectSize1": 7.0,
+          "effectColor": [
+            147,
+            197,
+            253
+          ],
+          "effectAlpha": 200,
+          "triggerAt": 1.0,
+          "radius": 5.5,
+          "message": "shatters the floor!"
+        },
+        {
+          "id": "volley",
+          "kind": 1,
+          "cooldownPhase1": 4.0,
+          "cooldownPhase2": 2.7,
+          "damagePhase1": 0.65,
+          "damagePhase2": 0.65,
+          "rayMin": -2,
+          "rayMax": 2,
+          "spreadStep": 0.25,
+          "projectileSpeed": 20.0,
+          "projectileOffsetY": 2.2,
+          "projectileRadius": 0.65,
+          "projectileLifetime": 3.0,
+          "projectileColor": "#93c5fd",
+          "message": ""
+        },
+        {
+          "id": "advance",
+          "kind": 2,
+          "cooldownPhase1": 6.0,
+          "cooldownPhase2": 4.0,
+          "damagePhase1": 0.85,
+          "damagePhase2": 0.85,
+          "minDistance": 2.5,
+          "stopDistance": 2.6,
+          "effectDuration": 0.5,
+          "effectSize0": 3.0,
+          "effectSize1": 7.0,
+          "effectColor": [
+            255,
+            140,
+            48
+          ],
+          "effectAlpha": 200,
+          "shakeAmount": 0.35,
+          "shakeDuration": 4.0,
+          "message": ""
+        }
+      ],
+      "region": 3
+    },
+    {
+      "id": "sky_boss_patterns",
+      "name": "Sky Boss Patterns",
+      "phase1": [
+        {
+          "id": "advance",
+          "duration": 4.0
+        },
+        {
+          "id": "slam",
+          "duration": 4.0
+        },
+        {
+          "id": "volley",
+          "duration": 4.0
+        }
+      ],
+      "phase2": [
+        {
+          "id": "advance",
+          "duration": 2.9
+        },
+        {
+          "id": "slam",
+          "duration": 2.9
+        },
+        {
+          "id": "volley",
+          "duration": 2.9
+        },
+        {
+          "id": "charge",
+          "duration": 2.9
+        }
+      ],
+      "initialDelay": 3.2,
+      "phase2Delay": 0.9,
+      "contactRange": 3.0,
+      "contactDamageMultiplier": 0.5,
+      "contactCooldown": 1.3,
+      "attackSequence": [
+        "slam",
+        "advance",
+        "volley"
+      ],
+      "attacks": [
+        {
+          "id": "slam",
+          "kind": 0,
+          "cooldownPhase1": 4.0,
+          "cooldownPhase2": 2.9,
+          "damagePhase1": 1.5,
+          "damagePhase2": 2.1,
+          "effectDuration": 1.15,
+          "effectSize0": 1.4,
+          "effectSize1": 7.0,
+          "effectColor": [
+            192,
+            132,
+            252
+          ],
+          "effectAlpha": 200,
+          "triggerAt": 1.0,
+          "radius": 6.0,
+          "message": "calls down the storm!"
+        },
+        {
+          "id": "volley",
+          "kind": 1,
+          "cooldownPhase1": 3.6,
+          "cooldownPhase2": 2.5,
+          "damagePhase1": 0.8,
+          "damagePhase2": 0.8,
+          "rayMin": -2,
+          "rayMax": 2,
+          "spreadStep": 0.12,
+          "projectileSpeed": 30.0,
+          "projectileOffsetY": 2.2,
+          "projectileRadius": 0.65,
+          "projectileLifetime": 3.0,
+          "projectileColor": "#c084fc",
+          "message": ""
+        },
+        {
+          "id": "advance",
+          "kind": 2,
+          "cooldownPhase1": 5.2,
+          "cooldownPhase2": 3.4,
+          "damagePhase1": 0.95,
+          "damagePhase2": 0.95,
+          "minDistance": 2.5,
+          "stopDistance": 2.7,
+          "effectDuration": 0.5,
+          "effectSize0": 3.0,
+          "effectSize1": 7.0,
+          "effectColor": [
+            255,
+            140,
+            48
+          ],
+          "effectAlpha": 200,
+          "shakeAmount": 0.35,
+          "shakeDuration": 4.0,
+          "message": ""
+        }
+      ],
+      "region": 4
     }
   ],
   "bossEncounters": [

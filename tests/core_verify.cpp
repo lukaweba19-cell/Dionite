@@ -105,6 +105,9 @@ float approach(GameRuntime& rt, DIHud& hud, float tx, float tz, int budget) {
 // (or the end of the campaign) has been observed.
 bool advanceStage(GameRuntime& rt, DIHud& hud, float tx, float tz,
                   bool expectNewLevel, int expectRegion) {
+    const dionite::math::Vec3 portal = rt.devPortalPosition();
+    tx = portal.x;
+    tz = portal.z;
     for (int i = 0; i < 5000; ++i) {
         if (i % 45 == 0) rt.clickToMove(dionite::math::Vec3(tx, 0.f, tz));
         frame(rt, &hud, true, i);

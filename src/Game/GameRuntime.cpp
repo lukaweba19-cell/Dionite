@@ -311,19 +311,26 @@ audio::Ambient ambientForRegion(int region) {
     return audio::Ambient::Forest;
 }
 
-std::vector<combat::BossPattern> bossPatternsFor(const char* phase) {
-    std::vector<combat::BossPattern> out;
-    for (const auto& row : core::catalogueArray("bossPatterns")) {
-        if (const auto it = row.find(phase); it != row.end() && it->is_array()) {
-            for (const auto& p : *it) {
-                combat::BossPattern pattern;
-                pattern.id = p.value("id", std::string());
-                pattern.duration = p.value("duration", 1.f);
-                out.push_back(std::move(pattern));
+std::vector<combat::BossPattern> bossPatternsFor(const char* phase, int region) {
+    const auto& rows = core::catalogueArray("bossPatterns");
+    for (int pass = 0; pass < 2; ++pass) {
+        for (const auto& row : rows) {
+            const int rowRegion = row.value("region", 0);
+            if (pass == 0 && rowRegion != region) continue;
+            if (pass == 1 && rowRegion != 0) continue;
+            std::vector<combat::BossPattern> out;
+            if (const auto it = row.find(phase); it != row.end() && it->is_array()) {
+                for (const auto& p : *it) {
+                    combat::BossPattern pattern;
+                    pattern.id = p.value("id", std::string());
+                    pattern.duration = p.value("duration", 1.f);
+                    out.push_back(std::move(pattern));
+                }
             }
+            if (!out.empty()) return out;
         }
     }
-    return out;
+    return {};
 }
 
 
@@ -355,6 +362,7 @@ struct BossAttackDef {
 };
 
 struct BossExecution {
+    int region = -1;
     std::vector<BossAttackDef> attacks;
     std::vector<int> sequence;
     float initialDelay = 3.5f;
@@ -364,9 +372,11 @@ struct BossExecution {
     float contactCooldown = 1.3f;
 };
 
-BossExecution buildBossExecution() {
-    BossExecution out;
+std::vector<BossExecution> buildBossExecutions() {
+    std::vector<BossExecution> all;
     for (const auto& row : core::catalogueArray("bossPatterns")) {
+        BossExecution out;
+        out.region = row.value("region", 0);
         out.initialDelay = row.value("initialDelay", out.initialDelay);
         out.phase2Delay = row.value("phase2Delay", out.phase2Delay);
         out.contactRange = row.value("contactRange", out.contactRange);
@@ -419,16 +429,16 @@ BossExecution buildBossExecution() {
         if (out.sequence.empty()) {
             for (int i = 0; i < (int)out.attacks.size(); ++i) out.sequence.push_back(i);
         }
-        break;
+        all.push_back(std::move(out));
     }
-    return out;
-}
-
-const BossExecution& bossExecution() {
-    static const BossExecution all = buildBossExecution();
     return all;
 }
 
+const BossExecution& bossExecution(int region) {
+    static const std::vector<BossExecution> all = buildBossExecutions();
+    for (const auto& entry : all) if (entry.region == region) return entry;
+    return all.front();
+}
 } // namespace
 
 // ===========================================================================
@@ -837,12 +847,12 @@ void GameRuntime::setupBoss(const world::Dungeon& d, int region, int floorNo) {
     boss_->phase = combat::BossPhase::Intro;
     boss_->phaseTimer = 2.4f;
     boss_->patternTimer = 3.0f;
-    bossAtkTimer_ = bossExecution().initialDelay;
+    bossAtkTimer_ = bossExecution(region_).initialDelay;
     boss_->currentPattern = 0;
     // Pattern cadence only; the actual mechanics live in updateBoss() so they
     // can spawn telegraphs and projectiles through the runtime.
-    boss_->phase1Patterns = bossPatternsFor("phase1");
-    boss_->phase2Patterns = bossPatternsFor("phase2");
+    boss_->phase1Patterns = bossPatternsFor("phase1", region_);
+    boss_->phase2Patterns = bossPatternsFor("phase2", region_);
 }
 
 // ===========================================================================
@@ -1715,7 +1725,7 @@ void GameRuntime::updateBoss(float dtGame) {
             toast(DI_EVENT_DANGER, "%s enrages!", boss_->name.c_str());
             postSound(audio::Sound::BossRoar, en.e.position, 1.f, 1.14f);
             camera_.shake(0.6f, 4.f);
-            bossAtkTimer_ = bossExecution().phase2Delay;
+            bossAtkTimer_ = bossExecution(region_).phase2Delay;
         }
         bossPhaseShown_ = ph;
     }
@@ -1723,7 +1733,7 @@ void GameRuntime::updateBoss(float dtGame) {
         return;
 
     // melee contact
-    const auto& exec = bossExecution();
+    const auto& exec = bossExecution(region_);
     math::Vec3 to = pp - en.e.position; to.y = 0;
     const float dist = to.length();
     if (dist < exec.contactRange && bossContactCd_ <= 0.f) {

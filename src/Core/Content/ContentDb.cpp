@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <set>
 #include <unordered_map>
 
@@ -13,10 +14,10 @@ using json = nlohmann::json;
 struct CachedJson {
     std::filesystem::file_time_type mtime{};
     std::uintmax_t size = 0;
-    json doc;
+    std::shared_ptr<const json> doc;
 };
 
-bool readJson(const std::string& path, json& out, std::string& error) {
+bool readJson(const std::string& path, std::shared_ptr<const json>& out, std::string& error) {
     std::error_code ec;
     const auto mtime = std::filesystem::last_write_time(path, ec);
     const auto size = std::filesystem::file_size(path, ec);
@@ -34,17 +35,19 @@ bool readJson(const std::string& path, json& out, std::string& error) {
         error = path + ": cannot open";
         return false;
     }
+    auto parsed = std::make_shared<json>();
     try {
-        in >> out;
+        in >> *parsed;
     } catch (const std::exception& e) {
         error = path + ": " + e.what();
         return false;
     }
-    if (!out.is_object()) {
+    if (!parsed->is_object()) {
         error = path + ": top level must be an object";
         return false;
     }
-    if (!ec) cache[path] = CachedJson{ mtime, size, out };
+    out = parsed;
+    if (!ec) cache[path] = CachedJson{ mtime, size, parsed };
     return true;
 }
 
@@ -92,8 +95,9 @@ bool ContentDb::loadFromDirectory(const std::string& dir, std::string& error) {
     const std::string root = dir.empty() ? std::string(".") : dir;
     const std::string manifestPath = root + "/manifest.json";
 
-    json manifest;
-    if (!readJson(manifestPath, manifest, error)) return false;
+    std::shared_ptr<const json> manifestPtr;
+    if (!readJson(manifestPath, manifestPtr, error)) return false;
+    const json& manifest = *manifestPtr;
     if (manifest.value("$schema", std::string()) != "dionite-content-manifest-v1") {
         error = manifestPath + ": unexpected $schema";
         return false;
@@ -114,7 +118,7 @@ bool ContentDb::loadFromDirectory(const std::string& dir, std::string& error) {
     json weapons = json::array();
     json lootRules = json::array();
     json charms = json::array();
-    json catalogues;
+    std::shared_ptr<const json> catalogues;
 
     for (const auto& pack : *packsIt) {
         if (!pack.is_object()) {
@@ -127,8 +131,9 @@ bool ContentDb::loadFromDirectory(const std::string& dir, std::string& error) {
             return false;
         }
         const std::string path = root + "/" + file;
-        json doc;
-        if (!readJson(path, doc, error)) return false;
+        std::shared_ptr<const json> docPtr;
+        if (!readJson(path, docPtr, error)) return false;
+        const json& doc = *docPtr;
 
         if (pack.contains("root")) {
             const std::string key = pack.value("root", std::string());
@@ -139,7 +144,7 @@ bool ContentDb::loadFromDirectory(const std::string& dir, std::string& error) {
             if (pack.value("id", std::string()) == "classes") classes = *rows;
             if (pack.value("id", std::string()) == "biomes") biomes = *rows;
             if (pack.value("id", std::string()) == "world") world = doc;
-            if (pack.value("id", std::string()) == "catalogues") catalogues = doc;
+            if (pack.value("id", std::string()) == "catalogues") catalogues = docPtr;
         }
         if (pack.contains("arrays")) {
             const auto& arrays = pack["arrays"];
@@ -162,7 +167,7 @@ bool ContentDb::loadFromDirectory(const std::string& dir, std::string& error) {
                 if (key == "charms") charms = *rows;
             }
             if (pack.value("id", std::string()) == "world") world = doc;
-            if (pack.value("id", std::string()) == "catalogues") catalogues = doc;
+            if (pack.value("id", std::string()) == "catalogues") catalogues = docPtr;
         }
     }
 
@@ -188,6 +193,11 @@ bool ContentDb::loadFromDirectory(const std::string& dir, std::string& error) {
     catalogues_ = std::move(catalogues);
     loaded_ = true;
     return true;
+}
+
+const json& ContentDb::catalogues() const {
+    static const json empty = json::object();
+    return catalogues_ ? *catalogues_ : empty;
 }
 
 int ContentDb::classCount() const { return (int)classes_.size(); }

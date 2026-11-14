@@ -276,6 +276,7 @@ public:
     // portal and region transition still runs through the normal code path.
     void devUnlockAllRegions();
     void devSetBossHealth(float fraction01);
+    math::Vec3 devPortalPosition() const { return portal_.pos; }
 
     // -- Snapshots ----------------------------------------------------------
     bool fillCamera(DICamera& out) const;
