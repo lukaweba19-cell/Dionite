@@ -30,6 +30,7 @@ public:
     bool worldLoaded() const { return !world_.is_null(); }
     const nlohmann::json& weapons() const { return weapons_; }
     const nlohmann::json& lootRules() const { return lootRules_; }
+    const nlohmann::json& charms() const { return charms_; }
     const nlohmann::json& catalogues() const { return catalogues_; }
 
     const nlohmann::json* classById(const std::string& id) const;
@@ -43,6 +44,7 @@ private:
     nlohmann::json world_ = nlohmann::json();
     nlohmann::json weapons_ = nlohmann::json::array();
     nlohmann::json lootRules_ = nlohmann::json::array();
+    nlohmann::json charms_ = nlohmann::json::array();
     nlohmann::json catalogues_ = nlohmann::json();
 };
 

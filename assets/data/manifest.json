@@ -28,7 +28,8 @@
         "rarities",
         "weapons",
         "affixes",
-        "lootRules"
+        "lootRules",
+        "charms"
       ]
     },
     {

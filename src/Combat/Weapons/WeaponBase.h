@@ -2,6 +2,7 @@
 // Dionite — Combat: Weapon base (modular guns + Fortnite-style mods)
 // ============================================================================
 #pragma once
+#include "Combat/Charms/CharmLibrary.h"
 #include "Combat/DamageType.h"
 #include "Core/Math/Vector.h"
 #include "Core/Math/Random.h"
@@ -23,6 +24,7 @@ struct ProjectileSpec {
     float damage = 0.f;
     DamageType damageType = DamageType::Physical;
     std::string color;
+    std::string charmId;
     float radius = 0.55f;
     float lifetime = 1.7f;
     int pierce = 0;
@@ -71,6 +73,7 @@ struct WeaponBase {
     float projectileRadius = 0.55f;
     float projectileLifetime = 1.7f;
     WeaponFirePattern firePattern = WeaponFirePattern::Single;
+    std::string charmId;
     std::vector<WeaponMod> mods;
     std::vector<WeaponEnchantment> enchantments;
     std::vector<std::string> socketedGems;
@@ -101,6 +104,10 @@ public:
         for (auto& m : w.mods) { effDmg *= m.dmgMult; effSpread *= m.spreadMult; effSpeed *= m.projSpeedMult; }
 
         int pellets = std::max(1, w.pellets);
+        int charmPierce = 0;
+        if (const auto* charm = CharmLibrary::instance().find(w.charmId)) {
+            charmPierce = CharmLibrary::instance().modifiersFor(*charm, w.damageType).pierce;
+        }
         for (int i = 0; i < pellets; ++i) {
             math::Vec3 d = dir;
             float a = (rng.unit() - 0.5f) * effSpread * 2.f;
@@ -114,7 +121,8 @@ public:
             spec.color = w.projColor;
             spec.radius = w.projectileRadius;
             spec.lifetime = w.projectileLifetime;
-            spec.pierce = w.pierce;
+            spec.pierce = w.pierce + charmPierce;
+            spec.charmId = w.charmId;
             if (w.firePattern == WeaponFirePattern::Explosive) {
                 spec.explodeDmg = w.explodeDmg;
                 spec.explodeRadius = w.explodeRadius;
@@ -139,6 +147,8 @@ public:
     }
 
     static WeaponBase fromTemplate(const std::string& id);
+    static const std::vector<WeaponBase>& templates();
+    static bool validateCharmReferences(const CharmLibrary& charms, std::string& error);
 };
 
 } // namespace dionite::combat

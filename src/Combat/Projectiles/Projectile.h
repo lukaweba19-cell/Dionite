@@ -24,6 +24,7 @@ struct Projectile {
     float explodeRadius = 0.f;
     bool  alive = true;
     std::string color;
+    std::string charmId;
     std::string ownerTag = "player"; // "player" or "enemy"
 };
 

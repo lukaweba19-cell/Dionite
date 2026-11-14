@@ -108,6 +108,14 @@ int main() {
     std::string weaponError;
     check(dionite::combat::WeaponSystem::loadFrom(db.weapons(), weaponError),
           "ten weapon families validate through WeaponSystem");
+    std::string charmError;
+    auto weaponExists = [](const std::string& id) {
+        return dionite::combat::WeaponSystem::hasTemplate(id);
+    };
+    check(db.charms().size() == 3 &&
+          dionite::combat::CharmLibrary::instance().loadFrom(
+              db.charms(), weaponExists, charmError),
+          "charm pack loads through the validated loot manifest");
     const auto longbow = dionite::combat::WeaponSystem::fromTemplate("longbow");
     const auto crossbow = dionite::combat::WeaponSystem::fromTemplate("crossbow");
     const auto cannon = dionite::combat::WeaponSystem::fromTemplate("cannon");
@@ -130,13 +138,15 @@ int main() {
                           });
     };
     fire(longbow);
-    const bool onePiercing = specs.size() == 1 && specs[0].pierce == 2 &&
-                             specs[0].damageType == dionite::combat::DamageType::Physical;
+    const bool onePiercing = specs.size() == 1 && specs[0].pierce == 3 &&
+                             specs[0].damageType == dionite::combat::DamageType::Physical &&
+                             specs[0].charmId == "longbow_piercer";
     fire(crossbow);
     const bool threeSpread = specs.size() == 3;
     fire(cannon);
     const bool oneExplosive = specs.size() == 1 && specs[0].damageType == dionite::combat::DamageType::Fire &&
-                              specs[0].explodeDmg == 36.f && specs[0].explodeRadius == 3.6f;
+                              specs[0].explodeDmg == 36.f && specs[0].explodeRadius == 3.6f &&
+                              specs[0].charmId == "cannon_ember";
     check(onePiercing && threeSpread && oneExplosive,
           "weapon fire patterns produce the authored projectile specs");
 
@@ -159,6 +169,75 @@ int main() {
     check(cannon.damageType == dionite::combat::DamageType::Fire &&
           std::abs(dionite::combat::damageAfterResistance(cannon.explodeDmg, 0.15f) - 30.6f) < 0.001f,
           "cannon blast uses the existing fire resistance path");
+
+    const auto* cannonCharm = dionite::combat::CharmLibrary::instance().find("cannon_ember");
+    const auto* crossbowCharm = dionite::combat::CharmLibrary::instance().find("crossbow_marksman");
+    const auto cannonMods = dionite::combat::CharmLibrary::instance().modifiersFor(
+        *cannonCharm, dionite::combat::DamageType::Fire);
+    const float charmed = dionite::combat::CharmLibrary::instance().applyToHit(
+        100.f, dionite::combat::DamageType::Fire, 0.25f, cannonCharm);
+    const float uncharmed = dionite::combat::CharmLibrary::instance().applyToHit(
+        100.f, dionite::combat::DamageType::Fire, 0.25f, nullptr);
+    const float crossbowCharmed = dionite::combat::CharmLibrary::instance().applyToHit(
+        100.f, dionite::combat::DamageType::Physical, 0.15f, crossbowCharm);
+    check(cannonCharm && std::abs(cannonMods.damagePercent - 0.2f) < 0.001f &&
+          std::abs(cannonMods.penetration - 0.25f) < 0.001f &&
+          std::abs(uncharmed - 75.f) < 0.001f &&
+          std::abs(charmed - 120.f) < 0.001f &&
+          crossbowCharm && std::abs(crossbowCharmed - 109.25f) < 0.001f,
+          "charm damage and penetration change the resisted hit outcome");
+
+    const auto& charmRows = db.charms();
+    auto badCharm = charmRows;
+    badCharm[0]["effects"][0]["kind"] = "laser";
+    check(!dionite::combat::CharmLibrary::instance().loadFrom(
+              badCharm, weaponExists, charmError) &&
+          charmError.find("effect kind") != std::string::npos,
+          "unknown charm effect kind is rejected by name");
+    badCharm = charmRows;
+    badCharm[2]["effects"][0]["damageType"] = "plasma";
+    check(!dionite::combat::CharmLibrary::instance().loadFrom(
+              badCharm, weaponExists, charmError) &&
+          charmError.find("damageType") != std::string::npos,
+          "unknown charm damageType is rejected by name");
+    badCharm = charmRows;
+    badCharm[1]["id"] = badCharm[0]["id"].get<std::string>();
+    check(!dionite::combat::CharmLibrary::instance().loadFrom(
+              badCharm, weaponExists, charmError) &&
+          charmError.find("duplicate id") != std::string::npos,
+          "duplicate charm ids are rejected by name");
+    badCharm = charmRows;
+    badCharm[2]["effects"][0]["amount"] = 3.0;
+    check(!dionite::combat::CharmLibrary::instance().loadFrom(
+              badCharm, weaponExists, charmError) &&
+          charmError.find("out of range") != std::string::npos,
+          "out-of-range charm magnitudes are rejected by name");
+    badCharm = charmRows;
+    badCharm[0]["weapon"] = "missing_weapon";
+    check(!dionite::combat::CharmLibrary::instance().loadFrom(
+              badCharm, weaponExists, charmError) &&
+          charmError.find("unknown weapon") != std::string::npos,
+          "unknown charm weapon references are rejected by name");
+    badCharm = charmRows;
+    badCharm[0]["effects"] = nlohmann::json::array();
+    check(!dionite::combat::CharmLibrary::instance().loadFrom(
+              badCharm, weaponExists, charmError) &&
+          charmError.find("no effects") != std::string::npos,
+          "charms without effects are rejected by name");
+
+    auto badWeapons = db.weapons();
+    for (auto& row : badWeapons) {
+        if (row.value("id", std::string()) == "longbow") row["charm"] = "missing_charm";
+    }
+    std::string charmRefError;
+    check(dionite::combat::WeaponSystem::loadFrom(badWeapons, charmRefError) &&
+          !dionite::combat::WeaponSystem::validateCharmReferences(
+              dionite::combat::CharmLibrary::instance(), charmRefError) &&
+          charmRefError.find("unknown charm") != std::string::npos,
+          "unknown weapon charm ids are rejected by name");
+    check(dionite::combat::WeaponSystem::loadFrom(db.weapons(), weaponError),
+          "weapon templates restore after malformed charm reference test");
+
     const auto& bosses = dionite::combat::BossEncounterLibrary::instance().all();
     check(bosses.size() == 3 && bosses[0].phase1.size() == 3 &&
           bosses[0].phase2.size() == 3 && bosses[0].props.size() == 12,

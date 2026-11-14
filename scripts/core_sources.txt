@@ -1,6 +1,7 @@
 # Translation units linked into the headless verifier and core benchmark.
 # One path per line, relative to the repository root.
 src/Game/GameRuntime.cpp
+src/Combat/Charms/CharmLibrary.cpp
 src/Core/Content/ContentDb.cpp
 src/World/OpenWorld/OpenWorld.cpp
 src/Progression/Classes/ClassRegistry.cpp

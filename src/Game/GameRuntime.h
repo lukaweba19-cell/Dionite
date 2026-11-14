@@ -371,7 +371,8 @@ private:
                    float gain = 1.f, float pitch = 1.f);
     void damagePlayer(float amount, const math::Vec3& from);
     float damageEnemy(Enemy& en, float amount, bool crit,
-                      combat::DamageType type = combat::DamageType::Physical);
+                      combat::DamageType type = combat::DamageType::Physical,
+                      const std::string& charmId = std::string());
     void killEnemy(size_t idx);
     void killBoss();
     void dropLoot(const math::Vec3& pos, int count, float luck, float goldMult);

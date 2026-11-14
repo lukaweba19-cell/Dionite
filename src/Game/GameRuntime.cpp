@@ -460,6 +460,18 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
         bootError_ = "content: " + contentError;
         return;
     }
+    if (!combat::CharmLibrary::instance().loadFrom(
+            content_.charms(),
+            [](const std::string& id) { return combat::WeaponSystem::hasTemplate(id); },
+            contentError)) {
+        bootError_ = "content: " + contentError;
+        return;
+    }
+    if (!combat::WeaponSystem::validateCharmReferences(
+            combat::CharmLibrary::instance(), contentError)) {
+        bootError_ = "content: " + contentError;
+        return;
+    }
     for (const auto& def : progression::ClassRegistry::instance().all()) {
         if (!combat::WeaponSystem::hasTemplate(def.startingWeapon)) {
             bootError_ = std::string("content: class weapon template '") +
@@ -1394,6 +1406,7 @@ void GameRuntime::updateCombat(float dt) {
                 p->explodeDmg = spec.explodeDmg * playerDamageMult();
                 p->explodeRadius = spec.explodeRadius;
                 p->color = spec.color;
+                p->charmId = spec.charmId;
                 p->ownerTag = "player";
             });
         if (fireEdge) {
@@ -1817,7 +1830,7 @@ void GameRuntime::updateProjectiles(float dtGame) {
             if (segmentDistanceSq(p.prevPosition, p.position, c) > rr * rr) continue;
             const bool crit = rng_.range01() < player_.stats().critChance;
             float dmg = p.damage * (crit ? player_.stats().critMult : 1.f);
-            dmg = damageEnemy(en, dmg, crit, p.damageType);
+            dmg = damageEnemy(en, dmg, crit, p.damageType, p.charmId);
             feedback_.addDamageNumber(c + math::Vec3(0.f, 0.5f, 0.f), dmg, crit,
                                       crit ? "#FBBF24" : "#FFFFFF");
             if (p.explodeDmg > 0.f && p.explodeRadius > 0.f) {
@@ -1826,7 +1839,7 @@ void GameRuntime::updateProjectiles(float dtGame) {
                     if (&other == &en || other.corpseTimer > 0.f || other.e.stats.hp <= 0.f) continue;
                     const math::Vec3 delta = other.e.position - burst;
                     if (delta.lengthSq() > p.explodeRadius * p.explodeRadius) continue;
-                    const float splash = damageEnemy(other, p.explodeDmg, false, p.damageType);
+                    const float splash = damageEnemy(other, p.explodeDmg, false, p.damageType, p.charmId);
                     feedback_.addDamageNumber(other.e.position + math::Vec3(0.f, 1.5f, 0.f),
                                               splash, false, "#FDBA74");
                 }
@@ -1885,11 +1898,13 @@ void GameRuntime::damagePlayer(float amount, const math::Vec3& from) {
     }
 }
 
-float GameRuntime::damageEnemy(Enemy& en, float amount, bool crit, combat::DamageType type) {
+float GameRuntime::damageEnemy(Enemy& en, float amount, bool crit, combat::DamageType type,
+                               const std::string& charmId) {
     if (en.corpseTimer > 0.f || en.e.stats.hp <= 0.f) return 0.f;
     const int typeIndex = (int)type;
-    if (typeIndex >= 0 && typeIndex < 7)
-        amount = combat::damageAfterResistance(amount, en.resist[typeIndex]);
+    const float resistance = (typeIndex >= 0 && typeIndex < 7) ? en.resist[typeIndex] : 0.f;
+    const auto* charm = charmId.empty() ? nullptr : combat::CharmLibrary::instance().find(charmId);
+    amount = combat::CharmLibrary::instance().applyToHit(amount, type, resistance, charm);
     en.e.stats.hp -= amount;
     en.hitFlash = 0.18f;
     postSound(crit ? audio::Sound::CritHit : audio::Sound::EnemyHit,

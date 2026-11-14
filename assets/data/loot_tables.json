@@ -171,7 +171,8 @@
       "firePattern": "piercing",
       "pierce": 2,
       "projectileRadius": 0.35,
-      "projectileLifetime": 2.2
+      "projectileLifetime": 2.2,
+      "charm": "longbow_piercer"
     },
     {
       "id": "crossbow",
@@ -189,7 +190,8 @@
       "damageType": "physical",
       "firePattern": "spread",
       "projectileRadius": 0.35,
-      "projectileLifetime": 1.9
+      "projectileLifetime": 1.9,
+      "charm": "crossbow_marksman"
     },
     {
       "id": "cannon",
@@ -208,7 +210,8 @@
       "explodeDmg": 36,
       "explodeRadius": 3.6,
       "projectileRadius": 0.8,
-      "projectileLifetime": 2.8
+      "projectileLifetime": 2.8,
+      "charm": "cannon_ember"
     }
   ],
   "affixes": [
@@ -282,6 +285,56 @@
         "damage",
         "sockets",
         "affixes"
+      ]
+    }
+  ],
+  "charms": [
+    {
+      "id": "longbow_piercer",
+      "name": "Piercer's Knot",
+      "description": "Longbow arrows pass through one more foe.",
+      "weapon": "longbow",
+      "effects": [
+        {
+          "kind": "pierce",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "crossbow_marksman",
+      "name": "Marksman's Brace",
+      "description": "Crossbow bolts hit harder and punch through light armour.",
+      "weapon": "crossbow",
+      "effects": [
+        {
+          "kind": "damagePercent",
+          "damageType": "physical",
+          "amount": 0.15
+        },
+        {
+          "kind": "penetration",
+          "damageType": "physical",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "cannon_ember",
+      "name": "Ember Chamber",
+      "description": "Cannon blasts burn hotter and ignore some fire resistance.",
+      "weapon": "cannon",
+      "effects": [
+        {
+          "kind": "damagePercent",
+          "damageType": "fire",
+          "amount": 0.2
+        },
+        {
+          "kind": "penetration",
+          "damageType": "fire",
+          "amount": 0.25
+        }
       ]
     }
   ]

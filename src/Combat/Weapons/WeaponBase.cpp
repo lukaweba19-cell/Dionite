@@ -76,6 +76,13 @@ bool WeaponSystem::loadFrom(const nlohmann::json& weapons, std::string& error) {
                 return false;
             }
         }
+        if (const auto charm = row.find("charm"); charm != row.end()) {
+            if (!charm->is_string() || charm->get<std::string>().empty()) {
+                error = "weapons: '" + w.id + "' has an empty charm";
+                return false;
+            }
+            w.charmId = charm->get<std::string>();
+        }
         w.pierce = row.value("pierce", 0);
         w.projectileRadius = row.value("projectileRadius", 0.55f);
         w.projectileLifetime = row.value("projectileLifetime", 1.7f);
@@ -126,6 +133,19 @@ bool WeaponSystem::hasTemplate(const std::string& id) {
 }
 
 int WeaponSystem::templateCount() { return (int)g_templates.size(); }
+
+const std::vector<WeaponBase>& WeaponSystem::templates() { return g_templates; }
+
+bool WeaponSystem::validateCharmReferences(const CharmLibrary& charms, std::string& error) {
+    for (const auto& weapon : g_templates) {
+        if (!weapon.charmId.empty() && !charms.find(weapon.charmId)) {
+            error = "weapons: '" + weapon.id + "' references unknown charm '" +
+                    weapon.charmId + "'";
+            return false;
+        }
+    }
+    return true;
+}
 
 WeaponBase WeaponSystem::fromTemplate(const std::string& id) {
     for (const auto& w : g_templates) {
