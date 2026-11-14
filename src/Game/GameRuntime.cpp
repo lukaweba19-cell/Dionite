@@ -12,6 +12,7 @@
 #include <filesystem>
 
 #include "Progression/Skills/SkillLibrary.h"
+#include "Core/Content/CatalogData.h"
 
 #include <nlohmann/json.hpp>
 
@@ -91,64 +92,65 @@ DIInstance mkInst(float x, float y, float z, float rotY,
 // Region / art direction (see design_guidelines.json -> color_palette.biomes)
 // ---------------------------------------------------------------------------
 struct RegionArt {
-    const char* id;
-    const char* name;
-    uint32_t floorA, floorB, wall, trim, accent, fog;
-    float fogDensity, ambient, sunIntensity;
-    uint32_t sunColor;
-    uint32_t enemyColor[4];
-    const char* mob[4];
-    const char* boss;
-    const char* bossTitle;
+    std::string id;
+    std::string name;
+    uint32_t floorA = 0, floorB = 0, wall = 0, trim = 0, accent = 0, fog = 0;
+    float fogDensity = 0.f, ambient = 0.f, sunIntensity = 0.f;
+    uint32_t sunColor = 0;
+    uint32_t enemyColor[4] = { 0, 0, 0, 0 };
+    std::string mob[4];
+    std::string boss;
+    std::string bossTitle;
 };
 
-constexpr RegionArt kRegions[5] = {
-    { // 0 — Verdant Wilds
-        "verdant_wilds", "Verdant Wilds",
-        rgb(20, 60, 44), rgb(15, 52, 38), rgb(30, 44, 36), rgb(48, 76, 58),
-        rgb(52, 211, 153), rgb(7, 22, 15),
-        0.021f, 0.44f, 1.15f, rgb(255, 243, 214),
-        { rgb(126, 160, 120), rgb(88, 110, 84), rgb(152, 172, 122), rgb(62, 146, 112) },
-        { "Ghoul", "Dire Wolf", "Rot Archer", "Mire Stalker" },
-        "Mossheart", "Verdant Tyrant"
-    },
-    { // 1 — Ashen Wastes
-        "ashen_wastes", "Ashen Wastes",
-        rgb(44, 27, 19), rgb(37, 23, 18), rgb(48, 34, 28), rgb(74, 52, 39),
-        rgb(249, 115, 22), rgb(23, 11, 6),
-        0.026f, 0.37f, 1.05f, rgb(255, 211, 168),
-        { rgb(152, 122, 100), rgb(202, 92, 52), rgb(232, 142, 82), rgb(122, 92, 80) },
-        { "Ash Zombie", "Cinder Hound", "Ember Archer", "Slag Brute" },
-        "The Cinder King", "Lord of Cinders"
-    },
-    { // 2 — Sunken Crypts
-        "sunken_crypts", "Sunken Crypts",
-        rgb(13, 44, 48), rgb(10, 37, 40), rgb(19, 52, 58), rgb(30, 72, 78),
-        rgb(45, 212, 191), rgb(4, 20, 22),
-        0.033f, 0.31f, 0.82f, rgb(191, 246, 238),
-        { rgb(92, 152, 152), rgb(72, 182, 162), rgb(202, 207, 192), rgb(52, 122, 132) },
-        { "Drowned One", "Crypt Leech", "Bone Archer", "Mire Warden" },
-        "Vashj", "Drowned Oracle"
-    },
-    { // 3 — Frozen Spire
-        "frozen_spire", "Frozen Spire",
-        rgb(28, 44, 66), rgb(23, 37, 57), rgb(37, 53, 74), rgb(58, 78, 106),
-        rgb(56, 189, 248), rgb(10, 18, 32),
-        0.020f, 0.49f, 1.30f, rgb(232, 246, 255),
-        { rgb(172, 216, 240), rgb(122, 166, 202), rgb(202, 232, 246), rgb(142, 202, 232) },
-        { "Frost Wraith", "Ice Troll", "Winter Archer", "Rime Hound" },
-        "Rimefang", "The Devourer"
-    },
-    { // 4 — Sky Citadel
-        "sky_citadel", "Sky Citadel",
-        rgb(76, 60, 38), rgb(69, 55, 34), rgb(92, 75, 50), rgb(122, 102, 68),
-        rgb(253, 224, 71), rgb(44, 35, 20),
-        0.016f, 0.56f, 1.40f, rgb(255, 248, 225),
-        { rgb(242, 232, 202), rgb(152, 152, 167), rgb(247, 217, 142), rgb(212, 207, 192) },
-        { "Fallen Seraph", "Storm Golem", "Sun Zealot", "Cloud Stalker" },
-        "Aurelius", "Last Seraph"
-    },
-};
+uint32_t colorText(const nlohmann::json& row, const char* key) {
+    return parseHex(row.value(key, std::string("#FFFFFF")), 0xFFFFFFFFu);
+}
+
+std::vector<RegionArt> buildRegionArts() {
+    std::vector<RegionArt> out;
+    for (const auto& row : core::catalogueArray("campaignRegions")) {
+        RegionArt art;
+        art.id = row.value("id", std::string());
+        art.name = row.value("name", std::string());
+        art.floorA = colorText(row, "floorA");
+        art.floorB = colorText(row, "floorB");
+        art.wall = colorText(row, "wall");
+        art.trim = colorText(row, "trim");
+        art.accent = colorText(row, "accent");
+        art.fog = colorText(row, "fog");
+        art.fogDensity = row.value("fogDensity", 0.f);
+        art.ambient = row.value("ambient", 0.f);
+        art.sunIntensity = row.value("sunIntensity", 0.f);
+        art.sunColor = colorText(row, "sunColor");
+        if (const auto it = row.find("enemyColors"); it != row.end() && it->is_array()) {
+            for (int i = 0; i < 4 && i < (int)it->size(); ++i) {
+                art.enemyColor[i] = parseHex((*it)[(size_t)i].get<std::string>(), 0xFFFFFFFFu);
+            }
+        }
+        if (const auto it = row.find("mob"); it != row.end() && it->is_array()) {
+            for (int i = 0; i < 4 && i < (int)it->size(); ++i) {
+                art.mob[i] = (*it)[(size_t)i].get<std::string>();
+            }
+        }
+        art.boss = row.value("boss", std::string());
+        art.bossTitle = row.value("bossTitle", std::string());
+        out.push_back(std::move(art));
+    }
+    return out;
+}
+
+const std::vector<RegionArt>& regionArts() {
+    static const std::vector<RegionArt> all = buildRegionArts();
+    return all;
+}
+
+const RegionArt& regionArt(int region) {
+    static const RegionArt empty{};
+    const auto& all = regionArts();
+    if (all.empty()) return empty;
+    return all[(size_t)std::max(0, std::min((int)all.size() - 1, region))];
+}
 
 // ---------------------------------------------------------------------------
 // Planet art: the same palette machinery as regions, recoloured per seed so a
@@ -169,7 +171,7 @@ uint32_t rotateRgb(uint32_t c, int shift) {
 }
 
 RegionArt planetArtFor(const space::Planet& planet) {
-    RegionArt art = kRegions[std::max(0, std::min(4, planet.biome))];
+    RegionArt art = regionArt(planet.biome);
     const uint64_t h = planet.seed ^ (planet.seed >> 29);
     const float unit = (float)(h % 1000u) / 1000.f;
     const float unit2 = (float)((h >> 12) % 1000u) / 1000.f;
@@ -188,21 +190,49 @@ RegionArt planetArtFor(const space::Planet& planet) {
 }
 
 const RegionArt& artFor(int region) {
-    return g_planetArtActive ? g_planetArt
-                             : kRegions[std::max(0, std::min(4, region))];
+    return g_planetArtActive ? g_planetArt : regionArt(region);
 }
 } // namespace
 
 // Archetypes: grunt / brute / ranged / stalker
 struct Archetype { bool ranged; float hpMul, dmgMul, speed, size, attackRange; };
-constexpr Archetype kArch[4] = {
-    { false, 1.00f, 1.00f, 3.6f, 1.00f, 2.1f },
-    { false, 2.40f, 1.60f, 2.6f, 1.45f, 2.7f },
-    { true,  0.70f, 0.90f, 3.0f, 0.95f, 14.f },
-    { false, 1.35f, 1.20f, 5.2f, 1.05f, 2.3f },
-};
-// which region name/colour slot each archetype wears
-constexpr int kArchSkin[4] = { 0, 3, 2, 1 };
+
+std::vector<Archetype> buildArchetypes() {
+    std::vector<Archetype> out;
+    for (const auto& row : core::catalogueArray("enemyArchetypes")) {
+        Archetype a;
+        a.ranged = row.value("ranged", false);
+        a.hpMul = row.value("hpMul", 1.f);
+        a.dmgMul = row.value("dmgMul", 1.f);
+        a.speed = row.value("speed", 3.f);
+        a.size = row.value("size", 1.f);
+        a.attackRange = row.value("attackRange", 2.f);
+        out.push_back(a);
+    }
+    return out;
+}
+
+const std::vector<Archetype>& archetypes() {
+    static const std::vector<Archetype> all = buildArchetypes();
+    return all;
+}
+
+const std::vector<int>& archetypeSkins() {
+    static const std::vector<int> skins = [] {
+        std::vector<int> out;
+        for (const auto& row : core::catalogueArray("enemyArchetypes")) {
+            out.push_back(row.value("skin", 0));
+        }
+        return out;
+    }();
+    return skins;
+}
+
+int archetypeSkin(int arch) {
+    const auto& skins = archetypeSkins();
+    if (arch >= 0 && arch < (int)skins.size()) return skins[(size_t)arch];
+    return 0;
+}
 
 uint32_t classColorFor(int index) {
     const auto& all = progression::ClassRegistry::instance().all();
@@ -211,10 +241,22 @@ uint32_t classColorFor(int index) {
     }
     return 0xFFFFFFFFu;
 }
-const uint32_t kRarityColor[6] = {
-    rgb(176, 176, 176), rgb(59, 130, 246), rgb(251, 191, 36),
-    rgb(168, 85, 247), rgb(249, 115, 22), rgb(225, 29, 72)
-};
+const std::vector<uint32_t>& rarityColors() {
+    static const std::vector<uint32_t> colors = [] {
+        std::vector<uint32_t> out;
+        for (const auto& row : core::lootArray("rarities")) {
+            out.push_back(parseHex(row.value("color", std::string("#FFFFFF")), 0xFFFFFFFFu));
+        }
+        return out;
+    }();
+    return colors;
+}
+
+uint32_t rarityColorFor(int rarity) {
+    const auto& colors = rarityColors();
+    if (rarity >= 0 && rarity < (int)colors.size()) return colors[(size_t)rarity];
+    return 0xFFFFFFFFu;
+}
 
 constexpr float kTile = world::DungeonMeshBuilder::TILE;
 constexpr float kWallH = world::DungeonMeshBuilder::WALL_HEIGHT;
@@ -336,7 +378,7 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
     bootDone_ = true;
     autosaveTimer_ = 0.f;
     toast(DI_EVENT_INFO, "%s — %s", classDef_ ? classDef_->displayName.c_str() : "Hero",
-          kRegions[region_].name);
+          regionArt(region_).name.c_str());
 }
 
 void GameRuntime::shutdown() {
@@ -455,12 +497,12 @@ void GameRuntime::generateLevel(int region, int stage, bool spire) {
         affixSpeed_ *= a.playerSpeedMult;
     }
 
-    mesh_ = world::DungeonMeshBuilder().build(dungeon_, kRegions[region].id);
+    mesh_ = world::DungeonMeshBuilder().build(dungeon_, regionArt(region).id);
     nav_.reset();
     nav_ = std::make_unique<world::NavGrid>(dungeon_, kTile);
 
     spawnWorld_ = mesh_.spawnWorld;
-    buildLevelGeometry(dungeon_, kRegions[region].id);
+    buildLevelGeometry(dungeon_, regionArt(region).id);
     spawnEnemies(dungeon_, region, floorNo);
     setupBoss(dungeon_, region, floorNo);
 
@@ -530,7 +572,7 @@ void GameRuntime::spawnEnemies(const world::Dungeon& d, int region, int floorNo)
     const float lv = (float)std::max(1, floorNo);
 
     auto make = [&](const math::Vec3& pos, int arch, bool elite, const std::string& name) {
-        const Archetype& A = kArch[arch];
+        const Archetype& A = archetypes()[(size_t)arch];
         Enemy en;
         en.arch = arch;
         en.e.typeId = name;
@@ -582,7 +624,7 @@ void GameRuntime::spawnEnemies(const world::Dungeon& d, int region, int floorNo)
             int arch = rng_.range(0, 3);
             bool elite = rng_.chance(0.09f);
             make(tileWorld(tx, ty) + math::Vec3(kTile * 0.5f, 0.f, kTile * 0.5f),
-                 arch, elite, R.mob[kArchSkin[arch]]);
+                 arch, elite, R.mob[archetypeSkin(arch)]);
         }
     }
 
@@ -654,7 +696,7 @@ void GameRuntime::setupBoss(const world::Dungeon& d, int region, int floorNo) {
 void GameRuntime::setAssetSeed(uint32_t seed) {
     if (assetSeed_ == seed) return;
     assetSeed_ = seed;
-    buildLevelGeometry(dungeon_, kRegions[region_].id);
+    buildLevelGeometry(dungeon_, regionArt(region_).id);
 }
 
 void GameRuntime::buildLevelGeometry(const world::Dungeon& d, const std::string& biomeMat) {
@@ -808,34 +850,18 @@ void GameRuntime::setupQuests(int region) {
     questRegion_ = region;
     quests_.clear();
 
-    const RegionArt& R = artFor(region);
-
-    QuestTrack a;
-    a.id = std::string("q_kill_") + R.id;
-    a.title = std::string("Cull the ") + R.name;
-    a.objective = "kill";
-    a.target = 14 + region * 6;
-    a.rewardGold = 180 + region * 140;
-    a.rewardXp = 150 + region * 190;
-
-    QuestTrack b;
-    b.id = std::string("q_boss_") + R.id;
-    b.title = std::string("Slay ") + R.boss;
-    b.objective = "boss";
-    b.target = 1;
-    b.rewardGold = 500 + region * 340;
-    b.rewardXp = 520 + region * 430;
-    b.bossQuest = true;
-
-    QuestTrack c;
-    c.id = std::string("q_chest_") + R.id;
-    c.title = "Reliquary Hunter";
-    c.objective = "chest";
-    c.target = 3;
-    c.rewardGold = 220 + region * 90;
-    c.rewardXp = 180 + region * 120;
-
-    quests_ = { a, b, c };
+    for (const auto& row : core::catalogueArray("campaignQuests")) {
+        if (row.value("region", -1) != region) continue;
+        QuestTrack q;
+        q.id = row.value("id", std::string());
+        q.title = row.value("title", std::string());
+        q.objective = row.value("objective", std::string());
+        q.target = row.value("target", 1);
+        q.rewardGold = row.value("rewardGold", 0);
+        q.rewardXp = row.value("rewardXp", 0);
+        q.bossQuest = row.value("bossQuest", false);
+        quests_.push_back(std::move(q));
+    }
 }
 
 void GameRuntime::updateQuests(const std::string& what, int delta) {
@@ -1518,7 +1544,7 @@ void GameRuntime::updateBoss(float dtGame) {
     if (ph != bossPhaseShown_) {
         if (!bossIntroShown_ && boss_->phase == combat::BossPhase::Phase1) {
             bossIntroShown_ = true;
-            toast(DI_EVENT_BOSS, "%s, %s — the fight begins.", kRegions[region_].bossTitle,
+            toast(DI_EVENT_BOSS, "%s, %s — the fight begins.", regionArt(region_).bossTitle.c_str(),
                   boss_->name.c_str());
             postSound(audio::Sound::BossRoar, en.e.position, 1.f, 0.85f);
             camera_.shake(0.7f, 3.f);
@@ -1672,7 +1698,7 @@ void GameRuntime::damagePlayer(float amount, const math::Vec3& from) {
         dead_ = true;
         player_.stats().health = 0.f;
         postSound(audio::Sound::PlayerDeath, player_.position(), 1.f, 1.f);
-        toast(DI_EVENT_DANGER, "You have fallen in the %s.", kRegions[region_].name);
+        toast(DI_EVENT_DANGER, "You have fallen in the %s.", regionArt(region_).name.c_str());
         writeSave();
     }
 }
@@ -1941,7 +1967,7 @@ void GameRuntime::interact() {
                 stage_ = 0;
                 unlockedRegions_ = std::max(unlockedRegions_, region_ + 1);
                 setupQuests(region_);
-                toast(DI_EVENT_INFO, "You enter the %s.", kRegions[region_].name);
+                toast(DI_EVENT_INFO, "You enter the %s.", regionArt(region_).name.c_str());
                 postSound(audio::Sound::QuestAccept, player_.position(), 0.6f, 1.f);
             } else {
                 campaignComplete_ = true;
@@ -2061,7 +2087,7 @@ void GameRuntime::travel(int region) {
     dead_ = false;
     player_.stats().health = player_.stats().maxHealth;
     resource_.current = resource_.maximum;
-    toast(DI_EVENT_INFO, "You arrive in the %s.", kRegions[region_].name);
+    toast(DI_EVENT_INFO, "You arrive in the %s.", regionArt(region_).name.c_str());
     saveDirtyTimer_ = 0.2f;
 }
 
@@ -2072,11 +2098,11 @@ void GameRuntime::startSpire() {
     spireMode_ = true;
     spireRun_ = spire_.startRun(1);
     spireFloor_ = spireRun_.floor;
-    // Map the run's biome string through kRegions ids — not a hand-copied
-    // list, whose order disagreed with kRegions (frozen_spire and
+    // Map the run's biome string through the campaign region catalogue — not a
+    // hand-copied list, whose order disagreed with the regions (frozen_spire and
     // sunken_crypts were swapped).
     for (int i = 0; i < 5; ++i)
-        if (spireRun_.biome == kRegions[i].id) { region_ = i; break; }
+        if (spireRun_.biome == regionArt(i).id) { region_ = i; break; }
     stage_ = spireFloor_;
     generateLevel(region_, spireFloor_, true);
     dead_ = false;
@@ -2096,7 +2122,7 @@ void GameRuntime::exitSpire() {
     dead_ = false;
     player_.stats().health = player_.stats().maxHealth;
     resource_.current = resource_.maximum;
-    toast(DI_EVENT_INFO, "You step back into the %s.", kRegions[region_].name);
+    toast(DI_EVENT_INFO, "You step back into the %s.", regionArt(region_).name.c_str());
     postSound(audio::Sound::Portal, player_.position(), 0.75f, 1.f);
     saveDirtyTimer_ = 0.2f;
 }
@@ -2785,7 +2811,7 @@ void GameRuntime::enterPlanet(uint64_t seed) {
 // Vehicles
 std::string GameRuntime::regionName(int index) const {
     if (index < 0 || index >= 5) return std::string();
-    return kRegions[index].name;
+    return regionArt(index).name;
 }
 
 bool GameRuntime::vehicleAcquire(int vehicleIndex) {
@@ -2815,7 +2841,7 @@ bool GameRuntime::vehicleTravel(int region) {
         toast(DI_EVENT_INFO, "%s", reason.c_str());
         return false;
     }
-    toast(DI_EVENT_INFO, "Departing for the %s", kRegions[region].name);
+    toast(DI_EVENT_INFO, "Departing for the %s", regionArt(region).name.c_str());
     return true;
 }
 
@@ -3450,12 +3476,12 @@ void GameRuntime::rebuildInstances() {
         const bool boss = en.boss;
         math::Vec3 dir = en.e.targetDir; dir.y = 0;
         const float yaw = (dir.length() > 1e-3f) ? std::atan2(dir.x, dir.z) : 0.f;
-        const int skin = kArchSkin[std::max(0, std::min(3, en.arch))];
+        const int skin = archetypeSkin(en.arch);
 
         uint32_t col = boss ? R.accent : shade(R.enemyColor[skin], en.elite ? 1.18f : 1.f);
         if (en.hitFlash > 0.f) col = shade(col, 1.f + en.hitFlash * 3.5f);
 
-        const float s = boss ? 1.f : kArch[std::max(0, std::min(3, en.arch))].size;
+        const float s = boss ? 1.f : archetypes()[(size_t)std::max(0, std::min(3, en.arch))].size;
         const float bodyH = boss ? 3.4f : (1.10f * s * (en.elite ? 1.3f : 1.f));
         const float bodyW = boss ? 2.1f : (0.85f * s * (en.elite ? 1.25f : 1.f));
 
@@ -3552,7 +3578,7 @@ void GameRuntime::rebuildInstances() {
                                       DI_MESH_SPHERE, DI_FLAG_UNLIT, time_ * 4.f));
         } else {
             const int r = std::max(0, std::min(5, (int)pk.item.rarity));
-            const uint32_t c = kRarityColor[r];
+            const uint32_t c = rarityColorFor(r);
             instAdd_.push_back(mkInst(pk.pos.x, 0.02f, pk.pos.z, 0.f,
                                       2.2f, 1.f, 2.2f, withAlpha(c, 150), 1.6f,
                                       DI_MESH_QUAD, DI_FLAG_UNLIT, time_ * 2.f));
@@ -3764,7 +3790,7 @@ bool GameRuntime::fillHud(DIHud& out) const {
     copyStr(out.regionName, sizeof(out.regionName),
             spireMode_ ? std::string("Infinity Spire — Floor ") + std::to_string(spireFloor_)
             : planetActive_ ? planet_.name
-                            : std::string(kRegions[region_].name));
+                            : std::string(regionArt(region_).name.c_str()));
 
     const QuestTrack* q = nullptr;
     for (const auto& t : quests_) if (!t.done) { q = &t; break; }
@@ -3785,7 +3811,7 @@ bool GameRuntime::fillHud(DIHud& out) const {
             out.bossActive = 1;
             out.bossFrac = std::max(0.f, std::min(1.f, b.e.stats.hp / b.e.stats.maxHp));
             copyStr(out.bossName, sizeof(out.bossName),
-                    std::string(boss_->name) + ", " + kRegions[region_].bossTitle);
+                    std::string(boss_->name) + ", " + regionArt(region_).bossTitle.c_str());
             out.bossX = b.e.position.x;
             out.bossZ = b.e.position.z;
         }

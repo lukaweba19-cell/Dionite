@@ -49,7 +49,10 @@
         "nodes",
         "compendiumTargets",
         "compendiumTiers",
-        "campaignBiomes"
+        "campaignBiomes",
+        "campaignRegions",
+        "enemyArchetypes",
+        "campaignQuests"
       ]
     }
   ]

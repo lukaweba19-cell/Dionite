@@ -29,6 +29,11 @@ array. No registry in this report falls back to a compiled table.
 | Campaign biome presentation | `catalogues.json` / `campaignBiomes` | 5 | `BiomeRegistry` now loads fog/ambient colours, music, difficulty, enemy pool and loot boosts. |
 | Item bases and affixes | `loot_tables.json` / `weapons`, `affixes` | 7 / 9 | `LootRoller` reads the same validated pack as the weapon registry instead of keeping a second hardcoded list. |
 | Class starting weapon / player colour | `classes.json` / `classes[].startingWeapon`, `classes[].playerColor` | 5 | Boot validates every referenced weapon template; rendering and loadout read the class definition. |
+| Campaign region art and rosters | `catalogues.json` / `campaignRegions` | 5 | Palette colours, fog/ambient/sun values, enemy colour slots, mob roster and boss names now load into `RegionArt`. |
+| Enemy archetypes | `catalogues.json` / `enemyArchetypes` | 4 | Ranged flag, HP/damage/speed/size/range multipliers and colour-slot mapping. |
+| Campaign quest tracks | `catalogues.json` / `campaignQuests` | 15 | Three explicit quests per region with stable IDs, objectives, targets and rewards. |
+| Rarity socket/affix counts | `loot_tables.json` / `rarities` | 6 | `socketsFor`/`affixesFor` read the validated rarity rows; no parallel rule array. |
+| Runtime rarity colours | `loot_tables.json` / `rarities` | 6 | HUD colours parse the same validated rarity rows. |
 
 The JSON is the source of truth for these tables. `src/Core/Content/CatalogData.h`
 is a read-only view over the already validated documents, not a fallback: the
@@ -38,12 +43,9 @@ manifest and `ContentDb` still decide whether boot is allowed to continue.
 
 | Code-bound table | Location | Reason |
 | --- | --- | --- |
-| Campaign `RegionArt` (floor/wall/fog colours, mob names, boss titles) | `src/Game/GameRuntime.cpp` | The table is tied to the procedural campaign renderer (`DungeonMeshBuilder` palette, planet recolouring, boss flow). It is presentation plus boss-flow data rather than a standalone catalogue; moving it needs a renderer-facing schema and is separate from the gameplay registries above. |
-| Enemy archetypes and skin mapping | `src/Game/GameRuntime.cpp` (`kArch`, `kArchSkin`) | Combat tuning consumed directly by spawn, AI and collision code; values are compiled behaviour (speed, size, range, HP/damage multipliers), not catalogue rows. |
-| Region enemy roster / boss selection | `src/Game/GameRuntime.cpp` (`RegionArt::mob`, `boss`) | Roster names are bound to the campaign encounter flow and the same art row above. No quest, save or RNG decision reads them as an independent content ID. |
-| Quest tracks | `src/Game/GameRuntime.cpp` (`setupQuests`) | Quests are generated from region progress (kill/boss/chest targets and reward formulas), not a fixed table. Moving them would introduce a quest-definition format that does not exist yet. |
-| Socket / affix counts by rarity | `src/Loot/Items/ItemBase.h` (`socketsFor`, `affixesFor`) | Pure rule mapping used by the loot roller; the rarity rows themselves live in `loot_tables.json`. |
-| Rarity display colours in the runtime | `src/Game/GameRuntime.cpp` (`kRarityColor`) | Renderer presentation constant; the canonical rarity definitions (weight, colour, sockets, affixes) live in `loot_tables.json`, but the runtime HUD uses packed colours. |
+| Boss attack-pattern cadence | `src/Game/GameRuntime.cpp` (`setupBoss`) | The advance/slam/volley/charge sequence is compiled attack behaviour, not a content catalogue: each pattern name maps to mechanics implemented in `updateBoss`. It would need an executable pattern/script format before it could move out of code. |
+| Region-to-ambient-audio mapping | `src/Game/GameRuntime.cpp` (`ambientForRegion`) | Maps the five campaign region indices to the compiled audio enum. The region IDs and presentation data are JSON; the audio backend binding is code. |
+| Socket/affix rolling rules | `src/Loot/Items/ItemBase.cpp` | The number of sockets/affixes is JSON (`loot_tables.json`), but the roll order, retry cap and level scaling are gameplay rules. |
 
 These entries stay in code intentionally and are listed here so there is no
 unlisted hardcoding. They are candidates for a later content-schema slice; the

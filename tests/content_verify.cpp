@@ -68,6 +68,13 @@ int main() {
     check(db.classById("crusader")->value("startingWeapon", std::string()) == "rifle" &&
           db.classById("crusader")->value("playerColor", std::string()) == "#CEA656",
           "class weapon and player colour come from JSON");
+    check(db.catalogues()["campaignRegions"].size() == 5 &&
+          db.catalogues()["enemyArchetypes"].size() == 4 &&
+          db.catalogues()["campaignQuests"].size() == 15,
+          "campaign regions, archetypes and quests load from JSON");
+    check(db.catalogues()["campaignRegions"][0].value("boss", std::string()) == "Mossheart" &&
+          db.catalogues()["campaignQuests"][0].value("target", 0) == 14,
+          "campaign region and quest values come from JSON");
 
     // A missing manifest must fail by name, not silently use defaults.
     const std::string empty = "build/content_empty";

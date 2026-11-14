@@ -11127,5 +11127,345 @@
         "mythic"
       ]
     }
+  ],
+  "campaignRegions": [
+    {
+      "id": "verdant_wilds",
+      "name": "Verdant Wilds",
+      "floorA": "#143C2C",
+      "floorB": "#0F3426",
+      "wall": "#1E2C24",
+      "trim": "#304C3A",
+      "accent": "#34D399",
+      "fog": "#07160F",
+      "fogDensity": 0.021,
+      "ambient": 0.44,
+      "sunIntensity": 1.15,
+      "sunColor": "#FFF3D6",
+      "enemyColors": [
+        "#7EA078",
+        "#586E54",
+        "#98AC7A",
+        "#3E9270"
+      ],
+      "mob": [
+        "Ghoul",
+        "Dire Wolf",
+        "Rot Archer",
+        "Mire Stalker"
+      ],
+      "boss": "Mossheart",
+      "bossTitle": "Verdant Tyrant"
+    },
+    {
+      "id": "ashen_wastes",
+      "name": "Ashen Wastes",
+      "floorA": "#2C1B13",
+      "floorB": "#251712",
+      "wall": "#30221C",
+      "trim": "#4A3427",
+      "accent": "#F97316",
+      "fog": "#170B06",
+      "fogDensity": 0.026,
+      "ambient": 0.37,
+      "sunIntensity": 1.05,
+      "sunColor": "#FFD3A8",
+      "enemyColors": [
+        "#987A64",
+        "#CA5C34",
+        "#E88E52",
+        "#7A5C50"
+      ],
+      "mob": [
+        "Ash Zombie",
+        "Cinder Hound",
+        "Ember Archer",
+        "Slag Brute"
+      ],
+      "boss": "The Cinder King",
+      "bossTitle": "Lord of Cinders"
+    },
+    {
+      "id": "sunken_crypts",
+      "name": "Sunken Crypts",
+      "floorA": "#0D2C30",
+      "floorB": "#0A2528",
+      "wall": "#13343A",
+      "trim": "#1E484E",
+      "accent": "#2DD4BF",
+      "fog": "#041416",
+      "fogDensity": 0.033,
+      "ambient": 0.31,
+      "sunIntensity": 0.82,
+      "sunColor": "#BFF6EE",
+      "enemyColors": [
+        "#5C9898",
+        "#48B6A2",
+        "#CACFC0",
+        "#347A84"
+      ],
+      "mob": [
+        "Drowned One",
+        "Crypt Leech",
+        "Bone Archer",
+        "Mire Warden"
+      ],
+      "boss": "Vashj",
+      "bossTitle": "Drowned Oracle"
+    },
+    {
+      "id": "frozen_spire",
+      "name": "Frozen Spire",
+      "floorA": "#1C2C42",
+      "floorB": "#172539",
+      "wall": "#25354A",
+      "trim": "#3A4E6A",
+      "accent": "#38BDF8",
+      "fog": "#0A1220",
+      "fogDensity": 0.02,
+      "ambient": 0.49,
+      "sunIntensity": 1.3,
+      "sunColor": "#E8F6FF",
+      "enemyColors": [
+        "#ACD8F0",
+        "#7AA6CA",
+        "#CAE8F6",
+        "#8ECAE8"
+      ],
+      "mob": [
+        "Frost Wraith",
+        "Ice Troll",
+        "Winter Archer",
+        "Rime Hound"
+      ],
+      "boss": "Rimefang",
+      "bossTitle": "The Devourer"
+    },
+    {
+      "id": "sky_citadel",
+      "name": "Sky Citadel",
+      "floorA": "#4C3C26",
+      "floorB": "#453722",
+      "wall": "#5C4B32",
+      "trim": "#7A6644",
+      "accent": "#FDE047",
+      "fog": "#2C2314",
+      "fogDensity": 0.016,
+      "ambient": 0.56,
+      "sunIntensity": 1.4,
+      "sunColor": "#FFF8E1",
+      "enemyColors": [
+        "#F2E8CA",
+        "#9898A7",
+        "#F7D98E",
+        "#D4CFC0"
+      ],
+      "mob": [
+        "Fallen Seraph",
+        "Storm Golem",
+        "Sun Zealot",
+        "Cloud Stalker"
+      ],
+      "boss": "Aurelius",
+      "bossTitle": "Last Seraph"
+    }
+  ],
+  "enemyArchetypes": [
+    {
+      "id": "grunt",
+      "name": "Grunt",
+      "ranged": false,
+      "hpMul": 1.0,
+      "dmgMul": 1.0,
+      "speed": 3.6,
+      "size": 1.0,
+      "attackRange": 2.1,
+      "skin": 0
+    },
+    {
+      "id": "brute",
+      "name": "Brute",
+      "ranged": false,
+      "hpMul": 2.4,
+      "dmgMul": 1.6,
+      "speed": 2.6,
+      "size": 1.45,
+      "attackRange": 2.7,
+      "skin": 3
+    },
+    {
+      "id": "ranged",
+      "name": "Ranged",
+      "ranged": true,
+      "hpMul": 0.7,
+      "dmgMul": 0.9,
+      "speed": 3.0,
+      "size": 0.95,
+      "attackRange": 14.0,
+      "skin": 2
+    },
+    {
+      "id": "stalker",
+      "name": "Stalker",
+      "ranged": false,
+      "hpMul": 1.35,
+      "dmgMul": 1.2,
+      "speed": 5.2,
+      "size": 1.05,
+      "attackRange": 2.3,
+      "skin": 1
+    }
+  ],
+  "campaignQuests": [
+    {
+      "id": "q_kill_verdant_wilds",
+      "region": 0,
+      "title": "Cull the Verdant Wilds",
+      "objective": "kill",
+      "target": 14,
+      "rewardGold": 180,
+      "rewardXp": 150,
+      "bossQuest": false
+    },
+    {
+      "id": "q_boss_verdant_wilds",
+      "region": 0,
+      "title": "Slay Mossheart",
+      "objective": "boss",
+      "target": 1,
+      "rewardGold": 500,
+      "rewardXp": 520,
+      "bossQuest": true
+    },
+    {
+      "id": "q_chest_verdant_wilds",
+      "region": 0,
+      "title": "Reliquary Hunter",
+      "objective": "chest",
+      "target": 3,
+      "rewardGold": 220,
+      "rewardXp": 180,
+      "bossQuest": false
+    },
+    {
+      "id": "q_kill_ashen_wastes",
+      "region": 1,
+      "title": "Cull the Ashen Wastes",
+      "objective": "kill",
+      "target": 20,
+      "rewardGold": 320,
+      "rewardXp": 340,
+      "bossQuest": false
+    },
+    {
+      "id": "q_boss_ashen_wastes",
+      "region": 1,
+      "title": "Slay The Cinder King",
+      "objective": "boss",
+      "target": 1,
+      "rewardGold": 840,
+      "rewardXp": 950,
+      "bossQuest": true
+    },
+    {
+      "id": "q_chest_ashen_wastes",
+      "region": 1,
+      "title": "Reliquary Hunter",
+      "objective": "chest",
+      "target": 3,
+      "rewardGold": 310,
+      "rewardXp": 300,
+      "bossQuest": false
+    },
+    {
+      "id": "q_kill_sunken_crypts",
+      "region": 2,
+      "title": "Cull the Sunken Crypts",
+      "objective": "kill",
+      "target": 26,
+      "rewardGold": 460,
+      "rewardXp": 530,
+      "bossQuest": false
+    },
+    {
+      "id": "q_boss_sunken_crypts",
+      "region": 2,
+      "title": "Slay Vashj",
+      "objective": "boss",
+      "target": 1,
+      "rewardGold": 1180,
+      "rewardXp": 1380,
+      "bossQuest": true
+    },
+    {
+      "id": "q_chest_sunken_crypts",
+      "region": 2,
+      "title": "Reliquary Hunter",
+      "objective": "chest",
+      "target": 3,
+      "rewardGold": 400,
+      "rewardXp": 420,
+      "bossQuest": false
+    },
+    {
+      "id": "q_kill_frozen_spire",
+      "region": 3,
+      "title": "Cull the Frozen Spire",
+      "objective": "kill",
+      "target": 32,
+      "rewardGold": 600,
+      "rewardXp": 720,
+      "bossQuest": false
+    },
+    {
+      "id": "q_boss_frozen_spire",
+      "region": 3,
+      "title": "Slay Rimefang",
+      "objective": "boss",
+      "target": 1,
+      "rewardGold": 1520,
+      "rewardXp": 1810,
+      "bossQuest": true
+    },
+    {
+      "id": "q_chest_frozen_spire",
+      "region": 3,
+      "title": "Reliquary Hunter",
+      "objective": "chest",
+      "target": 3,
+      "rewardGold": 490,
+      "rewardXp": 540,
+      "bossQuest": false
+    },
+    {
+      "id": "q_kill_sky_citadel",
+      "region": 4,
+      "title": "Cull the Sky Citadel",
+      "objective": "kill",
+      "target": 38,
+      "rewardGold": 740,
+      "rewardXp": 910,
+      "bossQuest": false
+    },
+    {
+      "id": "q_boss_sky_citadel",
+      "region": 4,
+      "title": "Slay Aurelius",
+      "objective": "boss",
+      "target": 1,
+      "rewardGold": 1860,
+      "rewardXp": 2240,
+      "bossQuest": true
+    },
+    {
+      "id": "q_chest_sky_citadel",
+      "region": 4,
+      "title": "Reliquary Hunter",
+      "objective": "chest",
+      "target": 3,
+      "rewardGold": 580,
+      "rewardXp": 660,
+      "bossQuest": false
+    }
   ]
 }

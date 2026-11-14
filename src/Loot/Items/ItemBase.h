@@ -3,6 +3,7 @@
 // ============================================================================
 #pragma once
 #include "Core/Math/Random.h"
+#include "Core/Content/CatalogData.h"
 #include <string>
 #include <vector>
 
@@ -22,14 +23,19 @@ inline const char* rarityName(Rarity r) {
     return "?";
 }
 
+inline int rarityRule(Rarity r, const char* key) {
+    const auto& rows = core::lootArray("rarities");
+    const int index = (int)r;
+    if (index >= 0 && index < (int)rows.size()) return rows[(size_t)index].value(key, 0);
+    return 0;
+}
+
 inline int socketsFor(Rarity r) {
-    static const int arr[] = {0, 1, 2, 3, 4, 6};
-    return arr[(int)r];
+    return rarityRule(r, "sockets");
 }
 
 inline int affixesFor(Rarity r) {
-    static const int arr[] = {0, 1, 2, 3, 4, 5};
-    return arr[(int)r];
+    return rarityRule(r, "affixes");
 }
 
 struct Affix {
