@@ -29,11 +29,13 @@ array. No registry in this report falls back to a compiled table.
 | Campaign biome presentation | `catalogues.json` / `campaignBiomes` | 5 | `BiomeRegistry` now loads fog/ambient colours, music, difficulty, enemy pool and loot boosts. |
 | Item bases and affixes | `loot_tables.json` / `weapons`, `affixes` | 7 / 9 | `LootRoller` reads the same validated pack as the weapon registry instead of keeping a second hardcoded list. |
 | Class starting weapon / player colour | `classes.json` / `classes[].startingWeapon`, `classes[].playerColor` | 5 | Boot validates every referenced weapon template; rendering and loadout read the class definition. |
-| Campaign region art and rosters | `catalogues.json` / `campaignRegions` | 5 | Palette colours, fog/ambient/sun values, enemy colour slots, mob roster and boss names now load into `RegionArt`. |
+| Campaign region art and rosters | `catalogues.json` / `campaignRegions` | 5 | Palette colours, fog/ambient/sun values, enemy colour slots, mob roster, boss names and ambient-audio IDs now load into `RegionArt`. |
 | Enemy archetypes | `catalogues.json` / `enemyArchetypes` | 4 | Ranged flag, HP/damage/speed/size/range multipliers and colour-slot mapping. |
 | Campaign quest tracks | `catalogues.json` / `campaignQuests` | 15 | Three explicit quests per region with stable IDs, objectives, targets and rewards. |
+| Boss phase cadence | `catalogues.json` / `bossPatterns` | 1 set | Phase 1/2 pattern IDs and durations load into `BossInstance`; the mechanics behind each ID remain code. |
 | Rarity socket/affix counts | `loot_tables.json` / `rarities` | 6 | `socketsFor`/`affixesFor` read the validated rarity rows; no parallel rule array. |
 | Runtime rarity colours | `loot_tables.json` / `rarities` | 6 | HUD colours parse the same validated rarity rows. |
+| Rarity roll weights | `loot_tables.json` / `rarities` | 6 | Base weights and luck coefficients come from JSON; draw order and fallback are unchanged. |
 
 The JSON is the source of truth for these tables. `src/Core/Content/CatalogData.h`
 is a read-only view over the already validated documents, not a fallback: the
@@ -43,9 +45,8 @@ manifest and `ContentDb` still decide whether boot is allowed to continue.
 
 | Code-bound table | Location | Reason |
 | --- | --- | --- |
-| Boss attack-pattern cadence | `src/Game/GameRuntime.cpp` (`setupBoss`) | The advance/slam/volley/charge sequence is compiled attack behaviour, not a content catalogue: each pattern name maps to mechanics implemented in `updateBoss`. It would need an executable pattern/script format before it could move out of code. |
-| Region-to-ambient-audio mapping | `src/Game/GameRuntime.cpp` (`ambientForRegion`) | Maps the five campaign region indices to the compiled audio enum. The region IDs and presentation data are JSON; the audio backend binding is code. |
-| Socket/affix rolling rules | `src/Loot/Items/ItemBase.cpp` | The number of sockets/affixes is JSON (`loot_tables.json`), but the roll order, retry cap and level scaling are gameplay rules. |
+| Boss pattern mechanics | `src/Game/GameRuntime.cpp` (`updateBoss`) | Pattern IDs and cadence are JSON, but `advance`/`slam`/`volley`/`charge` map to compiled telegraph, projectile and boss-phase behaviour. |
+| Socket/affix rolling rules | `src/Loot/Items/ItemBase.cpp` | Counts, weights and luck coefficients are JSON; the no-repeat retry cap, level scaling and roll order are gameplay rules. |
 
 These entries stay in code intentionally and are listed here so there is no
 unlisted hardcoding. They are candidates for a later content-schema slice; the

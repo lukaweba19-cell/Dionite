@@ -58,12 +58,32 @@ struct Item {
     int socketCount = 0;
 };
 
+struct RarityRollRule {
+    float weight = 0.f;
+    float luckWeight = 0.f;
+};
+
+inline const std::vector<RarityRollRule>& rarityRollRules() {
+    static const std::vector<RarityRollRule> rules = [] {
+        std::vector<RarityRollRule> out;
+        for (const auto& row : core::lootArray("rarities")) {
+            out.push_back({ row.value("weight", 0.f), row.value("luckWeight", 0.f) });
+        }
+        return out;
+    }();
+    return rules;
+}
+
 class LootRoller {
 public:
     LootRoller(uint64_t seed) : rng_(seed) {}
 
     Rarity rollRarity(float luck = 0.f) {
-        float weights[6] = {60.f, 25.f, 10.f, 4.f, 0.9f + luck * 1.5f, 0.1f + luck * 0.5f};
+        const auto& rules = rarityRollRules();
+        float weights[6] = {};
+        for (int i = 0; i < 6 && i < (int)rules.size(); ++i) {
+            weights[i] = rules[(size_t)i].weight + luck * rules[(size_t)i].luckWeight;
+        }
         float sum = 0; for (float w : weights) sum += w;
         float r = rng_.rangeF(0, sum);
         for (int i = 0; i < 6; ++i) { if ((r -= weights[i]) <= 0) return (Rarity)i; }

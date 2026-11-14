@@ -101,6 +101,7 @@ struct RegionArt {
     std::string mob[4];
     std::string boss;
     std::string bossTitle;
+    std::string ambientId;
 };
 
 uint32_t colorText(const nlohmann::json& row, const char* key) {
@@ -135,6 +136,7 @@ std::vector<RegionArt> buildRegionArts() {
         }
         art.boss = row.value("boss", std::string());
         art.bossTitle = row.value("bossTitle", std::string());
+        art.ambientId = row.value("ambientAudio", std::string());
         out.push_back(std::move(art));
     }
     return out;
@@ -275,13 +277,28 @@ void copyStr(char* dst, size_t n, const std::string& s) {
 }
 
 audio::Ambient ambientForRegion(int region) {
-    switch (std::max(0, std::min(4, region))) {
-        case 0:  return audio::Ambient::Forest;
-        case 1:  return audio::Ambient::Ash;
-        case 2:  return audio::Ambient::Crypt;
-        case 3:  return audio::Ambient::Ice;
-        default: return audio::Ambient::Sky;
+    const std::string& id = regionArt(region).ambientId;
+    if (id == "forest") return audio::Ambient::Forest;
+    if (id == "ash") return audio::Ambient::Ash;
+    if (id == "crypt") return audio::Ambient::Crypt;
+    if (id == "ice") return audio::Ambient::Ice;
+    if (id == "sky") return audio::Ambient::Sky;
+    return audio::Ambient::Forest;
+}
+
+std::vector<combat::BossPattern> bossPatternsFor(const char* phase) {
+    std::vector<combat::BossPattern> out;
+    for (const auto& row : core::catalogueArray("bossPatterns")) {
+        if (const auto it = row.find(phase); it != row.end() && it->is_array()) {
+            for (const auto& p : *it) {
+                combat::BossPattern pattern;
+                pattern.id = p.value("id", std::string());
+                pattern.duration = p.value("duration", 1.f);
+                out.push_back(std::move(pattern));
+            }
+        }
     }
+    return out;
 }
 
 } // namespace
@@ -682,12 +699,8 @@ void GameRuntime::setupBoss(const world::Dungeon& d, int region, int floorNo) {
     boss_->currentPattern = 0;
     // Pattern cadence only; the actual mechanics live in updateBoss() so they
     // can spawn telegraphs and projectiles through the runtime.
-    boss_->phase1Patterns = {
-        { "advance", 4.5f, {} }, { "slam", 4.5f, {} }, { "volley", 4.5f, {} }
-    };
-    boss_->phase2Patterns = {
-        { "advance", 3.2f, {} }, { "slam", 3.2f, {} }, { "volley", 3.2f, {} }, { "charge", 3.2f, {} }
-    };
+    boss_->phase1Patterns = bossPatternsFor("phase1");
+    boss_->phase2Patterns = bossPatternsFor("phase2");
 }
 
 // ===========================================================================

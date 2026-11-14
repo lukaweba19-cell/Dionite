@@ -73,8 +73,13 @@ int main() {
           db.catalogues()["campaignQuests"].size() == 15,
           "campaign regions, archetypes and quests load from JSON");
     check(db.catalogues()["campaignRegions"][0].value("boss", std::string()) == "Mossheart" &&
+          db.catalogues()["campaignRegions"][0].value("ambientAudio", std::string()) == "forest" &&
           db.catalogues()["campaignQuests"][0].value("target", 0) == 14,
           "campaign region and quest values come from JSON");
+    check(db.catalogues()["bossPatterns"].size() == 1 &&
+          db.catalogues()["bossPatterns"][0]["phase1"].size() == 3 &&
+          db.catalogues()["bossPatterns"][0]["phase2"].size() == 4,
+          "boss phase patterns load from JSON");
 
     // A missing manifest must fail by name, not silently use defaults.
     const std::string empty = "build/content_empty";

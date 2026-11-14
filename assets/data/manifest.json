@@ -52,7 +52,8 @@
         "campaignBiomes",
         "campaignRegions",
         "enemyArchetypes",
-        "campaignQuests"
+        "campaignQuests",
+        "bossPatterns"
       ]
     }
   ]

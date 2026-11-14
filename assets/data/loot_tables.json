@@ -6,42 +6,48 @@
       "weight": 60.0,
       "color": "#B0B0B0",
       "sockets": 0,
-      "affixes": 0
+      "affixes": 0,
+      "luckWeight": 0.0
     },
     {
       "id": "magic",
       "weight": 25.0,
       "color": "#3B82F6",
       "sockets": 1,
-      "affixes": 1
+      "affixes": 1,
+      "luckWeight": 0.0
     },
     {
       "id": "rare",
       "weight": 10.0,
       "color": "#FBBF24",
       "sockets": 2,
-      "affixes": 2
+      "affixes": 2,
+      "luckWeight": 0.0
     },
     {
       "id": "epic",
       "weight": 4.0,
       "color": "#A855F7",
       "sockets": 3,
-      "affixes": 3
+      "affixes": 3,
+      "luckWeight": 0.0
     },
     {
       "id": "legendary",
       "weight": 0.9,
       "color": "#F97316",
       "sockets": 4,
-      "affixes": 4
+      "affixes": 4,
+      "luckWeight": 1.5
     },
     {
       "id": "mythic",
       "weight": 0.1,
       "color": "#E11D48",
       "sockets": 6,
-      "affixes": 5
+      "affixes": 5,
+      "luckWeight": 0.5
     }
   ],
   "weapons": [

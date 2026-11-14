@@ -11139,7 +11139,6 @@
       "accent": "#34D399",
       "fog": "#07160F",
       "fogDensity": 0.021,
-      "ambient": 0.44,
       "sunIntensity": 1.15,
       "sunColor": "#FFF3D6",
       "enemyColors": [
@@ -11155,7 +11154,8 @@
         "Mire Stalker"
       ],
       "boss": "Mossheart",
-      "bossTitle": "Verdant Tyrant"
+      "bossTitle": "Verdant Tyrant",
+      "ambientAudio": "forest"
     },
     {
       "id": "ashen_wastes",
@@ -11167,7 +11167,6 @@
       "accent": "#F97316",
       "fog": "#170B06",
       "fogDensity": 0.026,
-      "ambient": 0.37,
       "sunIntensity": 1.05,
       "sunColor": "#FFD3A8",
       "enemyColors": [
@@ -11183,7 +11182,8 @@
         "Slag Brute"
       ],
       "boss": "The Cinder King",
-      "bossTitle": "Lord of Cinders"
+      "bossTitle": "Lord of Cinders",
+      "ambientAudio": "ash"
     },
     {
       "id": "sunken_crypts",
@@ -11195,7 +11195,6 @@
       "accent": "#2DD4BF",
       "fog": "#041416",
       "fogDensity": 0.033,
-      "ambient": 0.31,
       "sunIntensity": 0.82,
       "sunColor": "#BFF6EE",
       "enemyColors": [
@@ -11211,7 +11210,8 @@
         "Mire Warden"
       ],
       "boss": "Vashj",
-      "bossTitle": "Drowned Oracle"
+      "bossTitle": "Drowned Oracle",
+      "ambientAudio": "crypt"
     },
     {
       "id": "frozen_spire",
@@ -11223,7 +11223,6 @@
       "accent": "#38BDF8",
       "fog": "#0A1220",
       "fogDensity": 0.02,
-      "ambient": 0.49,
       "sunIntensity": 1.3,
       "sunColor": "#E8F6FF",
       "enemyColors": [
@@ -11239,7 +11238,8 @@
         "Rime Hound"
       ],
       "boss": "Rimefang",
-      "bossTitle": "The Devourer"
+      "bossTitle": "The Devourer",
+      "ambientAudio": "ice"
     },
     {
       "id": "sky_citadel",
@@ -11251,7 +11251,6 @@
       "accent": "#FDE047",
       "fog": "#2C2314",
       "fogDensity": 0.016,
-      "ambient": 0.56,
       "sunIntensity": 1.4,
       "sunColor": "#FFF8E1",
       "enemyColors": [
@@ -11267,7 +11266,8 @@
         "Cloud Stalker"
       ],
       "boss": "Aurelius",
-      "bossTitle": "Last Seraph"
+      "bossTitle": "Last Seraph",
+      "ambientAudio": "sky"
     }
   ],
   "enemyArchetypes": [
@@ -11466,6 +11466,44 @@
       "rewardGold": 580,
       "rewardXp": 660,
       "bossQuest": false
+    }
+  ],
+  "bossPatterns": [
+    {
+      "id": "campaign_boss_patterns",
+      "name": "Campaign Boss Patterns",
+      "phase1": [
+        {
+          "id": "advance",
+          "duration": 4.5
+        },
+        {
+          "id": "slam",
+          "duration": 4.5
+        },
+        {
+          "id": "volley",
+          "duration": 4.5
+        }
+      ],
+      "phase2": [
+        {
+          "id": "advance",
+          "duration": 3.2
+        },
+        {
+          "id": "slam",
+          "duration": 3.2
+        },
+        {
+          "id": "volley",
+          "duration": 3.2
+        },
+        {
+          "id": "charge",
+          "duration": 3.2
+        }
+      ]
     }
   ]
 }
