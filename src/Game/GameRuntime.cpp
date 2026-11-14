@@ -197,7 +197,11 @@ const RegionArt& artFor(int region) {
 } // namespace
 
 // Archetypes: grunt / brute / ranged / stalker
-struct Archetype { bool ranged; float hpMul, dmgMul, speed, size, attackRange; };
+struct Archetype {
+    bool ranged;
+    float hpMul, dmgMul, speed, size, attackRange;
+    float resist[7] = {};
+};
 
 std::vector<Archetype> buildArchetypes() {
     std::vector<Archetype> out;
@@ -209,6 +213,13 @@ std::vector<Archetype> buildArchetypes() {
         a.speed = row.value("speed", 3.f);
         a.size = row.value("size", 1.f);
         a.attackRange = row.value("attackRange", 2.f);
+        if (const auto it = row.find("resistances"); it != row.end() && it->is_object()) {
+            for (const auto& [name, value] : it->items()) {
+                combat::DamageType type;
+                if (!combat::parseDamageType(name, type) || type == combat::DamageType::None) continue;
+                a.resist[(int)type] = value.get<float>();
+            }
+        }
         out.push_back(a);
     }
     return out;
@@ -228,6 +239,20 @@ const std::vector<int>& archetypeSkins() {
         return out;
     }();
     return skins;
+}
+
+combat::DamageType combatDamageType(progression::DamageType type) {
+    switch (type) {
+        case progression::DamageType::Physical: return combat::DamageType::Physical;
+        case progression::DamageType::Fire:     return combat::DamageType::Fire;
+        case progression::DamageType::Cold:     return combat::DamageType::Cold;
+        case progression::DamageType::Shock:    return combat::DamageType::Shock;
+        case progression::DamageType::Holy:     return combat::DamageType::Holy;
+        case progression::DamageType::Shadow:   return combat::DamageType::Shadow;
+        case progression::DamageType::Poison:   return combat::DamageType::Poison;
+        case progression::DamageType::None:     return combat::DamageType::None;
+    }
+    return combat::DamageType::Physical;
 }
 
 int archetypeSkin(int arch) {
@@ -714,6 +739,7 @@ void GameRuntime::spawnEnemies(const world::Dungeon& d, int region, int floorNo)
         en.e.stats.stateTimer = 0.f;
         en.e.fireTimer = rng_.rangeF(0.2f, 1.4f);
         en.e.targetDir = math::Vec3(1, 0, 0);
+        for (int r = 0; r < 7; ++r) en.resist[r] = A.resist[r];
         en.elite = elite;
         if (elite) {
             en.e.stats.maxHp *= 3.2f;
@@ -1361,6 +1387,7 @@ void GameRuntime::updateCombat(float dt) {
                 p->position = o;
                 p->velocity = v;
                 p->damage = dmg * playerDamageMult();
+                p->damageType = weapon_.damageType;
                 p->radius = 0.55f;
                 p->lifetime = 1.7f;
                 p->pierce = 0;
@@ -1465,7 +1492,8 @@ bool GameRuntime::tryAbility(int slot) {
             const bool crit = rng_.range01() < player_.stats().critChance;
             float dmg = def->baseDamage * rankMult * playerDamageMult();
             if (crit) dmg *= player_.stats().critMult;
-            damageEnemy(en, dmg, crit);
+            const auto skillType = combatDamageType(def->damageType);
+            dmg = damageEnemy(en, dmg, crit, skillType);
             feedback_.addDamageNumber(en.e.position + math::Vec3(0.f, 1.5f, 0.f), dmg, crit,
                                       crit ? "#FBBF24" : "#FFFFFF");
         }
@@ -1784,7 +1812,7 @@ void GameRuntime::updateProjectiles(float dtGame) {
             if (segmentDistanceSq(p.prevPosition, p.position, c) > rr * rr) continue;
             const bool crit = rng_.range01() < player_.stats().critChance;
             float dmg = p.damage * (crit ? player_.stats().critMult : 1.f);
-            damageEnemy(en, dmg, crit);
+            dmg = damageEnemy(en, dmg, crit, p.damageType);
             feedback_.addDamageNumber(c + math::Vec3(0.f, 0.5f, 0.f), dmg, crit,
                                       crit ? "#FBBF24" : "#FFFFFF");
             if (p.pierce-- <= 0) { p.alive = false; break; }
@@ -1829,8 +1857,11 @@ void GameRuntime::damagePlayer(float amount, const math::Vec3& from) {
     }
 }
 
-void GameRuntime::damageEnemy(Enemy& en, float amount, bool crit) {
-    if (en.corpseTimer > 0.f || en.e.stats.hp <= 0.f) return;
+float GameRuntime::damageEnemy(Enemy& en, float amount, bool crit, combat::DamageType type) {
+    if (en.corpseTimer > 0.f || en.e.stats.hp <= 0.f) return 0.f;
+    const int typeIndex = (int)type;
+    if (typeIndex >= 0 && typeIndex < 7)
+        amount = combat::damageAfterResistance(amount, en.resist[typeIndex]);
     en.e.stats.hp -= amount;
     en.hitFlash = 0.18f;
     postSound(crit ? audio::Sound::CritHit : audio::Sound::EnemyHit,
@@ -1838,6 +1869,7 @@ void GameRuntime::damageEnemy(Enemy& en, float amount, bool crit) {
     if (player_.stats().lifesteal > 0.f)
         player_.heal(amount * player_.stats().lifesteal);
     if (amount > 45.f) feedback_.hitstop(0.03f);
+    return amount;
 }
 
 void GameRuntime::killEnemy(size_t idx) {

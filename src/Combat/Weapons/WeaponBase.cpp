@@ -51,6 +51,13 @@ bool WeaponSystem::loadFrom(const nlohmann::json& weapons, std::string& error) {
             error = "weapons: '" + w.id + "' has an unknown weaponKind";
             return false;
         }
+        if (const auto type = row.find("damageType"); type != row.end()) {
+            if (!type->is_string() ||
+                !parseDamageType(type->get<std::string>(), w.damageType)) {
+                error = "weapons: '" + w.id + "' has an unknown damageType";
+                return false;
+            }
+        }
         w.damage = row.value("dmg", 0.f);
         w.fireRate = row.value("fireRate", 0.f);
         w.projectileSpeed = row.value("projectileSpeed", 0.f);

@@ -299,6 +299,7 @@ private:
         bool boss = false;
         float corpseTimer = 0.f;   // >0 while fading out after death
         float hitFlash = 0.f;
+        float resist[7] = {};
     };
     struct Pickup {
         math::Vec3 pos;
@@ -369,7 +370,8 @@ private:
     void postSound(audio::Sound id, const math::Vec3& at,
                    float gain = 1.f, float pitch = 1.f);
     void damagePlayer(float amount, const math::Vec3& from);
-    void damageEnemy(Enemy& en, float amount, bool crit);
+    float damageEnemy(Enemy& en, float amount, bool crit,
+                      combat::DamageType type = combat::DamageType::Physical);
     void killEnemy(size_t idx);
     void killBoss();
     void dropLoot(const math::Vec3& pos, int count, float luck, float goldMult);

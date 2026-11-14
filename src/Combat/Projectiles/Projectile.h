@@ -2,6 +2,8 @@
 // Dionite — Combat: Projectile entity (gravity-less, lifetime, on-hit callback)
 // ============================================================================
 #pragma once
+
+#include "Combat/DamageType.h"
 #include "Core/Math/Vector.h"
 #include <string>
 #include <vector>
@@ -14,6 +16,7 @@ struct Projectile {
     math::Vec3 prevPosition;   // start of this step, for swept collisions
     math::Vec3 velocity;
     float damage = 0.f;
+    DamageType damageType = DamageType::Physical;
     float radius = 6.f;
     float lifetime = 2.0f;
     int   pierce = 0;

@@ -6,6 +6,7 @@
 // ============================================================================
 #include "Core/Content/ContentDb.h"
 #include "Combat/AI/BossEncounter.h"
+#include "Combat/DamageType.h"
 
 #include <cstdio>
 #include <filesystem>
@@ -90,6 +91,18 @@ int main() {
           db.catalogues()["bossPatterns"][0]["attackSequence"][1] == "volley" &&
           db.catalogues()["bossPatterns"][0]["attacks"][0].value("cooldownPhase1", 0.f) == 4.6f,
           "boss attack parameters and sequencing load from JSON");
+    check(db.weaponById("staff")->value("damageType", std::string()) == "fire" &&
+          db.weaponById("rifle")->value("damageType", std::string()) == "shock",
+          "weapon damage types load from JSON");
+    check(db.catalogues()["enemyArchetypes"][0]["resistances"]["fire"] == -0.15 &&
+          db.catalogues()["enemyArchetypes"][1]["resistances"]["physical"] == 0.15,
+          "enemy damage resistances load from JSON");
+    dionite::combat::DamageType parsed;
+    check(dionite::combat::parseDamageType("cold", parsed) &&
+          parsed == dionite::combat::DamageType::Cold &&
+          dionite::combat::damageAfterResistance(100.f, 0.25f) == 75.f &&
+          dionite::combat::damageAfterResistance(100.f, -0.15f) == 115.f,
+          "damage types resolve and resistances scale damage");
     const auto& bosses = dionite::combat::BossEncounterLibrary::instance().all();
     check(bosses.size() == 3 && bosses[0].phase1.size() == 3 &&
           bosses[0].phase2.size() == 3 && bosses[0].props.size() == 12,

@@ -11280,7 +11280,16 @@
       "speed": 3.6,
       "size": 1.0,
       "attackRange": 2.1,
-      "skin": 0
+      "skin": 0,
+      "resistances": {
+        "physical": 0.0,
+        "fire": -0.15,
+        "cold": 0.0,
+        "shock": 0.0,
+        "holy": 0.0,
+        "shadow": 0.0,
+        "poison": 0.0
+      }
     },
     {
       "id": "brute",
@@ -11291,7 +11300,16 @@
       "speed": 2.6,
       "size": 1.45,
       "attackRange": 2.7,
-      "skin": 3
+      "skin": 3,
+      "resistances": {
+        "physical": 0.15,
+        "fire": 0.15,
+        "cold": -0.1,
+        "shock": 0.0,
+        "holy": 0.0,
+        "shadow": 0.0,
+        "poison": 0.0
+      }
     },
     {
       "id": "ranged",
@@ -11302,7 +11320,16 @@
       "speed": 3.0,
       "size": 0.95,
       "attackRange": 14.0,
-      "skin": 2
+      "skin": 2,
+      "resistances": {
+        "physical": 0.0,
+        "fire": 0.0,
+        "cold": 0.2,
+        "shock": -0.2,
+        "holy": 0.0,
+        "shadow": 0.0,
+        "poison": 0.0
+      }
     },
     {
       "id": "stalker",
@@ -11313,7 +11340,16 @@
       "speed": 5.2,
       "size": 1.05,
       "attackRange": 2.3,
-      "skin": 1
+      "skin": 1,
+      "resistances": {
+        "physical": 0.0,
+        "fire": 0.0,
+        "cold": 0.0,
+        "shock": 0.0,
+        "holy": -0.2,
+        "shadow": 0.25,
+        "poison": 0.0
+      }
     }
   ],
   "campaignQuests": [

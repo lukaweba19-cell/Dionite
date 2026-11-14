@@ -62,7 +62,8 @@
       "projColor": "#fbbf24",
       "weaponKind": "Pistol",
       "projectileSpeed": 540,
-      "reloadTime": 1.6
+      "reloadTime": 1.6,
+      "damageType": "physical"
     },
     {
       "id": "smg",
@@ -75,7 +76,8 @@
       "projColor": "#60a5fa",
       "weaponKind": "SMG",
       "projectileSpeed": 600,
-      "reloadTime": 1.7
+      "reloadTime": 1.7,
+      "damageType": "physical"
     },
     {
       "id": "shotgun",
@@ -89,7 +91,8 @@
       "projColor": "#f97316",
       "weaponKind": "Shotgun",
       "projectileSpeed": 520,
-      "reloadTime": 2.0
+      "reloadTime": 2.0,
+      "damageType": "physical"
     },
     {
       "id": "rifle",
@@ -102,7 +105,8 @@
       "projColor": "#a855f7",
       "weaponKind": "Rifle",
       "projectileSpeed": 800,
-      "reloadTime": 1.9
+      "reloadTime": 1.9,
+      "damageType": "shock"
     },
     {
       "id": "launcher",
@@ -117,7 +121,8 @@
       "explodeRadius": 90,
       "weaponKind": "Launcher",
       "projectileSpeed": 380,
-      "reloadTime": 2.2
+      "reloadTime": 2.2,
+      "damageType": "fire"
     },
     {
       "id": "staff",
@@ -131,7 +136,8 @@
       "burnDmg": 5,
       "weaponKind": "Staff",
       "projectileSpeed": 460,
-      "reloadTime": 1.8
+      "reloadTime": 1.8,
+      "damageType": "fire"
     },
     {
       "id": "frostwand",
@@ -145,7 +151,8 @@
       "slow": 0.4,
       "weaponKind": "Wand",
       "projectileSpeed": 520,
-      "reloadTime": 1.6
+      "reloadTime": 1.6,
+      "damageType": "cold"
     }
   ],
   "affixes": [

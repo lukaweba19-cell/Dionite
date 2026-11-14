@@ -27,10 +27,10 @@ array. No registry in this report falls back to a compiled table.
 | Compendium targets | `catalogues.json` / `compendiumTargets` | 6 | Targets are explicit content, including the historical pet target of 44 (the pet catalogue itself has 48 entries). |
 | Compendium tier rewards | `catalogues.json` / `compendiumTiers` | 4 | Soul-fragment rewards at 25/50/75/100 percent. |
 | Campaign biome presentation | `catalogues.json` / `campaignBiomes` | 5 | `BiomeRegistry` now loads fog/ambient colours, music, difficulty, enemy pool and loot boosts. |
-| Item bases and affixes | `loot_tables.json` / `weapons`, `affixes` | 7 / 9 | `LootRoller` reads the same validated pack as the weapon registry instead of keeping a second hardcoded list. |
+| Item bases and affixes | `loot_tables.json` / `weapons`, `affixes` | 7 / 9 | `LootRoller` reads the same validated pack as the weapon registry instead of keeping a second hardcoded list. Weapon rows also carry their damage type (`physical`, `fire`, `cold`, `shock`, `holy`, `shadow`, `poison`). |
 | Class starting weapon / player colour | `classes.json` / `classes[].startingWeapon`, `classes[].playerColor` | 5 | Boot validates every referenced weapon template; rendering and loadout read the class definition. |
 | Campaign region art and rosters | `catalogues.json` / `campaignRegions` | 5 | Palette colours, fog/ambient/sun values, enemy colour slots, mob roster, boss names and ambient-audio IDs now load into `RegionArt`. |
-| Enemy archetypes | `catalogues.json` / `enemyArchetypes` | 4 | Ranged flag, HP/damage/speed/size/range multipliers and colour-slot mapping. |
+| Enemy archetypes | `catalogues.json` / `enemyArchetypes` | 4 | Ranged flag, HP/damage/speed/size/range multipliers, colour-slot mapping and per-damage-type resistances. |
 | Campaign quest tracks | `catalogues.json` / `campaignQuests` | 15 | Three explicit quests per region with stable IDs, objectives, targets and rewards. |
 | Boss phase cadence | `catalogues.json` / `bossPatterns` | 1 set | Phase 1/2 pattern IDs and durations load into `BossInstance`. |
 | Boss attack execution | `catalogues.json` / `bossPatterns[0].attacks`, `attackSequence` | 3 attacks | `slam`, `volley` and `advance` carry cooldowns per phase, damage multipliers, effect sizes/colours, trigger/radius, projectile spread/speed/radius/lifetime, reposition distances, shake and toast text. The sequence selects which attack a given RNG draw executes; the default `[slam, volley, advance]` preserves the old kind mapping exactly. |

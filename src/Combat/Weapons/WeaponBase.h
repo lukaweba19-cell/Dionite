@@ -2,6 +2,7 @@
 // Dionite — Combat: Weapon base (modular guns + Fortnite-style mods)
 // ============================================================================
 #pragma once
+#include "Combat/DamageType.h"
 #include "Core/Math/Vector.h"
 #include "Core/Math/Random.h"
 #include <nlohmann/json.hpp>
@@ -38,6 +39,7 @@ struct WeaponBase {
     std::string id;
     std::string displayName;
     WeaponKind kind = WeaponKind::Pistol;
+    DamageType damageType = DamageType::Physical;
     float damage = 0.f;
     float fireRate = 0.f;
     float projectileSpeed = 0.f;
