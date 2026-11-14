@@ -1,14 +1,34 @@
 #include "Core/Content/ContentDb.h"
 
+#include <filesystem>
 #include <fstream>
 #include <set>
+#include <unordered_map>
 
 namespace dionite::core {
 namespace {
 
 using json = nlohmann::json;
 
+struct CachedJson {
+    std::filesystem::file_time_type mtime{};
+    std::uintmax_t size = 0;
+    json doc;
+};
+
 bool readJson(const std::string& path, json& out, std::string& error) {
+    std::error_code ec;
+    const auto mtime = std::filesystem::last_write_time(path, ec);
+    const auto size = std::filesystem::file_size(path, ec);
+    static std::unordered_map<std::string, CachedJson> cache;
+    if (!ec) {
+        const auto it = cache.find(path);
+        if (it != cache.end() && it->second.mtime == mtime && it->second.size == size) {
+            out = it->second.doc;
+            return true;
+        }
+    }
+
     std::ifstream in(path, std::ios::binary);
     if (!in) {
         error = path + ": cannot open";
@@ -24,6 +44,7 @@ bool readJson(const std::string& path, json& out, std::string& error) {
         error = path + ": top level must be an object";
         return false;
     }
+    if (!ec) cache[path] = CachedJson{ mtime, size, out };
     return true;
 }
 

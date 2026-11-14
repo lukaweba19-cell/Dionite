@@ -53,7 +53,8 @@
         "campaignRegions",
         "enemyArchetypes",
         "campaignQuests",
-        "bossPatterns"
+        "bossPatterns",
+        "bossEncounters"
       ]
     }
   ]

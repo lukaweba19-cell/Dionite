@@ -33,6 +33,7 @@ array. No registry in this report falls back to a compiled table.
 | Enemy archetypes | `catalogues.json` / `enemyArchetypes` | 4 | Ranged flag, HP/damage/speed/size/range multipliers and colour-slot mapping. |
 | Campaign quest tracks | `catalogues.json` / `campaignQuests` | 15 | Three explicit quests per region with stable IDs, objectives, targets and rewards. |
 | Boss phase cadence | `catalogues.json` / `bossPatterns` | 1 set | Phase 1/2 pattern IDs and durations load into `BossInstance`; the mechanics behind each ID remain code. |
+| Cinematic boss encounters | `catalogues.json` / `bossEncounters` | 3 | Encounter metadata, arena props, phase mechanics, telegraph/VFX/SFX ids and intro cinematics load into `BossEncounterLibrary`. |
 | Rarity socket/affix counts | `loot_tables.json` / `rarities` | 6 | `socketsFor`/`affixesFor` read the validated rarity rows; no parallel rule array. |
 | Runtime rarity colours | `loot_tables.json` / `rarities` | 6 | HUD colours parse the same validated rarity rows. |
 | Rarity roll weights | `loot_tables.json` / `rarities` | 6 | Base weights and luck coefficients come from JSON; draw order and fallback are unchanged. |
@@ -47,7 +48,6 @@ manifest and `ContentDb` still decide whether boot is allowed to continue.
 | --- | --- | --- |
 | Boss pattern mechanics | `src/Game/GameRuntime.cpp` (`updateBoss`) | Pattern IDs and cadence are JSON, but `advance`/`slam`/`volley`/`charge` map to compiled telegraph, projectile and boss-phase behaviour. |
 | Socket/affix rolling rules | `src/Loot/Items/ItemBase.cpp` | Counts, weights and luck coefficients are JSON; the no-repeat retry cap, level scaling and roll order are gameplay rules. |
-| Cinematic boss encounter director | `src/Combat/AI/BossEncounter.h` | A separate, currently unwired encounter library with typed mechanics, arena props and cinematic data. It is not used by the campaign boss path; migrating it needs an encounter schema plus runtime integration. |
 
 These entries stay in code intentionally and are listed here so there is no
 unlisted hardcoding. They are candidates for a later content-schema slice; the

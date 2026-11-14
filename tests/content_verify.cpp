@@ -5,6 +5,7 @@
 // packs and fails by name on bad content instead of falling back to C++ tables.
 // ============================================================================
 #include "Core/Content/ContentDb.h"
+#include "Combat/AI/BossEncounter.h"
 
 #include <cstdio>
 #include <filesystem>
@@ -80,6 +81,10 @@ int main() {
           db.catalogues()["bossPatterns"][0]["phase1"].size() == 3 &&
           db.catalogues()["bossPatterns"][0]["phase2"].size() == 4,
           "boss phase patterns load from JSON");
+    const auto& bosses = dionite::combat::BossEncounterLibrary::instance().all();
+    check(bosses.size() == 3 && bosses[0].phase1.size() == 3 &&
+          bosses[0].phase2.size() == 3 && bosses[0].props.size() == 12,
+          "cinematic boss encounters load from JSON");
 
     // A missing manifest must fail by name, not silently use defaults.
     const std::string empty = "build/content_empty";

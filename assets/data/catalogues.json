@@ -11505,5 +11505,1043 @@
         }
       ]
     }
+  ],
+  "bossEncounters": [
+    {
+      "arenaCenter": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "arenaRadius": 42.0,
+      "biomeId": "ashen_wastes",
+      "bossPortrait": "ui/portraits/boss_ash_tyrant.png",
+      "cinematic": {
+        "introCameraPath": "anim_cam_ash_intro",
+        "introMusicId": "music_ash_tyrant_intro",
+        "introTextLines": [
+          "The cinders remember every traitor.",
+          "And you...",
+          "are very, very late."
+        ],
+        "introVoiceId": "vo_ash_tyrant_intro",
+        "letterboxSeconds": 5.0
+      },
+      "id": "ash_tyrant",
+      "lootCache": "cache_ash_tyrant",
+      "name": "Tyrant of Ashes",
+      "nameplateColor": "#F97316",
+      "phase1": [
+        {
+          "cooldown": 9.0,
+          "damage": 90.0,
+          "description": "Telegraphed AoE meteors fall in 3 rings.",
+          "id": "ash_meteor",
+          "impactVfx": "explosion_fire",
+          "name": "Meteor Rain",
+          "radius": 4.5,
+          "sfxImpact": "sfx_impact_meteor",
+          "sfxWarning": "sfx_warn_meteor",
+          "telegraphSeconds": 1.5,
+          "telegraphVfx": "ring_red"
+        },
+        {
+          "cooldown": 6.0,
+          "damage": 70.0,
+          "description": "Frontal cone of flame; 60\u00b0 arc, 18m range.",
+          "id": "ash_cone",
+          "impactVfx": "flame_cone",
+          "name": "Tyrant's Roar",
+          "radius": 18.0,
+          "sfxImpact": "sfx_impact_flame",
+          "sfxWarning": "sfx_warn_cone",
+          "telegraphSeconds": 1.2000000476837158,
+          "telegraphVfx": "cone_orange"
+        },
+        {
+          "cooldown": 7.0,
+          "damage": 60.0,
+          "description": "Ground slam \u2014 knockup in 8m radius.",
+          "id": "ash_smash",
+          "impactVfx": "ground_smash",
+          "name": "Cinder Smash",
+          "radius": 8.0,
+          "sfxImpact": "sfx_impact_smash",
+          "sfxWarning": "sfx_warn_smash",
+          "telegraphSeconds": 0.8999999761581421,
+          "telegraphVfx": "ring_yellow"
+        }
+      ],
+      "phase2": [
+        {
+          "cooldown": 3.0,
+          "damage": 55.0,
+          "description": "Becomes a flame elemental; AoE pulse every 3s.",
+          "id": "ash_inferno",
+          "impactVfx": "aura_pulse_fire",
+          "name": "Inferno Mode",
+          "radius": 12.0,
+          "sfxImpact": "sfx_pulse_fire",
+          "sfxWarning": "sfx_phase_transition",
+          "telegraphSeconds": 0.0,
+          "telegraphVfx": "aura_red"
+        },
+        {
+          "cooldown": 12.0,
+          "damage": 120.0,
+          "description": "Six pillars erupt from the floor.",
+          "id": "ash_pillars",
+          "impactVfx": "pillar_eruption",
+          "name": "Pillars of Wrath",
+          "radius": 3.5,
+          "sfxImpact": "sfx_impact_pillar",
+          "sfxWarning": "sfx_warn_pillars",
+          "telegraphSeconds": 1.7999999523162842,
+          "telegraphVfx": "spear_orange"
+        },
+        {
+          "cooldown": 8.0,
+          "damage": 90.0,
+          "description": "Charges across the arena 3 times.",
+          "id": "ash_charge",
+          "impactVfx": "charge_trail",
+          "name": "Burning Charge",
+          "radius": 4.0,
+          "sfxImpact": "sfx_impact_charge",
+          "sfxWarning": "sfx_warn_charge",
+          "telegraphSeconds": 1.0,
+          "telegraphVfx": "line_orange"
+        }
+      ],
+      "props": [
+        {
+          "assetId": "arena_obsidian_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            0.4000000059604645,
+            0.10000000149011612
+          ],
+          "lightRadius": 14.0,
+          "position": [
+            30.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.2000000476837158,
+          "yaw": 0.0
+        },
+        {
+          "assetId": "arena_obsidian_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            0.4000000059604645,
+            0.10000000149011612
+          ],
+          "lightRadius": 14.0,
+          "position": [
+            21.21320343017578,
+            0.0,
+            21.21320343017578
+          ],
+          "scale": 1.2000000476837158,
+          "yaw": 0.7853981852531433
+        },
+        {
+          "assetId": "arena_obsidian_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            0.4000000059604645,
+            0.10000000149011612
+          ],
+          "lightRadius": 14.0,
+          "position": [
+            -1.3113416343912832e-06,
+            0.0,
+            30.0
+          ],
+          "scale": 1.2000000476837158,
+          "yaw": 1.5707963705062866
+        },
+        {
+          "assetId": "arena_obsidian_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            0.4000000059604645,
+            0.10000000149011612
+          ],
+          "lightRadius": 14.0,
+          "position": [
+            -21.21320343017578,
+            0.0,
+            21.21320343017578
+          ],
+          "scale": 1.2000000476837158,
+          "yaw": 2.356194496154785
+        },
+        {
+          "assetId": "arena_obsidian_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            0.4000000059604645,
+            0.10000000149011612
+          ],
+          "lightRadius": 14.0,
+          "position": [
+            -30.0,
+            0.0,
+            -2.6226832687825663e-06
+          ],
+          "scale": 1.2000000476837158,
+          "yaw": 3.1415927410125732
+        },
+        {
+          "assetId": "arena_obsidian_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            0.4000000059604645,
+            0.10000000149011612
+          ],
+          "lightRadius": 14.0,
+          "position": [
+            -21.213199615478516,
+            0.0,
+            -21.213207244873047
+          ],
+          "scale": 1.2000000476837158,
+          "yaw": 3.9269909858703613
+        },
+        {
+          "assetId": "arena_obsidian_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            0.4000000059604645,
+            0.10000000149011612
+          ],
+          "lightRadius": 14.0,
+          "position": [
+            3.5774641560237797e-07,
+            0.0,
+            -30.0
+          ],
+          "scale": 1.2000000476837158,
+          "yaw": 4.71238899230957
+        },
+        {
+          "assetId": "arena_obsidian_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            0.4000000059604645,
+            0.10000000149011612
+          ],
+          "lightRadius": 14.0,
+          "position": [
+            21.213211059570312,
+            0.0,
+            -21.21319580078125
+          ],
+          "scale": 1.2000000476837158,
+          "yaw": 5.4977874755859375
+        },
+        {
+          "assetId": "soul_brazier",
+          "isLightSource": true,
+          "lightColor": [
+            1.0,
+            0.550000011920929,
+            0.18000000715255737
+          ],
+          "lightRadius": 18.0,
+          "position": [
+            16.579097747802734,
+            0.4000000059604645,
+            7.009530067443848
+          ],
+          "scale": 1.0,
+          "yaw": 0.0
+        },
+        {
+          "assetId": "soul_brazier",
+          "isLightSource": true,
+          "lightColor": [
+            1.0,
+            0.550000011920929,
+            0.18000000715255737
+          ],
+          "lightRadius": 18.0,
+          "position": [
+            -7.009530544281006,
+            0.4000000059604645,
+            16.579097747802734
+          ],
+          "scale": 1.0,
+          "yaw": 0.0
+        },
+        {
+          "assetId": "soul_brazier",
+          "isLightSource": true,
+          "lightColor": [
+            1.0,
+            0.550000011920929,
+            0.18000000715255737
+          ],
+          "lightRadius": 18.0,
+          "position": [
+            -16.5790958404541,
+            0.4000000059604645,
+            -7.009533405303955
+          ],
+          "scale": 1.0,
+          "yaw": 0.0
+        },
+        {
+          "assetId": "soul_brazier",
+          "isLightSource": true,
+          "lightColor": [
+            1.0,
+            0.550000011920929,
+            0.18000000715255737
+          ],
+          "lightRadius": 18.0,
+          "position": [
+            7.0095319747924805,
+            0.4000000059604645,
+            -16.579097747802734
+          ],
+          "scale": 1.0,
+          "yaw": 0.0
+        }
+      ],
+      "showNameplate": true,
+      "subtitle": "Burned King of the Cinder Plains",
+      "zoneWideAnnouncement": false
+    },
+    {
+      "arenaCenter": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "arenaRadius": 38.0,
+      "biomeId": "sunken_crypts",
+      "bossPortrait": "ui/portraits/boss_drowned_king.png",
+      "cinematic": {
+        "introCameraPath": "anim_cam_drowned_intro",
+        "introMusicId": "music_drowned_intro",
+        "introTextLines": [
+          "I have waited so long beneath the silt.",
+          "And you bring me... breath."
+        ],
+        "introVoiceId": "vo_drowned_intro",
+        "letterboxSeconds": 5.0
+      },
+      "id": "drowned_king",
+      "lootCache": "cache_drowned",
+      "name": "Drowned King",
+      "nameplateColor": "#0D9488",
+      "phase1": [
+        {
+          "cooldown": 8.0,
+          "damage": 75.0,
+          "description": "Geysers erupt in line patterns.",
+          "id": "dk_geyser",
+          "impactVfx": "water_geyser",
+          "name": "Geyser Burst",
+          "radius": 3.0,
+          "sfxImpact": "sfx_impact_geyser",
+          "sfxWarning": "sfx_warn_geyser",
+          "telegraphSeconds": 1.399999976158142,
+          "telegraphVfx": "line_blue"
+        },
+        {
+          "cooldown": 15.0,
+          "damage": 55.0,
+          "description": "Water recedes; players take dmg in low ground.",
+          "id": "dk_tide",
+          "impactVfx": "tide_recede",
+          "name": "Receding Tide",
+          "radius": 30.0,
+          "sfxImpact": "sfx_impact_tide",
+          "sfxWarning": "sfx_warn_tide",
+          "telegraphSeconds": 2.5,
+          "telegraphVfx": "wave_blue"
+        },
+        {
+          "cooldown": 6.0,
+          "damage": 35.0,
+          "description": "Tentacles emerge to root players.",
+          "id": "dk_grasp",
+          "impactVfx": "tentacle",
+          "name": "Drowned Grasp",
+          "radius": 1.7999999523162842,
+          "sfxImpact": "sfx_impact_grasp",
+          "sfxWarning": "sfx_warn_grasp",
+          "telegraphSeconds": 1.0,
+          "telegraphVfx": "circle_teal"
+        }
+      ],
+      "phase2": [
+        {
+          "cooldown": 0.0,
+          "damage": 0.0,
+          "description": "Spawns 2 clones \u2014 only the original drops loot.",
+          "id": "dk_doppels",
+          "impactVfx": "clone_spawn",
+          "name": "Doppelgangers",
+          "radius": 0.0,
+          "sfxImpact": "",
+          "sfxWarning": "sfx_phase_transition",
+          "telegraphSeconds": 0.0,
+          "telegraphVfx": "aura_green"
+        },
+        {
+          "cooldown": 18.0,
+          "damage": 95.0,
+          "description": "Whirlpool pulls all players to center.",
+          "id": "dk_maelstrom",
+          "impactVfx": "maelstrom",
+          "name": "Maelstrom",
+          "radius": 40.0,
+          "sfxImpact": "sfx_impact_maelstrom",
+          "sfxWarning": "sfx_warn_pull",
+          "telegraphSeconds": 3.0,
+          "telegraphVfx": "spiral_blue"
+        }
+      ],
+      "props": [
+        {
+          "assetId": "coral_arch",
+          "isLightSource": false,
+          "lightColor": [
+            0.20000000298023224,
+            1.0,
+            0.8999999761581421
+          ],
+          "lightRadius": 16.0,
+          "position": [
+            28.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.2999999523162842,
+          "yaw": 0.0
+        },
+        {
+          "assetId": "glowing_seaweed",
+          "isLightSource": true,
+          "lightColor": [
+            0.10000000149011612,
+            0.949999988079071,
+            0.8500000238418579
+          ],
+          "lightRadius": 14.0,
+          "position": [
+            22.1054630279541,
+            0.6000000238418579,
+            9.346039772033691
+          ],
+          "scale": 1.0,
+          "yaw": 0.0
+        },
+        {
+          "assetId": "coral_arch",
+          "isLightSource": false,
+          "lightColor": [
+            0.20000000298023224,
+            1.0,
+            0.8999999761581421
+          ],
+          "lightRadius": 16.0,
+          "position": [
+            13.999999046325684,
+            0.0,
+            24.24871253967285
+          ],
+          "scale": 1.2999999523162842,
+          "yaw": 1.0471975803375244
+        },
+        {
+          "assetId": "glowing_seaweed",
+          "isLightSource": true,
+          "lightColor": [
+            0.10000000149011612,
+            0.949999988079071,
+            0.8500000238418579
+          ],
+          "lightRadius": 14.0,
+          "position": [
+            2.9588236808776855,
+            0.6000000238418579,
+            23.816913604736328
+          ],
+          "scale": 1.0,
+          "yaw": 0.0
+        },
+        {
+          "assetId": "coral_arch",
+          "isLightSource": false,
+          "lightColor": [
+            0.20000000298023224,
+            1.0,
+            0.8999999761581421
+          ],
+          "lightRadius": 16.0,
+          "position": [
+            -14.000001907348633,
+            0.0,
+            24.24871063232422
+          ],
+          "scale": 1.2999999523162842,
+          "yaw": 2.094395160675049
+        },
+        {
+          "assetId": "glowing_seaweed",
+          "isLightSource": true,
+          "lightColor": [
+            0.10000000149011612,
+            0.949999988079071,
+            0.8500000238418579
+          ],
+          "lightRadius": 14.0,
+          "position": [
+            -19.146642684936523,
+            0.6000000238418579,
+            14.470869064331055
+          ],
+          "scale": 1.0,
+          "yaw": 0.0
+        },
+        {
+          "assetId": "coral_arch",
+          "isLightSource": false,
+          "lightColor": [
+            0.20000000298023224,
+            1.0,
+            0.8999999761581421
+          ],
+          "lightRadius": 16.0,
+          "position": [
+            -28.0,
+            0.0,
+            -2.447837687213905e-06
+          ],
+          "scale": 1.2999999523162842,
+          "yaw": 3.1415927410125732
+        },
+        {
+          "assetId": "glowing_seaweed",
+          "isLightSource": true,
+          "lightColor": [
+            0.10000000149011612,
+            0.949999988079071,
+            0.8500000238418579
+          ],
+          "lightRadius": 14.0,
+          "position": [
+            -22.10546112060547,
+            0.6000000238418579,
+            -9.346044540405273
+          ],
+          "scale": 1.0,
+          "yaw": 0.0
+        },
+        {
+          "assetId": "coral_arch",
+          "isLightSource": false,
+          "lightColor": [
+            0.20000000298023224,
+            1.0,
+            0.8999999761581421
+          ],
+          "lightRadius": 16.0,
+          "position": [
+            -13.99999713897705,
+            0.0,
+            -24.24871253967285
+          ],
+          "scale": 1.2999999523162842,
+          "yaw": 4.188790321350098
+        },
+        {
+          "assetId": "glowing_seaweed",
+          "isLightSource": true,
+          "lightColor": [
+            0.10000000149011612,
+            0.949999988079071,
+            0.8500000238418579
+          ],
+          "lightRadius": 14.0,
+          "position": [
+            -2.9588186740875244,
+            0.6000000238418579,
+            -23.816913604736328
+          ],
+          "scale": 1.0,
+          "yaw": 0.0
+        },
+        {
+          "assetId": "coral_arch",
+          "isLightSource": false,
+          "lightColor": [
+            0.20000000298023224,
+            1.0,
+            0.8999999761581421
+          ],
+          "lightRadius": 16.0,
+          "position": [
+            13.99999713897705,
+            0.0,
+            -24.24871253967285
+          ],
+          "scale": 1.2999999523162842,
+          "yaw": 5.235987663269043
+        },
+        {
+          "assetId": "glowing_seaweed",
+          "isLightSource": true,
+          "lightColor": [
+            0.10000000149011612,
+            0.949999988079071,
+            0.8500000238418579
+          ],
+          "lightRadius": 14.0,
+          "position": [
+            19.14664077758789,
+            0.6000000238418579,
+            -14.47087287902832
+          ],
+          "scale": 1.0,
+          "yaw": 0.0
+        }
+      ],
+      "showNameplate": true,
+      "subtitle": "Sovereign of the Sunken Crowns",
+      "zoneWideAnnouncement": false
+    },
+    {
+      "arenaCenter": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "arenaRadius": 48.0,
+      "biomeId": "sky_citadel",
+      "bossPortrait": "ui/portraits/boss_sky_sovereign.png",
+      "cinematic": {
+        "introCameraPath": "anim_cam_sky_intro",
+        "introMusicId": "music_sky_intro",
+        "introTextLines": [
+          "I am the light that burned before the world.",
+          "I am the storm that drowned the first kings.",
+          "Kneel \u2014 or be unmade with their shadows."
+        ],
+        "introVoiceId": "vo_sky_intro",
+        "letterboxSeconds": 7.0
+      },
+      "id": "sky_sovereign",
+      "lootCache": "cache_sky",
+      "name": "Sky Sovereign",
+      "nameplateColor": "#FACC15",
+      "phase1": [
+        {
+          "cooldown": 7.0,
+          "damage": 95.0,
+          "description": "Forks between players. Spread out!",
+          "id": "sk_lightning",
+          "impactVfx": "lightning",
+          "name": "Chain Lightning",
+          "radius": 30.0,
+          "sfxImpact": "sfx_impact_chain",
+          "sfxWarning": "sfx_warn_chain",
+          "telegraphSeconds": 1.2999999523162842,
+          "telegraphVfx": "line_yellow"
+        },
+        {
+          "cooldown": 10.0,
+          "damage": 65.0,
+          "description": "Winds push players toward edges.",
+          "id": "sk_wind",
+          "impactVfx": "wind_blast",
+          "name": "Sovereign Gust",
+          "radius": 12.0,
+          "sfxImpact": "sfx_impact_wind",
+          "sfxWarning": "sfx_warn_wind",
+          "telegraphSeconds": 2.0,
+          "telegraphVfx": "wave_white"
+        },
+        {
+          "cooldown": 9.0,
+          "damage": 140.0,
+          "description": "Pillar of light strikes 3 spots.",
+          "id": "sk_judgement",
+          "impactVfx": "light_pillar",
+          "name": "Divine Judgement",
+          "radius": 5.0,
+          "sfxImpact": "sfx_impact_judge",
+          "sfxWarning": "sfx_warn_judge",
+          "telegraphSeconds": 1.5,
+          "telegraphVfx": "circle_gold"
+        }
+      ],
+      "phase2": [
+        {
+          "cooldown": 0.0,
+          "damage": 0.0,
+          "description": "Boss leaps to sky; arena is hailed by judgement.",
+          "id": "sk_ascend",
+          "impactVfx": "ascend_burst",
+          "name": "Ascension",
+          "radius": 0.0,
+          "sfxImpact": "",
+          "sfxWarning": "sfx_phase_transition",
+          "telegraphSeconds": 0.0,
+          "telegraphVfx": "aura_gold"
+        },
+        {
+          "cooldown": 4.0,
+          "damage": 120.0,
+          "description": "Light pillars rain on every player marker.",
+          "id": "sk_rain",
+          "impactVfx": "light_pillar",
+          "name": "Storm of Pillars",
+          "radius": 4.0,
+          "sfxImpact": "sfx_impact_pillar",
+          "sfxWarning": "sfx_warn_rain",
+          "telegraphSeconds": 1.2000000476837158,
+          "telegraphVfx": "circle_yellow"
+        },
+        {
+          "cooldown": 40.0,
+          "damage": 9999.0,
+          "description": "Channeled 4s wipe \u2014 interrupt or die.",
+          "id": "sk_unmaking",
+          "impactVfx": "unmake_burst",
+          "name": "Unmaking",
+          "radius": 80.0,
+          "sfxImpact": "sfx_impact_unmake",
+          "sfxWarning": "sfx_warn_unmake",
+          "telegraphSeconds": 4.0,
+          "telegraphVfx": "ring_white"
+        }
+      ],
+      "props": [
+        {
+          "assetId": "marble_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            1.0,
+            0.699999988079071
+          ],
+          "lightRadius": 18.0,
+          "position": [
+            36.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.600000023841858,
+          "yaw": 0.0
+        },
+        {
+          "assetId": "marble_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            1.0,
+            0.699999988079071
+          ],
+          "lightRadius": 18.0,
+          "position": [
+            31.17691421508789,
+            0.0,
+            18.0
+          ],
+          "scale": 1.600000023841858,
+          "yaw": 0.5235987901687622
+        },
+        {
+          "assetId": "marble_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            1.0,
+            0.699999988079071
+          ],
+          "lightRadius": 18.0,
+          "position": [
+            17.999998092651367,
+            0.0,
+            31.176916122436523
+          ],
+          "scale": 1.600000023841858,
+          "yaw": 1.0471975803375244
+        },
+        {
+          "assetId": "marble_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            1.0,
+            0.699999988079071
+          ],
+          "lightRadius": 18.0,
+          "position": [
+            -1.5736100067442749e-06,
+            0.0,
+            36.0
+          ],
+          "scale": 1.600000023841858,
+          "yaw": 1.5707963705062866
+        },
+        {
+          "assetId": "marble_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            1.0,
+            0.699999988079071
+          ],
+          "lightRadius": 18.0,
+          "position": [
+            -18.000001907348633,
+            0.0,
+            31.17691421508789
+          ],
+          "scale": 1.600000023841858,
+          "yaw": 2.094395160675049
+        },
+        {
+          "assetId": "marble_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            1.0,
+            0.699999988079071
+          ],
+          "lightRadius": 18.0,
+          "position": [
+            -31.17691421508789,
+            0.0,
+            18.000001907348633
+          ],
+          "scale": 1.600000023841858,
+          "yaw": 2.6179938316345215
+        },
+        {
+          "assetId": "marble_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            1.0,
+            0.699999988079071
+          ],
+          "lightRadius": 18.0,
+          "position": [
+            -36.0,
+            0.0,
+            -3.1472200134885497e-06
+          ],
+          "scale": 1.600000023841858,
+          "yaw": 3.1415927410125732
+        },
+        {
+          "assetId": "marble_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            1.0,
+            0.699999988079071
+          ],
+          "lightRadius": 18.0,
+          "position": [
+            -31.17691421508789,
+            0.0,
+            -17.999998092651367
+          ],
+          "scale": 1.600000023841858,
+          "yaw": 3.665191411972046
+        },
+        {
+          "assetId": "marble_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            1.0,
+            0.699999988079071
+          ],
+          "lightRadius": 18.0,
+          "position": [
+            -17.999996185302734,
+            0.0,
+            -31.176916122436523
+          ],
+          "scale": 1.600000023841858,
+          "yaw": 4.188790321350098
+        },
+        {
+          "assetId": "marble_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            1.0,
+            0.699999988079071
+          ],
+          "lightRadius": 18.0,
+          "position": [
+            4.2929571009153733e-07,
+            0.0,
+            -36.0
+          ],
+          "scale": 1.600000023841858,
+          "yaw": 4.71238899230957
+        },
+        {
+          "assetId": "marble_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            1.0,
+            0.699999988079071
+          ],
+          "lightRadius": 18.0,
+          "position": [
+            17.999996185302734,
+            0.0,
+            -31.176916122436523
+          ],
+          "scale": 1.600000023841858,
+          "yaw": 5.235987663269043
+        },
+        {
+          "assetId": "marble_pillar",
+          "isLightSource": false,
+          "lightColor": [
+            1.0,
+            1.0,
+            0.699999988079071
+          ],
+          "lightRadius": 18.0,
+          "position": [
+            31.17691993713379,
+            0.0,
+            -17.99999237060547
+          ],
+          "scale": 1.600000023841858,
+          "yaw": 5.759586811065674
+        },
+        {
+          "assetId": "gold_brazier",
+          "isLightSource": true,
+          "lightColor": [
+            1.0,
+            0.8999999761581421,
+            0.4000000059604645
+          ],
+          "lightRadius": 22.0,
+          "position": [
+            22.0,
+            0.5,
+            0.0
+          ],
+          "scale": 1.2000000476837158,
+          "yaw": 0.0
+        },
+        {
+          "assetId": "gold_brazier",
+          "isLightSource": true,
+          "lightColor": [
+            1.0,
+            0.8999999761581421,
+            0.4000000059604645
+          ],
+          "lightRadius": 22.0,
+          "position": [
+            10.999999046325684,
+            0.5,
+            19.05255889892578
+          ],
+          "scale": 1.2000000476837158,
+          "yaw": 0.0
+        },
+        {
+          "assetId": "gold_brazier",
+          "isLightSource": true,
+          "lightColor": [
+            1.0,
+            0.8999999761581421,
+            0.4000000059604645
+          ],
+          "lightRadius": 22.0,
+          "position": [
+            -11.000000953674316,
+            0.5,
+            19.05255889892578
+          ],
+          "scale": 1.2000000476837158,
+          "yaw": 0.0
+        },
+        {
+          "assetId": "gold_brazier",
+          "isLightSource": true,
+          "lightColor": [
+            1.0,
+            0.8999999761581421,
+            0.4000000059604645
+          ],
+          "lightRadius": 22.0,
+          "position": [
+            -22.0,
+            0.5,
+            -1.923301169881597e-06
+          ],
+          "scale": 1.2000000476837158,
+          "yaw": 0.0
+        },
+        {
+          "assetId": "gold_brazier",
+          "isLightSource": true,
+          "lightColor": [
+            1.0,
+            0.8999999761581421,
+            0.4000000059604645
+          ],
+          "lightRadius": 22.0,
+          "position": [
+            -10.999998092651367,
+            0.5,
+            -19.05255889892578
+          ],
+          "scale": 1.2000000476837158,
+          "yaw": 0.0
+        },
+        {
+          "assetId": "gold_brazier",
+          "isLightSource": true,
+          "lightColor": [
+            1.0,
+            0.8999999761581421,
+            0.4000000059604645
+          ],
+          "lightRadius": 22.0,
+          "position": [
+            10.999998092651367,
+            0.5,
+            -19.05255889892578
+          ],
+          "scale": 1.2000000476837158,
+          "yaw": 0.0
+        }
+      ],
+      "showNameplate": true,
+      "subtitle": "Crown of the Storm Pantheon",
+      "zoneWideAnnouncement": true
+    }
   ]
 }
