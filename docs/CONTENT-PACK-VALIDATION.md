@@ -47,6 +47,7 @@ manifest and `ContentDb` still decide whether boot is allowed to continue.
 | --- | --- | --- |
 | Boss pattern mechanics | `src/Game/GameRuntime.cpp` (`updateBoss`) | Pattern IDs and cadence are JSON, but `advance`/`slam`/`volley`/`charge` map to compiled telegraph, projectile and boss-phase behaviour. |
 | Socket/affix rolling rules | `src/Loot/Items/ItemBase.cpp` | Counts, weights and luck coefficients are JSON; the no-repeat retry cap, level scaling and roll order are gameplay rules. |
+| Cinematic boss encounter director | `src/Combat/AI/BossEncounter.h` | A separate, currently unwired encounter library with typed mechanics, arena props and cinematic data. It is not used by the campaign boss path; migrating it needs an encounter schema plus runtime integration. |
 
 These entries stay in code intentionally and are listed here so there is no
 unlisted hardcoding. They are candidates for a later content-schema slice; the
