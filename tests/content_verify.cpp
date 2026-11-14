@@ -7,11 +7,13 @@
 #include "Core/Content/ContentDb.h"
 #include "Combat/AI/BossEncounter.h"
 #include "Combat/DamageType.h"
+#include "Combat/Weapons/WeaponBase.h"
 
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -45,7 +47,7 @@ int main() {
     check(db.world()["waters"].size() == 9, "the water catalogue loads from JSON");
     check(db.world()["pois"].size() == 9, "the POI catalogue loads from JSON");
     check(db.world()["weather"].size() == 6, "the weather catalogue loads from JSON");
-    check(db.weaponCount() == 7, "seven weapon templates load from JSON");
+    check(db.weaponCount() == 10, "ten weapon templates load from JSON");
     check(db.classById("crusader") != nullptr, "class lookup by stable id works");
     check(db.classById("crusader")->value("baseHealth", 0.f) == 130.f,
           "class stats come from JSON");
@@ -103,6 +105,60 @@ int main() {
           dionite::combat::damageAfterResistance(100.f, 0.25f) == 75.f &&
           dionite::combat::damageAfterResistance(100.f, -0.15f) == 115.f,
           "damage types resolve and resistances scale damage");
+    std::string weaponError;
+    check(dionite::combat::WeaponSystem::loadFrom(db.weapons(), weaponError),
+          "ten weapon families validate through WeaponSystem");
+    const auto longbow = dionite::combat::WeaponSystem::fromTemplate("longbow");
+    const auto crossbow = dionite::combat::WeaponSystem::fromTemplate("crossbow");
+    const auto cannon = dionite::combat::WeaponSystem::fromTemplate("cannon");
+    check(longbow.firePattern == dionite::combat::WeaponFirePattern::Piercing &&
+          longbow.pierce == 2 && crossbow.firePattern == dionite::combat::WeaponFirePattern::Spread &&
+          crossbow.pellets == 3 && cannon.firePattern == dionite::combat::WeaponFirePattern::Explosive &&
+          cannon.explodeDmg == 36.f && cannon.explodeRadius == 3.6f,
+          "weapon family patterns and projectile data load from JSON");
+
+    dionite::math::Random fireRng(1234);
+    dionite::combat::WeaponSystem weaponSystem;
+    std::vector<dionite::combat::ProjectileSpec> specs;
+    auto fire = [&](dionite::combat::WeaponBase weapon) {
+        specs.clear();
+        weapon.currentMagazine = weapon.magazineSize;
+        weapon.currentFireCd = 0.f;
+        weaponSystem.fire(weapon, { 0.f, 0.f, 0.f }, { 0.f, 0.f, 1.f }, fireRng,
+                          [&specs](const dionite::combat::ProjectileSpec& spec) {
+                              specs.push_back(spec);
+                          });
+    };
+    fire(longbow);
+    const bool onePiercing = specs.size() == 1 && specs[0].pierce == 2 &&
+                             specs[0].damageType == dionite::combat::DamageType::Physical;
+    fire(crossbow);
+    const bool threeSpread = specs.size() == 3;
+    fire(cannon);
+    const bool oneExplosive = specs.size() == 1 && specs[0].damageType == dionite::combat::DamageType::Fire &&
+                              specs[0].explodeDmg == 36.f && specs[0].explodeRadius == 3.6f;
+    check(onePiercing && threeSpread && oneExplosive,
+          "weapon fire patterns produce the authored projectile specs");
+
+    auto malformed = db.weapons();
+    malformed[0]["firePattern"] = "laser";
+    std::string malformedError;
+    const bool rejectedPattern = !dionite::combat::WeaponSystem::loadFrom(malformed, malformedError) &&
+                                 malformedError.find("firePattern") != std::string::npos;
+    malformed = db.weapons();
+    for (auto& row : malformed) if (row.value("id", std::string()) == "crossbow") row["pellets"] = 1;
+    const bool rejectedSpread = !dionite::combat::WeaponSystem::loadFrom(malformed, malformedError) &&
+                                malformedError.find("spread") != std::string::npos;
+    malformed = db.weapons();
+    for (auto& row : malformed) if (row.value("id", std::string()) == "cannon") row["explodeDmg"] = 0;
+    const bool rejectedBlast = !dionite::combat::WeaponSystem::loadFrom(malformed, malformedError) &&
+                               malformedError.find("explosive") != std::string::npos;
+    check(rejectedPattern && rejectedSpread && rejectedBlast,
+          "malformed weapon family data is rejected by name");
+
+    check(cannon.damageType == dionite::combat::DamageType::Fire &&
+          std::abs(dionite::combat::damageAfterResistance(cannon.explodeDmg, 0.15f) - 30.6f) < 0.001f,
+          "cannon blast uses the existing fire resistance path");
     const auto& bosses = dionite::combat::BossEncounterLibrary::instance().all();
     check(bosses.size() == 3 && bosses[0].phase1.size() == 3 &&
           bosses[0].phase2.size() == 3 && bosses[0].props.size() == 12,

@@ -20,6 +20,8 @@ struct Projectile {
     float radius = 6.f;
     float lifetime = 2.0f;
     int   pierce = 0;
+    float explodeDmg = 0.f;
+    float explodeRadius = 0.f;
     bool  alive = true;
     std::string color;
     std::string ownerTag = "player"; // "player" or "enemy"

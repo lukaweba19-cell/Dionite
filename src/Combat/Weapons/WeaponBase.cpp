@@ -17,6 +17,17 @@ bool kindFor(const std::string& value, WeaponKind& out) {
     if (value == "Launcher") { out = WeaponKind::Launcher; return true; }
     if (value == "Staff")    { out = WeaponKind::Staff; return true; }
     if (value == "Wand")     { out = WeaponKind::Wand; return true; }
+    if (value == "Bow")      { out = WeaponKind::Bow; return true; }
+    if (value == "Crossbow") { out = WeaponKind::Crossbow; return true; }
+    if (value == "Cannon")   { out = WeaponKind::Cannon; return true; }
+    return false;
+}
+
+bool firePatternFor(const std::string& value, WeaponFirePattern& out) {
+    if (value == "single")    { out = WeaponFirePattern::Single; return true; }
+    if (value == "spread")    { out = WeaponFirePattern::Spread; return true; }
+    if (value == "piercing")  { out = WeaponFirePattern::Piercing; return true; }
+    if (value == "explosive") { out = WeaponFirePattern::Explosive; return true; }
     return false;
 }
 
@@ -58,6 +69,16 @@ bool WeaponSystem::loadFrom(const nlohmann::json& weapons, std::string& error) {
                 return false;
             }
         }
+        if (const auto pattern = row.find("firePattern"); pattern != row.end()) {
+            if (!pattern->is_string() ||
+                !firePatternFor(pattern->get<std::string>(), w.firePattern)) {
+                error = "weapons: '" + w.id + "' has an unknown firePattern";
+                return false;
+            }
+        }
+        w.pierce = row.value("pierce", 0);
+        w.projectileRadius = row.value("projectileRadius", 0.55f);
+        w.projectileLifetime = row.value("projectileLifetime", 1.7f);
         w.damage = row.value("dmg", 0.f);
         w.fireRate = row.value("fireRate", 0.f);
         w.projectileSpeed = row.value("projectileSpeed", 0.f);
@@ -71,8 +92,24 @@ bool WeaponSystem::loadFrom(const nlohmann::json& weapons, std::string& error) {
         w.explodeDmg = row.value("explodeDmg", 0.f);
         w.explodeRadius = row.value("explodeRadius", 0.f);
         if (w.damage <= 0.f || w.fireRate <= 0.f || w.projectileSpeed <= 0.f ||
-            w.magazineSize <= 0 || w.pellets < 1 || w.reloadTime <= 0.f) {
+            w.magazineSize <= 0 || w.pellets < 1 || w.reloadTime <= 0.f ||
+            w.pierce < 0 || w.projectileRadius <= 0.f ||
+            w.projectileLifetime <= 0.f || w.explodeDmg < 0.f ||
+            w.explodeRadius < 0.f) {
             error = "weapons: '" + w.id + "' has invalid combat stats";
+            return false;
+        }
+        if (w.firePattern == WeaponFirePattern::Spread && w.pellets < 2) {
+            error = "weapons: '" + w.id + "' uses spread without pellets";
+            return false;
+        }
+        if (w.firePattern == WeaponFirePattern::Piercing && w.pierce < 1) {
+            error = "weapons: '" + w.id + "' uses piercing without pierce";
+            return false;
+        }
+        if (w.firePattern == WeaponFirePattern::Explosive &&
+            (w.explodeDmg <= 0.f || w.explodeRadius <= 0.f)) {
+            error = "weapons: '" + w.id + "' uses explosive without blast stats";
             return false;
         }
         w.currentMagazine = w.magazineSize;

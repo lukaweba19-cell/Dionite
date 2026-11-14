@@ -13,7 +13,22 @@
 
 namespace dionite::combat {
 
-enum class WeaponKind { Pistol, SMG, Shotgun, Rifle, Launcher, Staff, Wand };
+enum class WeaponKind { Pistol, SMG, Shotgun, Rifle, Launcher, Staff, Wand, Bow, Crossbow, Cannon };
+
+enum class WeaponFirePattern { Single, Spread, Piercing, Explosive };
+
+struct ProjectileSpec {
+    math::Vec3 origin;
+    math::Vec3 velocity;
+    float damage = 0.f;
+    DamageType damageType = DamageType::Physical;
+    std::string color;
+    float radius = 0.55f;
+    float lifetime = 1.7f;
+    int pierce = 0;
+    float explodeDmg = 0.f;
+    float explodeRadius = 0.f;
+};
 
 struct WeaponMod {
     std::string id;
@@ -52,6 +67,10 @@ struct WeaponBase {
     float slow = 0.f;
     float explodeDmg = 0.f;
     float explodeRadius = 0.f;
+    int   pierce = 0;
+    float projectileRadius = 0.55f;
+    float projectileLifetime = 1.7f;
+    WeaponFirePattern firePattern = WeaponFirePattern::Single;
     std::vector<WeaponMod> mods;
     std::vector<WeaponEnchantment> enchantments;
     std::vector<std::string> socketedGems;
@@ -74,7 +93,7 @@ public:
     // Fires the weapon if cooldown allows. Returns true if it fired.
     bool fire(WeaponBase& w, const math::Vec3& origin, const math::Vec3& dir,
               math::Random& rng,
-              std::function<void(const math::Vec3&, const math::Vec3&, float, const std::string&)> spawnProj) {
+              std::function<void(const ProjectileSpec&)> spawnProj) {
         if (w.currentFireCd > 0 || w.reloading) return false;
         if (w.currentMagazine <= 0) { w.reloading = true; w.reloadTimer = w.reloadTime; return false; }
 
@@ -87,7 +106,20 @@ public:
             float a = (rng.unit() - 0.5f) * effSpread * 2.f;
             float cs = std::cos(a), sn = std::sin(a);
             math::Vec3 rd{ d.x * cs - d.z * sn, d.y, d.x * sn + d.z * cs };
-            spawnProj(origin, rd.normalized() * effSpeed, effDmg, w.projColor);
+            ProjectileSpec spec;
+            spec.origin = origin;
+            spec.velocity = rd.normalized() * effSpeed;
+            spec.damage = effDmg;
+            spec.damageType = w.damageType;
+            spec.color = w.projColor;
+            spec.radius = w.projectileRadius;
+            spec.lifetime = w.projectileLifetime;
+            spec.pierce = w.pierce;
+            if (w.firePattern == WeaponFirePattern::Explosive) {
+                spec.explodeDmg = w.explodeDmg;
+                spec.explodeRadius = w.explodeRadius;
+            }
+            spawnProj(spec);
         }
         w.currentFireCd = w.fireRate;
         w.currentMagazine -= 1;

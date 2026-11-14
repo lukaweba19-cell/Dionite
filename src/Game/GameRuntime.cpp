@@ -1381,17 +1381,19 @@ void GameRuntime::updateCombat(float dt) {
 
     if (inputFire_) {
         weaponSys_.fire(weapon_, aimOrigin(), player_.aimDir(), rng_,
-            [this](const math::Vec3& o, const math::Vec3& v, float dmg, const std::string& col) {
+            [this](const combat::ProjectileSpec& spec) {
                 auto* p = playerProj_.spawn();
                 if (!p) return;
-                p->position = o;
-                p->velocity = v;
-                p->damage = dmg * playerDamageMult();
-                p->damageType = weapon_.damageType;
-                p->radius = 0.55f;
-                p->lifetime = 1.7f;
-                p->pierce = 0;
-                p->color = col;
+                p->position = spec.origin;
+                p->velocity = spec.velocity;
+                p->damage = spec.damage * playerDamageMult();
+                p->damageType = spec.damageType;
+                p->radius = spec.radius;
+                p->lifetime = spec.lifetime;
+                p->pierce = spec.pierce;
+                p->explodeDmg = spec.explodeDmg * playerDamageMult();
+                p->explodeRadius = spec.explodeRadius;
+                p->color = spec.color;
                 p->ownerTag = "player";
             });
         if (fireEdge) {
@@ -1412,6 +1414,9 @@ void GameRuntime::updateCombat(float dt) {
                 case combat::WeaponKind::Launcher: report = audio::Sound::GunShotHeavy; break;
                 case combat::WeaponKind::Staff:    report = audio::Sound::CastFire; break;
                 case combat::WeaponKind::Wand:     report = audio::Sound::CastFrost; break;
+                case combat::WeaponKind::Bow:      report = audio::Sound::BowShot; break;
+                case combat::WeaponKind::Crossbow: report = audio::Sound::BowShot; break;
+                case combat::WeaponKind::Cannon:   report = audio::Sound::GunShotHeavy; break;
                 default: break;
             }
             postSound(report, aimOrigin(), 0.6f, rng_.rangeF(0.94f, 1.1f));
@@ -1815,6 +1820,29 @@ void GameRuntime::updateProjectiles(float dtGame) {
             dmg = damageEnemy(en, dmg, crit, p.damageType);
             feedback_.addDamageNumber(c + math::Vec3(0.f, 0.5f, 0.f), dmg, crit,
                                       crit ? "#FBBF24" : "#FFFFFF");
+            if (p.explodeDmg > 0.f && p.explodeRadius > 0.f) {
+                const math::Vec3 burst = en.e.position;
+                for (auto& other : enemies_) {
+                    if (&other == &en || other.corpseTimer > 0.f || other.e.stats.hp <= 0.f) continue;
+                    const math::Vec3 delta = other.e.position - burst;
+                    if (delta.lengthSq() > p.explodeRadius * p.explodeRadius) continue;
+                    const float splash = damageEnemy(other, p.explodeDmg, false, p.damageType);
+                    feedback_.addDamageNumber(other.e.position + math::Vec3(0.f, 1.5f, 0.f),
+                                              splash, false, "#FDBA74");
+                }
+                Effect fx;
+                fx.pos = burst;
+                fx.dur = 0.35f;
+                fx.size0 = 0.8f;
+                fx.size1 = p.explodeRadius;
+                fx.rgba = withAlpha(parseHex(p.color, rgb(255, 160, 70)), 190);
+                fx.mesh = DI_MESH_SPHERE;
+                fx.flags = DI_FLAG_UNLIT;
+                fx.additive = true;
+                effects_.push_back(fx);
+                p.alive = false;
+                break;
+            }
             if (p.pierce-- <= 0) { p.alive = false; break; }
         }
     });

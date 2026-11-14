@@ -92,7 +92,8 @@
       "weaponKind": "Shotgun",
       "projectileSpeed": 520,
       "reloadTime": 2.0,
-      "damageType": "physical"
+      "damageType": "physical",
+      "firePattern": "spread"
     },
     {
       "id": "rifle",
@@ -153,6 +154,61 @@
       "projectileSpeed": 520,
       "reloadTime": 1.6,
       "damageType": "cold"
+    },
+    {
+      "id": "longbow",
+      "name": "Verdant Longbow",
+      "kind": "gun",
+      "dmg": 32,
+      "fireRate": 0.8,
+      "magazine": 1,
+      "spread": 0.005,
+      "projColor": "#a3e635",
+      "weaponKind": "Bow",
+      "projectileSpeed": 900,
+      "reloadTime": 1.1,
+      "damageType": "physical",
+      "firePattern": "piercing",
+      "pierce": 2,
+      "projectileRadius": 0.35,
+      "projectileLifetime": 2.2
+    },
+    {
+      "id": "crossbow",
+      "name": "Repeater Crossbow",
+      "kind": "gun",
+      "dmg": 10,
+      "pellets": 3,
+      "fireRate": 0.5,
+      "magazine": 6,
+      "spread": 0.015,
+      "projColor": "#94a3b8",
+      "weaponKind": "Crossbow",
+      "projectileSpeed": 720,
+      "reloadTime": 1.6,
+      "damageType": "physical",
+      "firePattern": "spread",
+      "projectileRadius": 0.35,
+      "projectileLifetime": 1.9
+    },
+    {
+      "id": "cannon",
+      "name": "Cinder Cannon",
+      "kind": "gun",
+      "dmg": 48,
+      "fireRate": 1.3,
+      "magazine": 2,
+      "spread": 0.02,
+      "projColor": "#fb923c",
+      "weaponKind": "Cannon",
+      "projectileSpeed": 300,
+      "reloadTime": 2.6,
+      "damageType": "fire",
+      "firePattern": "explosive",
+      "explodeDmg": 36,
+      "explodeRadius": 3.6,
+      "projectileRadius": 0.8,
+      "projectileLifetime": 2.8
     }
   ],
   "affixes": [
