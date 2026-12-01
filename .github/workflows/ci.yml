@@ -2,8 +2,8 @@
 # Dionite — CI, split into independent stages.
 #
 # Each stage is also a script under scripts/ci/, so the exact commands CI runs
-# can be executed locally. A failure names its stage: lint, core, server,
-# benchmark, smoke or ios.
+# can be executed locally. A failure names its stage: lint, core, content,
+# integrity, content-volume, docs-counts, abi, sanitize, server, benchmark, smoke or ios.
 # ============================================================================
 name: CI
 
@@ -49,6 +49,33 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate content
         run: sh ./scripts/ci/content.sh
+
+  integrity:
+    name: WS12 orphan headers and stubs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Integrity gate
+        run: sh ./scripts/ci/integrity.sh
+
+  content-volume:
+    name: WS12 locked content volumes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Content-volume gate
+        run: sh ./scripts/ci/content_volume.sh
+
+  docs-counts:
+    name: WS12 documentation counts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Docs-counts gate
+        run: sh ./scripts/ci/docs_counts.sh
 
   abi:
     name: C ABI behaviour harness

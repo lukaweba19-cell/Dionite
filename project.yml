@@ -65,7 +65,7 @@ targets:
         INFOPLIST_FILE: platforms/ios/Dionite/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         SWIFT_OBJC_BRIDGING_HEADER: platforms/ios/Dionite/Dionite-Bridging-Header.h
-        SWIFT_OPTIMIZATION_LEVEL: "-Onone"
+        SWIFT_OPTIMIZATION_LEVEL: "-O"
         GCC_OPTIMIZATION_LEVEL: "3"
         SWIFT_COMPILATION_MODE: wholemodule
         LD_RUNPATH_SEARCH_PATHS:

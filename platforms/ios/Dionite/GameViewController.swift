@@ -239,7 +239,18 @@ final class GameViewController: UIViewController, MTKViewDelegate {
         hud.onRespawn = { [weak self] in self?.bridge.respawn() }
         hud.onMenu = { [weak self] in
             guard let self = self else { return }
+            // The menu is a real pause: the fixed-step simulation stops while
+            // it is open and resumes when the menu closes.
+            self.bridge.setPaused(true)
             self.menu.present(hud: self.lastHud, spireBest: self.bridge.spireFloorBest)
+        }
+        hud.onActions = { [weak self] in
+            guard let self = self else { return }
+            let browser = ActionBrowser(bridge: self.bridge)
+            browser.frame = self.view.bounds
+            browser.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            self.view.addSubview(browser)
+            browser.present()
         }
         hud.onFishCast = { [weak self] held in self?.bridge.fishingCast(held: held) }
         hud.onFishHook = { [weak self] in self?.bridge.fishingHook() }
@@ -297,24 +308,31 @@ final class GameViewController: UIViewController, MTKViewDelegate {
             panel.present()
         }
 
-        menu.onClose = { [weak self] in self?.menu.isHidden = true }
+        menu.onClose = { [weak self] in
+            self?.closeMenu()
+        }
         menu.onEquip = { [weak self] index in
             self?.bridge.equipItem(at: index)
-            self?.menu.isHidden = true
+            self?.closeMenu()
         }
         menu.onTravel = { [weak self] region in
             self?.bridge.travel(to: region)
-            self?.menu.isHidden = true
+            self?.closeMenu()
         }
         menu.onStartSpire = { [weak self] in
             self?.bridge.spire(enter: true)
-            self?.menu.isHidden = true
+            self?.closeMenu()
         }
         menu.onExitSpire = { [weak self] in
             self?.bridge.spire(enter: false)
-            self?.menu.isHidden = true
+            self?.closeMenu()
         }
         menu.onSave = { [weak self] in self?.bridge.saveNow() }
+    }
+
+    private func closeMenu() {
+        menu.isHidden = true
+        bridge.setPaused(false)
     }
 
     private func setupGestures() {
@@ -514,7 +532,21 @@ final class ClassSelectView: UIView {
         Entry(id: 3, name: "Ranger", tagline: "Whisper of the Verdant",
               resource: "Discipline", tint: UIColor(red: 0.09, green: 0.64, blue: 0.29, alpha: 1)),
         Entry(id: 4, name: "Monk", tagline: "Wanderer of the Frozen Spire",
-              resource: "Spirit", tint: UIColor(red: 0.22, green: 0.74, blue: 0.97, alpha: 1))
+              resource: "Spirit", tint: UIColor(red: 0.22, green: 0.74, blue: 0.97, alpha: 1)),
+        Entry(id: 5, name: "Barbarian", tagline: "Storm of the Broken Steppe",
+              resource: "Rage", tint: UIColor(red: 0.84, green: 0.24, blue: 0.20, alpha: 1)),
+        Entry(id: 6, name: "Artificer", tagline: "Forgewright of the Wrecked Sky",
+              resource: "Ingenuity", tint: UIColor(red: 0.96, green: 0.62, blue: 0.04, alpha: 1)),
+        Entry(id: 7, name: "Warden", tagline: "Rootbound Sentinel",
+              resource: "Verdance", tint: UIColor(red: 0.13, green: 0.77, blue: 0.37, alpha: 1)),
+        Entry(id: 8, name: "Corsair", tagline: "Tidewreck Duelist",
+              resource: "Swagger", tint: UIColor(red: 0.02, green: 0.71, blue: 0.83, alpha: 1)),
+        Entry(id: 9, name: "Voidwalker", tagline: "Walker Between Stars",
+              resource: "Void", tint: UIColor(red: 0.55, green: 0.36, blue: 0.96, alpha: 1)),
+        Entry(id: 10, name: "Echo Knight", tagline: "The Repeated Blade",
+              resource: "Echo", tint: UIColor(red: 0.91, green: 0.47, blue: 0.98, alpha: 1)),
+        Entry(id: 11, name: "Alchemist", tagline: "Bottled Catastrophe",
+              resource: "Toxins", tint: UIColor(red: 0.52, green: 0.80, blue: 0.09, alpha: 1))
     ]
 
     private let titleLabel = UILabel()
@@ -574,14 +606,18 @@ final class ClassSelectView: UIView {
 
         let cardHeight: CGFloat = 58
         let gap: CGFloat = 10
-        var y = bounds.height * 0.30
+        let cardWidth = (width - gap) / 2
+        let startY = bounds.height * 0.29
         for (index, button) in buttons.enumerated() {
-            button.frame = CGRect(x: originX, y: y, width: width, height: cardHeight)
+            let column = index % 2
+            let row = index / 2
+            let x = originX + CGFloat(column) * (cardWidth + gap)
+            let y = startY + CGFloat(row) * (cardHeight + gap + 22)
+            button.frame = CGRect(x: x, y: y, width: cardWidth, height: cardHeight)
             if let detail = viewWithTag(1000 + index) {
-                detail.frame = CGRect(x: originX, y: y + cardHeight + 2,
-                                      width: width, height: 18)
+                detail.frame = CGRect(x: x, y: y + cardHeight + 2,
+                                      width: cardWidth, height: 18)
             }
-            y += cardHeight + gap + 22
         }
     }
 

@@ -28,6 +28,10 @@ struct Planet {
     std::string dominantResourceName;
 };
 
+/// Validate the JSON planet-naming pack before the world starts. Planet names
+/// and traits are content, not compiled tables.
+bool validatePlanetContent(std::string& error);
+
 /// Deterministic: generate(seed) == generate(seed).
 Planet generate(uint64_t seed);
 

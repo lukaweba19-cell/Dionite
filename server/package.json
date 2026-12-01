@@ -7,7 +7,7 @@
     "start": "node src/main/index.js",
     "dev": "nodemon src/main/index.js",
     "migrate": "node-pg-migrate up",
-    "test": "node --test test/"
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "apple-signin-auth": "^1.7.6",

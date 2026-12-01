@@ -32,6 +32,7 @@ public:
     const nlohmann::json& weapons() const { return weapons_; }
     const nlohmann::json& lootRules() const { return lootRules_; }
     const nlohmann::json& charms() const { return charms_; }
+    const nlohmann::json& perks() const { return perks_; }
     const nlohmann::json& catalogues() const;
 
     const nlohmann::json* classById(const std::string& id) const;
@@ -47,6 +48,7 @@ private:
     nlohmann::json lootRules_ = nlohmann::json::array();
     nlohmann::json charms_ = nlohmann::json::array();
     std::shared_ptr<const nlohmann::json> catalogues_;
+    nlohmann::json perks_ = nlohmann::json::array();
 };
 
 } // namespace dionite::core

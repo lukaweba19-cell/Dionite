@@ -29,7 +29,35 @@
         "weapons",
         "affixes",
         "lootRules",
-        "charms"
+        "charms",
+        "perks"
+      ]
+    },
+    {
+      "id": "skill_behaviours",
+      "file": "skill_behaviours.json",
+      "arrays": [
+        "behaviours"
+      ]
+    },
+    {
+      "id": "campaign_layouts",
+      "file": "campaign_layouts.json",
+      "arrays": [
+        "layouts"
+      ]
+    },
+    {
+      "id": "items",
+      "file": "items.json",
+      "arrays": [
+        "armorBases",
+        "trinketBases",
+        "gems",
+        "runes",
+        "runewords",
+        "enchantments",
+        "socketRules"
       ]
     },
     {
@@ -56,7 +84,12 @@
         "enemyArchetypes",
         "campaignQuests",
         "bossPatterns",
-        "bossEncounters"
+        "bossEncounters",
+        "paragonBoards",
+        "paragonGlyphs",
+        "planetArchetypes",
+        "animals",
+        "skills"
       ]
     }
   ]

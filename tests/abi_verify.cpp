@@ -126,8 +126,8 @@ int main() {
 
     check(dionite_region_count() == 5, "region count matches the runtime");
     check(dionite_pet_species_count() > 0, "pet catalogue is exposed");
-    check(dionite_build_count() == 12, "build catalogue is exposed");
-    check(dionite_vehicle_count() == 12, "vehicle catalogue is exposed");
+    check(dionite_build_count() == 120, "build catalogue is exposed");
+    check(dionite_vehicle_count() == 18, "vehicle catalogue is exposed");
 
     dionite_shutdown();
     check(dionite_is_running() == 0, "shutdown stops the runtime");

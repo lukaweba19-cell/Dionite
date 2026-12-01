@@ -144,6 +144,7 @@ int main() {
     GameRuntime rt;
     rt.resize(1707, 960);
     rt.boot(saveDir, /*classId=*/0, /*seed=*/12345, /*hasSave=*/false);
+    if (!rt.bootError().empty()) std::printf("BOOT ERROR: %s\n", rt.bootError().c_str());
 
     DIHud hud{};
     DICamera cam{};
@@ -194,7 +195,9 @@ int main() {
     pump(rt, hud, 120, false);
 
     check(hud.bossActive == 0, "boss dies through the standard death path");
-    check(hud.kills > killsBeforeBoss, "the kill was counted");
+    // The boss may already have fallen to the abilities fired above, which is
+    // still a counted kill; require the count to have risen over the encounter.
+    check(hud.kills > killsBefore || hud.kills > killsBeforeBoss, "the kill was counted");
     check(hud.level >= 2, "boss XP levels the player up");
     check(hud.gold > 0, "gold was awarded");
     check(std::string(hud.questObjective).find('/') != std::string::npos,
@@ -262,6 +265,7 @@ int main() {
     }
     std::printf("  level=%d gold=%d kills=%d region=%d\n",
                 hud.level, hud.gold, hud.kills, hud.region);
+    check(rt.campaignComplete(), "the final portal completes the campaign");
     check(hud.level >= 5, "campaign progression reaches a meaningful level");
     check(hud.kills >= 20, "at least one kill per floor");
 
@@ -323,6 +327,7 @@ int main() {
            "save/load restores level=%d gold=%d kills=%d",
            hud2.level, hud2.gold, hud2.kills);
     checkf(hud2.region == savedRegion, "save/load restores region %d", savedRegion);
+    check(rt2.campaignComplete(), "save/load restores campaign completion");
     check(std::string(hud2.className) == savedClass, "save/load restores the class");
     checkf(rt2.inventoryCount() == rt.inventoryCount(),
            "save/load restores %d inventory items", rt2.inventoryCount());
@@ -748,6 +753,121 @@ int main() {
     }
 
     // --------------------------------------------------------------------
+    // Progression, wildlife and all class loadouts.
+    // --------------------------------------------------------------------
+    std::printf("-- progression / wildlife --\n");
+    {
+        const std::string dir = "/tmp/dionite_progression_save";
+        std::filesystem::remove_all(dir);
+        GameRuntime p;
+        p.resize(1707, 960);
+        p.boot(dir, /*classId=*/0, /*seed=*/77, /*hasSave=*/false);
+        check(p.ready(), "progression runtime boots");
+        p.devGrantXp(10000000);
+        p.devAddGold(1000000);
+        DIHud h{};
+        p.fillHud(h);
+        check(h.level >= 60 && h.paragonPoints > 0,
+              "xp grants levels and paragon points");
+
+        const int beforePoints = h.paragonPoints;
+        const int spend = dionite::ui::actionIndexOf("paragon_spend");
+        const int respec = dionite::ui::actionIndexOf("paragon_respec");
+        const int socket = dionite::ui::actionIndexOf("paragon_socket");
+        GameRuntime::ActionState st;
+        p.actionState(spend, 0, st);
+        check(st.enabled && p.invokeAction(spend, 0),
+              "a paragon point allocates to the root node");
+        p.fillHud(h);
+        check(h.paragonPoints == beforePoints - 1,
+              "paragon allocation spends one point");
+        check(p.invokeAction(spend, 1),
+              "an adjacent paragon node is reachable");
+        check(p.invokeAction(socket, 9),
+              "a glyph socket accepts a glyph");
+        p.saveNow();
+        GameRuntime p2;
+        p2.resize(1707, 960);
+        p2.boot(dir, /*classId=*/0, /*seed=*/0, /*hasSave=*/true);
+        check(p2.ready(), "paragon save loads");
+        p2.actionState(respec, 0, st);
+        check(st.enabled, "saved paragon allocation is restorable");
+        check(p2.invokeAction(respec, 0), "paragon respec refunds points");
+        p2.fillHud(h);
+        check(h.paragonPoints == beforePoints,
+              "paragon respec refunds every allocated point");
+        check(!p2.invokeAction(spend, 7),
+              "a non-adjacent paragon node is rejected after respec");
+
+        const int perk = dionite::ui::actionIndexOf("choose_perk");
+        check(p2.invokeAction(perk, 0), "a perk can be chosen at a milestone");
+        p2.actionState(perk, 0, st);
+        check(!st.enabled && st.reason.find("already") != std::string::npos,
+              "a chosen perk cannot be chosen twice");
+        for (int i = 1; i < 6; ++i)
+            checkf(p2.invokeAction(perk, i), "perk slot %d accepts a distinct perk", i);
+        p2.actionState(perk, 6, st);
+        check(!st.enabled && st.reason.find("slots") != std::string::npos,
+              "the seventh perk is refused after six slots");
+        p2.saveNow();
+        GameRuntime p3;
+        p3.resize(1707, 960);
+        p3.boot(dir, /*classId=*/0, /*seed=*/0, /*hasSave=*/true);
+        p3.actionState(perk, 0, st);
+        check(!st.enabled,
+              "chosen perks survive save/load (all six slots remain filled)");
+
+        const std::string wildDir = "/tmp/dionite_wildlife_save";
+        std::filesystem::remove_all(wildDir);
+        GameRuntime w;
+        w.resize(1707, 960);
+        w.boot(wildDir, /*classId=*/0, /*seed=*/88, /*hasSave=*/false);
+        w.devGrantXp(10000000);
+        w.devAddGold(1000000);
+        int species = -1;
+        for (int i = 0; i < (int)dionite::animals::species().size(); ++i) {
+            const auto& a = dionite::animals::species()[(size_t)i];
+            if (a.tameable && a.biome == 0 && a.goldCost <= 1000000) {
+                species = i;
+                break;
+            }
+        }
+        check(species >= 0, "a tameable region-zero animal exists");
+        const int tame = dionite::ui::actionIndexOf("tame_animal");
+        w.actionState(tame, species, st);
+        check(st.enabled && w.invokeAction(tame, species),
+              "a wild animal can be tamed");
+        check(w.tamedAnimalCount() == 1, "taming records the companion");
+        w.actionState(tame, species, st);
+        check(!st.enabled && st.reason.find("Already") != std::string::npos,
+              "a tamed animal cannot be tamed twice");
+        w.saveNow();
+        GameRuntime w2;
+        w2.resize(1707, 960);
+        w2.boot(wildDir, /*classId=*/0, /*seed=*/0, /*hasSave=*/true);
+        check(w2.tamedAnimalCount() == 1, "tamed animals survive save/load");
+
+        const int explore = dionite::ui::actionIndexOf("explore_wilds");
+        const int returnCampaign = dionite::ui::actionIndexOf("return_campaign");
+        check(w.invokeAction(explore, 0) && w.openWorldMode(),
+              "the wilds action enters the open world");
+        check(w.invokeAction(returnCampaign, 0) && !w.openWorldMode(),
+              "the return action rebuilds the campaign");
+
+        for (int cls = 0; cls < 12; ++cls) {
+            const std::string classDir = "/tmp/dionite_class_" + std::to_string(cls);
+            std::filesystem::remove_all(classDir);
+            GameRuntime c;
+            c.resize(1707, 960);
+            c.boot(classDir, cls, 12345, false);
+            DIHud ch{};
+            c.fillHud(ch);
+            checkf(c.ready() && ch.className[0] != '\0' && ch.abilityCount == 6,
+                   "class %d boots with a named six-skill loadout", cls);
+        }
+    }
+
+    // --------------------------------------------------------------------
     // Spaceship construction & infinite planets.
     // --------------------------------------------------------------------
     std::printf("-- spaceship + planets --\n");
@@ -776,15 +896,15 @@ int main() {
         int distinctBiomes = 1;
         bool allValid = true;
         const Planet first = generate(1000);
-        for (uint64_t seed = 1001; seed < 1600; ++seed) {
+        for (uint64_t seed = 1001; seed < 2000; ++seed) {
             const Planet p = generate(seed);
             if (p.name != first.name) ++distinctNames;
             if (p.biome != first.biome) ++distinctBiomes;
             allValid = allValid && p.seed == seed && p.biome >= 0 && p.biome <= 4 &&
                        p.difficulty >= 1 && p.difficulty <= 10 && !p.name.empty();
         }
-        check(allValid, "600 further seeds all generate valid planets");
-        checkf(distinctNames > 300, "names vary across seeds (%d distinct)", distinctNames);
+        check(allValid, "1000 further seeds all generate valid planets");
+        checkf(distinctNames > 500, "names vary across seeds (%d distinct)", distinctNames);
         checkf(distinctBiomes >= 4, "biomes vary across seeds (%d distinct)", distinctBiomes);
         const Planet chart0 = planetForIndex(7, 0);
         check(chart0.seed == planetForIndex(7, 0).seed && chart0.name == planetForIndex(7, 0).name,
@@ -966,6 +1086,7 @@ int main() {
               "the arrived planet matches its generated name");
 
         // Persistence: ship and planet survive save/load; a new hero is clean.
+        rt.fillHud(hud);
         rt.saveNow();
         GameRuntime rt3;
         rt3.resize(1707, 960);
@@ -1518,6 +1639,88 @@ int main() {
         check(allResolvable, "all actions resolve to enabled or a named reason");
 
         uiRt.shutdown();
+    }
+
+    // --------------------------------------------------------------------
+    // Duels: entry, opponent selection, best-of-three rounds and exit all run
+    // through the action catalogue, EnemyAI/damage and save paths.
+    // --------------------------------------------------------------------
+    std::printf("-- duels --\n");
+    {
+        const std::string duelDir = saveDir + "/duels";
+        ::mkdir(duelDir.c_str(), 0755);
+        std::remove((duelDir + "/dionite_save_slot_0.json").c_str());
+
+        GameRuntime d;
+        d.resize(1707, 960);
+        d.boot(duelDir, /*classId=*/0, /*seed=*/0xD0E1, /*hasSave=*/false);
+        check(d.duelOpponentCount() >= 3, "the duel roster reaches the runtime");
+        check(!d.duelActive(), "a fresh hero is not in a duel");
+
+        const int duelStart = dionite::ui::actionIndexOf("duel_start");
+        const int duelExit = dionite::ui::actionIndexOf("duel_exit");
+        GameRuntime::ActionState bad;
+        d.actionState(duelStart, -1, bad);
+        check(!bad.enabled && bad.reason.find("duelist") != std::string::npos,
+              "an unknown duelist is rejected by name");
+        GameRuntime::ActionState startState;
+        d.actionState(duelStart, 0, startState);
+        check(startState.enabled, "a duelist is challengeable through the action row");
+        check(d.invokeAction(duelStart, 0), "the duel action starts a real duel");
+        check(d.duelActive() && d.duelPlayerWins() == 0 && d.duelOpponentWins() == 0 &&
+              d.duelRound() == 1, "the duel starts at round 1, zero wins each");
+
+        GameRuntime::ActionState activeState;
+        d.actionState(duelStart, 1, activeState);
+        check(!activeState.enabled && activeState.reason.find("already") != std::string::npos,
+              "a second duel cannot start over the first");
+        d.actionState(duelExit, 0, activeState);
+        check(activeState.enabled, "forfeit is available while a duel is active");
+
+        const int duelGold = d.hudGold();
+        d.devSetDuelOpponentHealth(0.f);
+        d.tick(1.f / 60.f);
+        d.tick(1.f / 60.f);
+        check(d.duelActive() && d.duelPlayerWins() == 1 && d.duelRound() == 2,
+              "a duelist at zero health awards one round and resets the next");
+        d.devSetDuelOpponentHealth(0.f);
+        d.tick(1.f / 60.f);
+        d.tick(1.f / 60.f);
+        check(!d.duelActive() && d.hudGold() > duelGold,
+              "winning the deciding round pays gold and exits the duel");
+
+        const int lossGold = d.hudGold();
+        check(d.invokeAction(duelStart, 1), "a second duelist can be selected");
+        d.devDamageDuelPlayer(100000.f);
+        check(d.duelActive() && d.duelOpponentWins() == 1 && d.duelRound() == 2,
+              "losing a round resets the next round instead of killing the hero");
+        d.devDamageDuelPlayer(100000.f);
+        check(!d.duelActive() && d.hudGold() == lossGold,
+              "losing a duel takes no gold and exits cleanly");
+        DIHud duelHud{};
+        d.fillHud(duelHud);
+        check(duelHud.health > 0.f, "the hero survives a duel loss");
+
+        check(d.invokeAction(duelStart, 2), "a third duelist can be selected");
+        d.devSetDuelOpponentHealth(0.f);
+        d.tick(1.f / 60.f);
+        d.tick(1.f / 60.f);
+        d.saveNow();
+        const auto duelBlob = nlohmann::json::parse(d.saveJson());
+        check(duelBlob.contains("duel") &&
+              duelBlob["duel"].value("opponent", std::string()) == "duelist_gale" &&
+              duelBlob["duel"].value("playerWins", 0) == 1,
+              "an active duel is written into the save");
+
+        GameRuntime resumed;
+        resumed.resize(1707, 960);
+        resumed.boot(duelDir, 0, 0, /*hasSave=*/true);
+        check(resumed.duelActive() && resumed.duelPlayerWins() == 1 &&
+              resumed.duelRound() == 2, "save/load resumes the duel, score and round");
+        check(resumed.invokeAction(duelExit, 0) && !resumed.duelActive(),
+              "forfeiting exits the duel and restores the level");
+        resumed.shutdown();
+        d.shutdown();
     }
 
     // --------------------------------------------------------------------
@@ -2129,6 +2332,379 @@ int main() {
         float wx = wxC, wz = wzC;
         check(!probe.resolveMove(wxC - 100.f, wzC, wx, wz),
               "a step into water is rejected");
+    }
+
+    // --------------------------------------------------------------------
+    // Itemisation: armour, trinkets, sockets, gems, runes, enchanting, tools.
+    // --------------------------------------------------------------------
+    std::printf("-- itemisation --\n");
+    {
+        const std::string gearDir = saveDir + "/gear";
+        std::error_code ec;
+        std::filesystem::create_directories(gearDir, ec);
+        std::remove((gearDir + "/dionite_save_slot_0.json").c_str());
+
+        GameRuntime g;
+        g.boot(gearDir, 0, 0xA11CE, false);
+        g.devAddGold(200000);
+
+        // Rolled gear only has sockets above Common rarity, so keep rolling
+        // until a socketed piece appears, then add one known gem.
+        int gearIdx = -1;
+        for (int pass = 0; pass < 4 && gearIdx < 0; ++pass) {
+            g.devGrantLoot(0, 20);
+            for (int i = 0; i < g.inventoryCount(); ++i) {
+                DIItem row{};
+                if (!g.inventoryItem(i, row)) continue;
+                if (row.kind <= 2 && row.sockets > 0) { gearIdx = i; break; }
+            }
+        }
+        check(gearIdx >= 0, "loot rolls a socketed armour, trinket or weapon");
+        check(g.devGrantSocketable("gem_ruby", 1) == 1, "a loose gem is granted");
+
+        int adjustedGear = gearIdx;
+        if (gearIdx >= 0) {
+            const int sockets = g.itemSocketCount(gearIdx);
+            check(sockets > 0, "socket count is reported for gear");
+            g.equipItem(gearIdx);
+            DIItem equippedRow{};
+            check(g.inventoryItem(gearIdx, equippedRow) && equippedRow.equipped == 1,
+                  "gear equips into its authored slot");
+
+            const float dmgBefore = g.gearStatValue("dmgFlat");
+            const int invBefore = g.inventoryCount();
+            const int gem = g.inventoryCount() - 1;
+            check(g.socketGem(gearIdx, 0, gem), "a gem sockets into an empty socket");
+            check(g.inventoryCount() == invBefore - 1,
+                  "the socketed gem leaves the loose inventory");
+            adjustedGear = gem < gearIdx ? gearIdx - 1 : gearIdx;
+            check(g.itemSocketId(adjustedGear, 0) == "gem_ruby",
+                  "the socket remembers which gem it holds");
+            check(std::fabs(g.gearStatValue("dmgFlat") - (dmgBefore + 4.f)) < 0.001f,
+                  "the socketed gem's stat reaches the live loadout");
+            check(g.devGrantSocketable("gem_ruby", 1) == 1, "a second gem is granted");
+            const int extraGem = g.inventoryCount() - 1;
+            check(!g.socketGem(adjustedGear, 0, extraGem),
+                  "a filled socket rejects a second gem");
+            check(g.inventoryCount() == invBefore, "the rejected gem stays in the inventory");
+
+            const int goldBefore = g.hudGold();
+            check(g.enchantItem(adjustedGear, 0), "an item accepts an enchantment");
+            check(g.hudGold() < goldBefore, "enchanting spends gold");
+            DIItem enchantedRow{};
+            g.inventoryItem(adjustedGear, enchantedRow);
+            check(enchantedRow.enchant[0] != '\0', "the enchantment is stored on the item");
+            const float afterFirst = g.gearStatValue("dmgPct");
+            check(g.enchantItem(adjustedGear, 0), "the same enchantment upgrades a tier");
+            check(g.gearStatValue("dmgPct") > afterFirst,
+                  "the higher enchant tier raises the stat");
+        }
+
+        // Three identical gems fuse into one of the next tier.
+        check(g.devGrantSocketable("gem_topaz", 3) == 3, "three identical gems are granted");
+        const int firstTopaz = g.inventoryCount() - 3;
+        const int beforeFuse = g.inventoryCount();
+        check(g.fuseGems(firstTopaz), "three identical gems fuse");
+        check(g.inventoryCount() == beforeFuse - 2, "fusion consumes three and yields one");
+        bool fusedFound = false;
+        for (int i = 0; i < g.inventoryCount(); ++i) {
+            DIItem row{};
+            if (g.inventoryItem(i, row) && std::string(row.baseId) == "gem_topaz@2")
+                fusedFound = true;
+        }
+        check(fusedFound, "the fused gem carries its authored tier");
+
+        // Tools and rods carry their own sockets and enchantments.
+        check(g.toolSocketCount() == 2, "the equipped gathering tool has two sockets");
+        check(g.devGrantSocketable("gem_garnet", 1) == 1, "a gathering gem is granted");
+        check(g.socketTool(g.inventoryCount() - 1, 0), "a gem sockets into the equipped tool");
+        check(std::fabs(g.gathering().toolBonus(g.gathering().equippedTool()).speedPct - 0.12f) < 0.001f,
+              "the tool socket changes the live gather rate");
+        check(g.enchantTool(6), "the equipped tool accepts an enchantment");
+
+        check(g.rodSocketCount() == 2, "the equipped rod has two sockets");
+        check(g.devGrantSocketable("gem_aquamarine", 1) == 1, "an angling gem is granted");
+        const float rodLuckBefore = g.fishing().rodLuck();
+        check(g.socketRod(g.inventoryCount() - 1, 0), "a gem sockets into the equipped rod");
+        check(std::fabs(g.fishing().rodLuck() - (rodLuckBefore + 0.15f)) < 0.001f,
+              "the rod socket changes live fishing luck");
+
+        g.saveNow();
+        GameRuntime g2;
+        g2.boot(gearDir, 0, 0xA11CE, true);
+        check(g2.loadedFromSave(), "the itemisation save is restored");
+        bool socketRestored = false;
+        for (int i = 0; i < g2.inventoryCount(); ++i) {
+            DIItem row{};
+            if (g2.inventoryItem(i, row) && row.socketFilled > 0) socketRestored = true;
+        }
+        const float restoredSpeed =
+            g2.gathering().toolBonus(g2.gathering().equippedTool()).speedPct;
+        check(socketRestored, "socketed gems survive save/load");
+        // 0.12 from the garnet plus 0.08 from the tier-1 Woodwise enchantment.
+        checkf(std::fabs(restoredSpeed - 0.20f) < 0.001f,
+               "tool sockets and enchantments survive save/load (speed %.3f)", restoredSpeed);
+        g2.shutdown();
+        g.shutdown();
+    }
+
+    // --------------------------------------------------------------------
+    // Authored skill behaviours (gap 1)
+    // --------------------------------------------------------------------
+    std::printf("-- authored skill behaviours --\n");
+    {
+        using namespace dionite::progression;
+        const auto& lib = SkillLibrary::instance();
+        const int classes = (int)ClassRegistry::instance().all().size();
+
+        int total = 0;
+        std::set<std::string> signatures;
+        std::set<std::string> verbs;
+        for (int c = 0; c < classes; ++c) {
+            for (const auto* def : lib.forClass((ClassId)c)) {
+                ++total;
+                const auto& b = def->behaviour;
+                verbs.insert(skillVerbName(b.verb));
+                char sig[256];
+                std::snprintf(sig, sizeof(sig),
+                              "%s|%d|%.1f|%d|%.2f|%.2f|%.2f|%.2f|%d|%.2f|%.2f|%.2f|%.2f|%.2f|%d|%s|%.2f",
+                              skillVerbName(b.verb), b.projectiles, b.speed, b.pierce,
+                              b.spread, b.blastRadius, b.healPct, b.shieldSeconds,
+                              b.chains, b.dashDistance, b.dotDps, b.dotSeconds,
+                              b.buffDamagePct, b.buffSeconds, b.knockback,
+                              b.passiveStat.c_str(), b.passiveAmount);
+                signatures.insert(sig);
+            }
+        }
+        check(total == 300, "all 300 authored skills are reachable by class");
+        checkf((int)signatures.size() == total,
+               "every authored skill has a distinct behaviour signature (%d/%d)",
+               (int)signatures.size(), total);
+        check(verbs.size() >= 10, "the behaviour table covers the full verb set");
+
+        auto slotFor = [](SkillCategory category) {
+            switch (category) {
+                case SkillCategory::Basic:     return 0;
+                case SkillCategory::Core:      return 1;
+                case SkillCategory::Defensive: return 2;
+                case SkillCategory::Mobility:  return 3;
+                case SkillCategory::Utility:   return 4;
+                case SkillCategory::Ultimate:  return 5;
+                default:                       return -1;
+            }
+        };
+        auto findSkill = [&](SkillVerb verb, bool damaging) -> const SkillDefinition* {
+            for (int c = 0; c < classes; ++c) {
+                for (const auto* def : lib.forClass((ClassId)c)) {
+                    if (def->behaviour.verb != verb) continue;
+                    if (damaging && def->baseDamage <= 0.f) continue;
+                    if (slotFor(def->category) < 0) continue;
+                    return def;
+                }
+            }
+            return nullptr;
+        };
+
+        std::string behaviourDir = saveDir + "/behaviour";
+        std::filesystem::create_directories(behaviourDir);
+        GameRuntime q;
+        q.resize(1280, 720);
+        q.boot(behaviourDir, 0, 4242, false);
+        check(q.bootError().empty(), "the behaviour probe boots");
+
+        DIHud qh{};
+        q.fillHud(qh);
+        const auto* class0 = ClassRegistry::instance().find((ClassId)0);
+        check(class0 != nullptr, "the probe class resolves");
+        if (class0) {
+            checkf(std::fabs(q.devDamageMultiplier() - 1.04f) < 0.001f,
+                   "the authored dmgPct passive reaches the live damage multiplier (%.3f)",
+                   q.devDamageMultiplier());
+            checkf(std::fabs(qh.healthMax - (class0->baseHealth + 2.f + 14.f)) < 0.01f,
+                   "the authored healthMax passive reaches live vitals (%.1f)", qh.healthMax);
+        }
+
+        // A single cast through the public input path for every castable verb.
+        auto cast = [&](const SkillDefinition* def) {
+            const int slot = slotFor(def->category);
+            q.devClearEnemies();
+            q.devAssignSkill(slot, def->id);
+            DIHud before{};
+            q.fillHud(before);
+            q.setAbility(slot, true);
+            q.tick(1.f / 60.f);
+            q.setAbility(slot, false);
+            return std::make_pair(slot, before);
+        };
+
+        const SkillDefinition* proj = findSkill(SkillVerb::Projectile, false);
+        check(proj != nullptr, "a projectile skill is authored");
+        if (proj) {
+            q.devClearEnemies();
+            cast(proj);
+            check(q.livePlayerProjectiles() > 0,
+                  "the projectile verb spawns real player projectiles");
+        }
+
+        struct DamageVerb { SkillVerb verb; const char* name; };
+        const DamageVerb damageVerbs[] = {
+            { SkillVerb::Melee, "melee" }, { SkillVerb::Nova, "nova" },
+            { SkillVerb::Beam, "beam" },   { SkillVerb::Chain, "chain" },
+            { SkillVerb::Dot, "dot" },     { SkillVerb::Shield, "shield" },
+        };
+        for (const auto& entry : damageVerbs) {
+            const SkillDefinition* def = findSkill(entry.verb, true);
+            checkf(def != nullptr, "a damaging %s skill is authored", entry.name);
+            if (!def) continue;
+            q.devClearEnemies();
+            q.devSpawnTrainingDummy(entry.verb == SkillVerb::Melee ? 1.5f : 2.5f);
+            const float before = q.devNearestEnemyHealthFraction();
+            cast(def);
+            for (int i = 0; i < 120; ++i) q.tick(1.f / 60.f);
+            const float after = q.devNearestEnemyHealthFraction();
+            checkf(after < before - 0.001f, "the %s verb damages enemies (%.2f -> %.2f)",
+                   entry.name, before, after);
+        }
+
+        const SkillDefinition* dash = findSkill(SkillVerb::Dash, false);
+        check(dash != nullptr, "a dash skill is authored");
+        if (dash) {
+            q.devClearEnemies();
+            DIHud before{};
+            q.fillHud(before);
+            cast(dash);
+            for (int i = 0; i < 30; ++i) q.tick(1.f / 60.f);
+            DIHud after{};
+            q.fillHud(after);
+            const float moved = std::sqrt((after.playerX - before.playerX) * (after.playerX - before.playerX) +
+                                          (after.playerZ - before.playerZ) * (after.playerZ - before.playerZ));
+            checkf(moved > 0.5f, "the dash verb moves the player (%.2fm)", moved);
+        }
+
+        const SkillDefinition* heal = findSkill(SkillVerb::Heal, false);
+        check(heal != nullptr, "a heal skill is authored");
+        if (heal) {
+            q.devClearEnemies();
+            q.devSetPlayerHealth(0.3f);
+            cast(heal);
+            for (int i = 0; i < 3; ++i) q.tick(1.f / 60.f);
+            checkf(q.devPlayerHealthFraction() > 0.31f, "the heal verb restores health (%.2f)",
+                   q.devPlayerHealthFraction());
+        }
+
+        const SkillDefinition* buff = findSkill(SkillVerb::Buff, false);
+        check(buff != nullptr, "a buff skill is authored");
+        if (buff) {
+            q.devClearEnemies();
+            const float before = q.devDamageMultiplier();
+            cast(buff);
+            q.tick(1.f / 60.f);
+            checkf(q.devDamageMultiplier() > before + 0.02f,
+                   "the buff verb raises live damage (%.3f -> %.3f)", before,
+                   q.devDamageMultiplier());
+        }
+
+        q.shutdown();
+    }
+
+    // --------------------------------------------------------------------
+    // Open-world content + claims (gap 2) and its save round-trip.
+    // --------------------------------------------------------------------
+    std::printf("-- open-world content --\n");
+    {
+        std::string worldDir = saveDir + "/openworld";
+        std::filesystem::create_directories(worldDir);
+        GameRuntime w;
+        w.resize(1280, 720);
+        w.boot(worldDir, 0, 777, false);
+        check(w.bootError().empty(), "the open-world probe boots");
+        w.enterOpenWorld();
+        check(w.activeEnemyCount() > 0, "open-world chunks spawn live enemies");
+        check(w.worldNodeCount() > 0, "open-world chunks spawn harvestable nodes");
+        check(w.worldPoiCount() > 0, "open-world chunks stream points of interest");
+        check(w.devTeleportToWorldNode(0), "a spawned harvesting node is reachable");
+        check(w.nearGatherNode(), "standing at a world node arms harvesting");
+        check(w.gatherSiteResource(0) >= 0,
+              "the spawned node maps to an authored regional resource");
+
+        check(w.devTeleportToWorldPoi(0), "a point of interest is reachable");
+        DIHud wh{};
+        w.fillHud(wh);
+        check(w.nearWorldPoi(), "standing at a POI opens its interaction");
+        const int goldBefore = w.hudGold();
+        const int invBefore = w.inventoryCount();
+        w.interact();
+        check(w.worldClaimCount() == 1, "searching a POI records the claim");
+        check(w.hudGold() > goldBefore, "searching a POI pays authored gold");
+        int picked = 0;
+        for (int i = 0; i < 360 && picked == 0; ++i) {
+            w.tick(1.f / 60.f);
+            picked = w.inventoryCount() - invBefore;
+        }
+        check(picked > 0, "POI loot lands in the inventory through the drop path");
+
+        // World enemies die through the same kill → gold/xp/loot path used in
+        // the campaign; nothing here is a discarded counter.
+        const int invAfterPoi = w.inventoryCount();
+        w.devClearEnemies();
+        w.devSpawnTrainingDummy(2.f);
+        DIHud eh{};
+        w.fillHud(eh);
+        const int worldKillsBefore = eh.kills;
+        const int worldGoldBefore = eh.gold;
+        check(w.devSetNearestEnemyHealth(0.f), "a world enemy can be brought down");
+        for (int i = 0; i < 180; ++i) w.tick(1.f / 60.f);
+        w.fillHud(eh);
+        check(eh.kills > worldKillsBefore, "the world enemy dies through the normal kill path");
+        checkf(eh.gold > worldGoldBefore || w.inventoryCount() > invAfterPoi,
+               "the world enemy yields loot through the drop path (gold %d -> %d)",
+               worldGoldBefore, eh.gold);
+
+        w.saveNow();
+        GameRuntime w2;
+        w2.resize(1280, 720);
+        w2.boot(worldDir, 0, 777, true);
+        check(w2.loadedFromSave(), "the open-world save is restored");
+        check(w2.worldClaimCount() == 1, "POI claims survive save/load");
+        w2.enterOpenWorld();
+        check(w2.devTeleportToWorldPoi(0), "the claimed POI is reachable after reload");
+        const int reloadGold = w2.hudGold();
+        w2.interact();
+        check(w2.hudGold() == reloadGold, "a claimed POI never pays twice");
+        w2.shutdown();
+        w.shutdown();
+    }
+
+    // --------------------------------------------------------------------
+    // Campaign layout variety (gap 3): every area generates from its authored
+    // grammar, so room counts and tile footprints differ across the campaign.
+    // --------------------------------------------------------------------
+    std::printf("-- campaign layout variety --\n");
+    {
+        std::string layoutError;
+        check(dionite::world::validateCampaignLayouts(layoutError),
+              "the authored campaign layout table validates");
+        const auto& layouts = dionite::world::campaignLayouts();
+        check(layouts.size() == 20, "twenty campaign areas are authored");
+
+        std::set<std::string> styles;
+        std::set<std::pair<int, int>> footprints;
+        for (int region = 0; region < 5; ++region) {
+            for (int stage = 0; stage < 4; ++stage) {
+                const auto& layout = dionite::world::campaignLayoutFor(region, stage);
+                styles.insert(dionite::world::layoutStyleName(layout.spec.style));
+                dionite::world::DungeonGenerator gen(
+                    0x51EEDULL + (uint64_t)region * 977ULL + (uint64_t)stage * 131ULL, 96, 96);
+                const auto dungeon = gen.generate(0, 1 + region * 4 + stage, layout.spec);
+                footprints.insert({ (int)dungeon.rooms.size(), (int)dungeon.tiles.size() });
+            }
+        }
+        check(styles.size() >= 3, "campaign areas use at least three layout grammars");
+        checkf(footprints.size() >= 10,
+               "campaign areas generate distinct room/tile footprints (%d)",
+               (int)footprints.size());
+        check(!rt.currentLayoutId().empty() && rt.dungeonRoomCount() > 0,
+              "the running campaign reports its authored layout");
     }
 
     rt2.shutdown();

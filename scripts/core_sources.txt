@@ -13,6 +13,7 @@ src/Lifestyle/Fishing/FishingSystem.cpp
 src/Lifestyle/Pets/PetDatabase.cpp
 src/Lifestyle/Pets/PetSystem.cpp
 src/Lifestyle/Hunting/HuntDatabase.cpp
+src/Lifestyle/Animals/AnimalDatabase.cpp
 src/Lifestyle/Hunting/HuntingSystem.cpp
 src/Lifestyle/Gathering/GatherDatabase.cpp
 src/Lifestyle/Gathering/GatheringSystem.cpp
@@ -30,9 +31,5 @@ src/Space/PlanetGenerator.cpp
 src/Space/ShipSystem.cpp
 src/Combat/Weapons/WeaponBase.cpp
 src/Loot/Items/ItemBase.cpp
+src/Loot/Items/ItemMods.cpp
 src/Audio/AudioManager.cpp
-src/Progression/Skills/SkillLibrary.Crusader.cpp
-src/Progression/Skills/SkillLibrary.Necromancer.cpp
-src/Progression/Skills/SkillLibrary.Sorcerer.cpp
-src/Progression/Skills/SkillLibrary.Ranger.cpp
-src/Progression/Skills/SkillLibrary.Monk.cpp

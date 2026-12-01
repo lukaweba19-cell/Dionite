@@ -13,6 +13,13 @@ bool classIdFor(const std::string& codename, ClassId& out) {
     if (codename == "sorcerer")    { out = ClassId::Sorcerer; return true; }
     if (codename == "ranger")      { out = ClassId::Ranger; return true; }
     if (codename == "monk")        { out = ClassId::Monk; return true; }
+    if (codename == "barbarian")   { out = ClassId::Barbarian; return true; }
+    if (codename == "artificer")   { out = ClassId::Artificer; return true; }
+    if (codename == "warden")      { out = ClassId::Warden; return true; }
+    if (codename == "corsair")     { out = ClassId::Corsair; return true; }
+    if (codename == "voidwalker")  { out = ClassId::Voidwalker; return true; }
+    if (codename == "echo_knight") { out = ClassId::EchoKnight; return true; }
+    if (codename == "alchemist")   { out = ClassId::Alchemist; return true; }
     return false;
 }
 
@@ -22,6 +29,7 @@ bool resourceKindFor(const std::string& codename, ResourceKind& out) {
     if (codename == "mana")       { out = ResourceKind::Mana; return true; }
     if (codename == "discipline") { out = ResourceKind::Discipline; return true; }
     if (codename == "spirit")     { out = ResourceKind::Spirit; return true; }
+    if (codename == "rage")       { out = ResourceKind::Rage; return true; }
     return false;
 }
 

@@ -252,6 +252,7 @@ final class HUDView: UIView {
     var onInteract: (() -> Void)?
     var onRespawn: (() -> Void)?
     var onMenu: (() -> Void)?
+    var onActions: (() -> Void)?
 
     // Fishing controls (hold/release semantics for cast and reel).
     var onFishCast: ((Bool) -> Void)?
@@ -290,6 +291,7 @@ final class HUDView: UIView {
     private let questTitle = UILabel()
     private let questObjective = UILabel()
     private let menuButton = UIButton(type: .system)
+    private let actionButton = UIButton(type: .system)
 
     private let healthOrb = OrbView()
     private let resourceOrb = OrbView()
@@ -477,6 +479,10 @@ final class HUDView: UIView {
         menuButton.addTarget(self, action: #selector(menuTapped), for: .touchUpInside)
         addSubview(menuButton)
 
+        configureCircle(actionButton, diameter: 46, title: "✦")
+        actionButton.addTarget(self, action: #selector(actionsTapped), for: .touchUpInside)
+        addSubview(actionButton)
+
         configureOrb(healthOrb, liquid: Theme.health, track: Theme.healthDark)
         healthOrb.addGestureRecognizer(UITapGestureRecognizer(target: self,
                                                               action: #selector(potionTapped)))
@@ -587,6 +593,7 @@ final class HUDView: UIView {
         questTitle.frame = CGRect(x: 10, y: 5, width: 248, height: 18)
         questObjective.frame = CGRect(x: 10, y: 27, width: 248, height: 20)
         menuButton.frame = CGRect(x: width - 58, y: 10, width: 46, height: 46)
+        actionButton.frame = CGRect(x: width - 58, y: 62, width: 46, height: 46)
 
         healthOrb.frame = CGRect(x: 12, y: height - 100, width: 86, height: 86)
         resourceOrb.frame = CGRect(x: width - 98, y: height - 100, width: 86, height: 86)
@@ -942,6 +949,7 @@ final class HUDView: UIView {
 
     @objc private func interactTapped() { onInteract?() }
     @objc private func menuTapped() { onMenu?() }
+    @objc private func actionsTapped() { onActions?() }
     @objc private func potionTapped() { onPotion?() }
     @objc private func respawnTapped() { onRespawn?() }
     @objc private func fireDown() { onFire?(true) }

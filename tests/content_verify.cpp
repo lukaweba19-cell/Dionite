@@ -8,7 +8,14 @@
 #include "Combat/AI/BossEncounter.h"
 #include "Combat/DamageType.h"
 #include "Combat/Weapons/WeaponBase.h"
+#include "Loot/Items/ItemMods.h"
+#include "Progression/Skills/SkillLibrary.h"
+#include "World/DungeonGenerator/CampaignLayouts.h"
 
+#include <set>
+
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -40,14 +47,14 @@ int main() {
     check(db.loadFromDirectory("assets/data", error), "content manifest and packs load");
     if (!error.empty()) std::printf("    error: %s\n", error.c_str());
     check(db.loaded(), "database reports loaded");
-    check(db.classCount() == 5, "five classes load from JSON");
+    check(db.classCount() == 12, "twelve classes load from JSON");
     check(db.biomeCount() == 5, "five campaign biomes load from JSON");
     check(db.worldLoaded(), "the streamed world pack loads");
     check(db.world()["biomes"].size() == 9, "nine open-world biomes load from JSON");
     check(db.world()["waters"].size() == 9, "the water catalogue loads from JSON");
     check(db.world()["pois"].size() == 9, "the POI catalogue loads from JSON");
     check(db.world()["weather"].size() == 6, "the weather catalogue loads from JSON");
-    check(db.weaponCount() == 10, "ten weapon templates load from JSON");
+    check(db.weaponCount() == 90, "ninety weapon templates load from JSON");
     check(db.classById("crusader") != nullptr, "class lookup by stable id works");
     check(db.classById("crusader")->value("baseHealth", 0.f) == 130.f,
           "class stats come from JSON");
@@ -63,9 +70,9 @@ int main() {
           "fish, pet and quarry catalogues load from JSON");
     check(db.catalogues()["tools"].size() == 20 &&
           db.catalogues()["nodes"].size() == 30 &&
-          db.catalogues()["buildings"].size() == 12,
+          db.catalogues()["buildings"].size() == 120,
           "gathering and building catalogues load from JSON");
-    check(db.catalogues()["vehicles"].size() == 12 &&
+    check(db.catalogues()["vehicles"].size() == 18 &&
           db.catalogues()["factions"].size() == 5 &&
           db.catalogues()["bazaar"].size() == 14,
           "vehicle, faction and bazaar catalogues load from JSON");
@@ -93,6 +100,14 @@ int main() {
           db.catalogues()["bossPatterns"][3]["attackSequence"][0] == "volley" &&
           db.catalogues()["bossPatterns"][4]["attackSequence"][0] == "slam",
           "every campaign region has a distinct boss attack sequence");
+    check(db.catalogues()["duelRules"].size() == 1 &&
+          db.catalogues()["duelRules"][0].value("roundsToWin", 0) == 2 &&
+          db.catalogues()["duelOpponents"].size() == 3,
+          "duel rules and three authored duelists load from JSON");
+    check(db.catalogues()["duelOpponents"][0].value("id", std::string()) == "duelist_ember" &&
+          db.catalogues()["duelOpponents"][1].value("ranged", true) == false &&
+          db.catalogues()["duelOpponents"][2].value("rewardGold", 0) == 220,
+          "duelist stats, ranges and rewards come from JSON");
     check(db.lootRules().size() == 1 &&
           db.lootRules()[0].value("affixRetryCap", 0) == 10 &&
           db.lootRules()[0]["rollOrder"].size() == 5 &&
@@ -122,7 +137,7 @@ int main() {
     auto weaponExists = [](const std::string& id) {
         return dionite::combat::WeaponSystem::hasTemplate(id);
     };
-    check(db.charms().size() == 3 &&
+    check(db.charms().size() == 40 &&
           dionite::combat::CharmLibrary::instance().loadFrom(
               db.charms(), weaponExists, charmError),
           "charm pack loads through the validated loot manifest");
@@ -248,10 +263,104 @@ int main() {
     check(dionite::combat::WeaponSystem::loadFrom(db.weapons(), weaponError),
           "weapon templates restore after malformed charm reference test");
 
+    check(db.catalogues()["skills"].size() == 300 &&
+          db.catalogues()["animals"].size() == 60 &&
+          db.catalogues()["planetArchetypes"].size() == 40,
+          "skills, animals and planet archetypes meet their locked volumes");
+    check(db.catalogues()["paragonBoards"].size() == 1 &&
+          db.catalogues()["paragonGlyphs"].size() == 7,
+          "paragon board and glyphs load from JSON");
+    check(db.catalogues()["fish"].size() == 320 &&
+          std::count_if(db.catalogues()["fish"].begin(), db.catalogues()["fish"].end(),
+                        [](const auto& row) { return row.value("boss", false); }) == 40,
+          "forty boss fish are authored");
+
+    // -- Items: gems, runes, runewords and enchantments ----------------------
+    std::string itemError;
+    check(dionite::loot::validateItemContent(itemError),
+          "the item pack validates at boot");
+    if (!itemError.empty()) std::printf("    item error: %s\n", itemError.c_str());
+    check(dionite::loot::gemDefs().size() == 12 &&
+          dionite::loot::runeDefs().size() == 12 &&
+          dionite::loot::runeWordDefs().size() == 7 &&
+          dionite::loot::enchantDefs().size() == 8,
+          "authored gems, runes, runewords and enchantments load");
+
+    dionite::loot::StatMap wordStats;
+    std::string word;
+    dionite::loot::socketStats({ "rune_sol", "rune_amn", "rune_ral" }, wordStats, &word);
+    check(word == "rw_doom" &&
+          std::abs(dionite::loot::statOf(wordStats, "dmgPct") - 0.90f) < 0.0001f &&
+          std::abs(dionite::loot::statOf(wordStats, "lifesteal") - 0.16f) < 0.0001f &&
+          std::abs(dionite::loot::statOf(wordStats, "firePct") - 0.45f) < 0.0001f,
+          "a completed runeword adds its bonus on top of the runes");
+
+    dionite::loot::StatMap partial;
+    word.clear();
+    dionite::loot::socketStats({ "rune_amn", "rune_sol", "rune_ral" }, partial, &word);
+    check(word.empty() && std::abs(dionite::loot::statOf(partial, "dmgPct") - 0.20f) < 0.0001f,
+          "runes in the wrong order do not complete a runeword");
+
+    dionite::loot::StatMap fused;
+    dionite::loot::socketStats({ "gem_ruby@3" }, fused);
+    check(std::abs(dionite::loot::statOf(fused, "dmgFlat") - 19.36f) < 0.01f,
+          "a fused gem keeps its scaled value when socketed");
+
+    check(dionite::loot::socketAccepts("tool", "gem_garnet") &&
+          dionite::loot::socketAccepts("rod", "rune_laguz") &&
+          !dionite::loot::socketAccepts("tool", "gem_does_not_exist") &&
+          dionite::loot::socketsForKind("tool") == 2 &&
+          dionite::loot::socketsForKind("rod") == 2,
+          "socket rules accept authored gems on tools and rods");
+
+    dionite::loot::StatMap enchStats;
+    dionite::loot::enchantStats("ench_sharp", 3, enchStats);
+    check(std::abs(dionite::loot::statOf(enchStats, "dmgPct") - 0.14f) < 0.0001f,
+          "enchant tiers resolve to their authored amounts");
+
     const auto& bosses = dionite::combat::BossEncounterLibrary::instance().all();
     check(bosses.size() == 3 && bosses[0].phase1.size() == 3 &&
           bosses[0].phase2.size() == 3 && bosses[0].props.size() == 12,
           "cinematic boss encounters load from JSON");
+
+    // Authored skill behaviours (gap 1): every skill must name a known verb
+    // with the parameters that verb consumes, validated by stable id.
+    {
+        std::string behaviourError;
+        check(dionite::progression::SkillLibrary::validateBehaviours(behaviourError),
+              "every authored skill has a valid behaviour");
+        const auto& lib = dionite::progression::SkillLibrary::instance();
+        check(lib.totalCount() == 300, "the skill library loads all 300 authored skills");
+
+        std::set<std::string> signatures;
+        std::set<std::string> verbs;
+        for (const auto* def : lib.all()) {
+            const auto& b = def->behaviour;
+            verbs.insert(dionite::progression::skillVerbName(b.verb));
+            char sig[256];
+            std::snprintf(sig, sizeof(sig),
+                          "%s|%d|%.1f|%d|%.2f|%.2f|%.2f|%.2f|%d|%.2f|%.2f|%.2f|%.2f|%.2f|%d|%s|%.2f",
+                          dionite::progression::skillVerbName(b.verb), b.projectiles, b.speed,
+                          b.pierce, b.spread, b.blastRadius, b.healPct, b.shieldSeconds,
+                          b.chains, b.dashDistance, b.dotDps, b.dotSeconds,
+                          b.buffDamagePct, b.buffSeconds, b.knockback,
+                          b.passiveStat.c_str(), b.passiveAmount);
+            signatures.insert(sig);
+        }
+        check(signatures.size() == 300, "all 300 behaviour signatures are distinct");
+        check(verbs.size() >= 10, "the behaviour table covers every cast verb");
+    }
+
+    // Authored campaign layouts (gap 3): 20 areas over five grammars.
+    {
+        std::string layoutError;
+        check(dionite::world::validateCampaignLayouts(layoutError),
+              "the authored campaign layout table validates");
+        check(dionite::world::campaignLayouts().size() == 20,
+              "twenty campaign areas are authored");
+        check(dionite::world::distinctLayoutSignatures() >= 10,
+              "campaign areas are not renamed copies of one template");
+    }
 
     // A missing manifest must fail by name, not silently use defaults.
     const std::string empty = "build/content_empty";

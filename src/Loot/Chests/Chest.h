@@ -43,9 +43,13 @@ public:
             case ChestKind::Vault:   items = 5; out.gold = rng_.range(500, 1500); luck = 3.0f; break;
             default: break;
         }
-        for (int i = 0; i < items; ++i) out.items.push_back(roller.rollWeapon(c.playerLevel, luck));
-        out.runes = rng_.range(0, items);
+        for (int i = 0; i < items; ++i) out.items.push_back(roller.rollGear(c.playerLevel, luck));
+        // Gems and runes are real inventory items: they can be socketed, fused
+        // or sold, so a chest never silently discards them.
         out.gems = rng_.range(0, items + 1);
+        for (int i = 0; i < out.gems; ++i) out.items.push_back(roller.rollGem(c.playerLevel, luck));
+        out.runes = rng_.range(0, items);
+        for (int i = 0; i < out.runes; ++i) out.items.push_back(roller.rollRune(c.playerLevel, luck));
         return true;
     }
 

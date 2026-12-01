@@ -1,0 +1,99 @@
+{
+  "$schema": "dionite-item-pack-v1",
+  "armorBases": [
+    { "id": "hide_hood",        "name": "Hide Hood",        "slot": "head",  "defense": 2,  "levelReq": 1,  "region": 0, "stat": "healthMax",  "amt": 4 },
+    { "id": "iron_helm",        "name": "Iron Helm",        "slot": "head",  "defense": 4,  "levelReq": 5,  "region": 0, "stat": "healthMax",  "amt": 8 },
+    { "id": "warden_cowl",      "name": "Warden Cowl",      "slot": "head",  "defense": 6,  "levelReq": 10, "region": 1, "stat": "critChance", "amt": 0.02 },
+    { "id": "crystal_crown",    "name": "Crystal Crown",    "slot": "head",  "defense": 9,  "levelReq": 18, "region": 2, "stat": "manaMax",     "amt": 20 },
+    { "id": "void_visor",       "name": "Void Visor",       "slot": "head",  "defense": 12, "levelReq": 26, "region": 3, "stat": "dmgPct",      "amt": 0.05 },
+    { "id": "aurora_diadem",    "name": "Aurora Diadem",    "slot": "head",  "defense": 16, "levelReq": 34, "region": 4, "stat": "allRes",      "amt": 10 },
+
+    { "id": "leather_vest",     "name": "Leather Vest",     "slot": "chest", "defense": 4,  "levelReq": 1,  "region": 0, "stat": "healthMax",  "amt": 8 },
+    { "id": "iron_cuirass",     "name": "Iron Cuirass",     "slot": "chest", "defense": 8,  "levelReq": 5,  "region": 0, "stat": "healthMax",  "amt": 14 },
+    { "id": "warden_mail",      "name": "Warden Mail",      "slot": "chest", "defense": 12, "levelReq": 10, "region": 1, "stat": "defensePct", "amt": 0.06 },
+    { "id": "crystal_plate",    "name": "Crystal Plate",    "slot": "chest", "defense": 18, "levelReq": 18, "region": 2, "stat": "healthMax",  "amt": 30 },
+    { "id": "void_carapace",    "name": "Void Carapace",    "slot": "chest", "defense": 24, "levelReq": 26, "region": 3, "stat": "defensePct", "amt": 0.10 },
+    { "id": "aurora_aegis",     "name": "Aurora Aegis",     "slot": "chest", "defense": 32, "levelReq": 34, "region": 4, "stat": "healthMax",  "amt": 60 },
+
+    { "id": "leather_leggings", "name": "Leather Leggings", "slot": "legs",  "defense": 3,  "levelReq": 1,  "region": 0, "stat": "healthMax",  "amt": 5 },
+    { "id": "iron_greaves",     "name": "Iron Greaves",     "slot": "legs",  "defense": 6,  "levelReq": 5,  "region": 0, "stat": "defensePct", "amt": 0.03 },
+    { "id": "warden_tassets",   "name": "Warden Tassets",   "slot": "legs",  "defense": 9,  "levelReq": 10, "region": 1, "stat": "healthMax",  "amt": 16 },
+    { "id": "crystal_greaves",  "name": "Crystal Greaves",  "slot": "legs",  "defense": 13, "levelReq": 18, "region": 2, "stat": "defensePct", "amt": 0.06 },
+    { "id": "void_legguards",   "name": "Void Legguards",   "slot": "legs",  "defense": 18, "levelReq": 26, "region": 3, "stat": "healthMax",  "amt": 34 },
+    { "id": "aurora_greaves",   "name": "Aurora Greaves",   "slot": "legs",  "defense": 24, "levelReq": 34, "region": 4, "stat": "defensePct", "amt": 0.12 },
+
+    { "id": "leather_boots",    "name": "Leather Boots",    "slot": "feet",  "defense": 2,  "levelReq": 1,  "region": 0, "stat": "fireRatePct", "amt": 0.03 },
+    { "id": "iron_sabatons",    "name": "Iron Sabatons",    "slot": "feet",  "defense": 5,  "levelReq": 5,  "region": 0, "stat": "healthMax",   "amt": 6 },
+    { "id": "warden_striders",  "name": "Warden Striders",  "slot": "feet",  "defense": 7,  "levelReq": 10, "region": 1, "stat": "fireRatePct", "amt": 0.06 },
+    { "id": "crystal_treads",   "name": "Crystal Treads",   "slot": "feet",  "defense": 10, "levelReq": 18, "region": 2, "stat": "critChance",  "amt": 0.03 },
+    { "id": "void_stalkers",    "name": "Void Stalkers",    "slot": "feet",  "defense": 14, "levelReq": 26, "region": 3, "stat": "fireRatePct", "amt": 0.10 },
+    { "id": "aurora_talons",    "name": "Aurora Talons",    "slot": "feet",  "defense": 19, "levelReq": 34, "region": 4, "stat": "critChance",  "amt": 0.05 }
+  ],
+  "trinketBases": [
+    { "id": "copper_band",    "name": "Copper Band",    "slot": "ring",   "levelReq": 1,  "region": 0, "stat": "critChance",  "amt": 0.02 },
+    { "id": "silver_ring",    "name": "Silver Ring",    "slot": "ring",   "levelReq": 6,  "region": 0, "stat": "dmgPct",      "amt": 0.04 },
+    { "id": "jade_ring",      "name": "Jade Ring",      "slot": "ring",   "levelReq": 12, "region": 1, "stat": "healthMax",   "amt": 18 },
+    { "id": "sapphire_ring",  "name": "Sapphire Ring",  "slot": "ring",   "levelReq": 20, "region": 2, "stat": "manaMax",     "amt": 30 },
+    { "id": "obsidian_ring",  "name": "Obsidian Ring",  "slot": "ring",   "levelReq": 28, "region": 3, "stat": "lifesteal",   "amt": 0.03 },
+    { "id": "aurora_ring",    "name": "Aurora Ring",    "slot": "ring",   "levelReq": 36, "region": 4, "stat": "allRes",      "amt": 14 },
+
+    { "id": "bone_charm",     "name": "Bone Charm",     "slot": "amulet", "levelReq": 1,  "region": 0, "stat": "healthMax",   "amt": 10 },
+    { "id": "iron_torque",    "name": "Iron Torque",    "slot": "amulet", "levelReq": 6,  "region": 0, "stat": "defenseFlat", "amt": 6 },
+    { "id": "jade_pendant",   "name": "Jade Pendant",   "slot": "amulet", "levelReq": 12, "region": 1, "stat": "firePct",     "amt": 0.08 },
+    { "id": "sapphire_amulet","name": "Sapphire Amulet","slot": "amulet", "levelReq": 20, "region": 2, "stat": "shockPct",    "amt": 0.10 },
+    { "id": "obsidian_eye",   "name": "Obsidian Eye",   "slot": "amulet", "levelReq": 28, "region": 3, "stat": "coldPct",     "amt": 0.12 },
+    { "id": "aurora_heart",   "name": "Aurora Heart",   "slot": "amulet", "levelReq": 36, "region": 4, "stat": "dmgPct",      "amt": 0.10 }
+  ],
+  "gems": [
+    { "id": "gem_ruby",       "name": "Ruby",       "color": "#dc2626", "stat": "dmgFlat",         "amt": 4,    "tier": 1 },
+    { "id": "gem_sapphire",   "name": "Sapphire",   "color": "#3b82f6", "stat": "manaMax",         "amt": 15,   "tier": 1 },
+    { "id": "gem_emerald",    "name": "Emerald",    "color": "#16a34a", "stat": "lifesteal",       "amt": 0.04, "tier": 1 },
+    { "id": "gem_topaz",      "name": "Topaz",      "color": "#fbbf24", "stat": "fireRatePct",     "amt": 0.10, "tier": 1 },
+    { "id": "gem_amethyst",   "name": "Amethyst",   "color": "#a855f7", "stat": "critChance",      "amt": 0.06, "tier": 1 },
+    { "id": "gem_diamond",    "name": "Diamond",    "color": "#e0f2fe", "stat": "allRes",          "amt": 12,   "tier": 1 },
+    { "id": "gem_onyx",       "name": "Onyx",       "color": "#1f2937", "stat": "defenseFlat",     "amt": 8,    "tier": 1 },
+    { "id": "gem_citrine",    "name": "Citrine",    "color": "#f59e0b", "stat": "dmgPct",          "amt": 0.06, "tier": 1 },
+    { "id": "gem_garnet",     "name": "Garnet",     "color": "#9f1239", "stat": "gatherSpeedPct",  "amt": 0.12, "tier": 1 },
+    { "id": "gem_peridot",    "name": "Peridot",    "color": "#84cc16", "stat": "gatherYield",     "amt": 1,    "tier": 1 },
+    { "id": "gem_aquamarine", "name": "Aquamarine", "color": "#22d3ee", "stat": "fishLuck",        "amt": 0.15, "tier": 1 },
+    { "id": "gem_opal",       "name": "Opal",       "color": "#e9d5ff", "stat": "fishPower",       "amt": 0.12, "tier": 1 }
+  ],
+  "runes": [
+    { "id": "rune_el",     "name": "El",     "symbol": "ᛖ", "color": "#fbbf24", "stat": "critChance",     "amt": 0.03 },
+    { "id": "rune_eth",    "name": "Eth",    "symbol": "ᛇ", "color": "#a855f7", "stat": "enemyDefPct",    "amt": -0.15 },
+    { "id": "rune_tir",    "name": "Tir",    "symbol": "ᛏ", "color": "#3b82f6", "stat": "manaOnKill",     "amt": 4 },
+    { "id": "rune_nef",    "name": "Nef",    "symbol": "ᚾ", "color": "#94a3b8", "stat": "knockback",      "amt": 1 },
+    { "id": "rune_ral",    "name": "Ral",    "symbol": "ᚱ", "color": "#f97316", "stat": "firePct",        "amt": 0.15 },
+    { "id": "rune_ort",    "name": "Ort",    "symbol": "ᛟ", "color": "#38bdf8", "stat": "shockPct",       "amt": 0.15 },
+    { "id": "rune_thul",   "name": "Thul",   "symbol": "ᚦ", "color": "#7dd3fc", "stat": "coldPct",        "amt": 0.15 },
+    { "id": "rune_amn",    "name": "Amn",    "symbol": "ᚨ", "color": "#dc2626", "stat": "lifesteal",      "amt": 0.06 },
+    { "id": "rune_sol",    "name": "Sol",    "symbol": "ᛋ", "color": "#fde047", "stat": "dmgPct",         "amt": 0.20 },
+    { "id": "rune_shael",  "name": "Shael",  "symbol": "ᛊ", "color": "#f59e0b", "stat": "fireRatePct",    "amt": 0.20 },
+    { "id": "rune_berkano", "name": "Berkano", "symbol": "ᛒ", "color": "#4ade80", "stat": "gatherRarePct", "amt": 0.08 },
+    { "id": "rune_laguz",   "name": "Laguz",   "symbol": "ᛚ", "color": "#60a5fa", "stat": "fishLine",      "amt": 0.15 }
+  ],
+  "runewords": [
+    { "id": "rw_doom",    "name": "DOOM",    "runes": ["rune_sol", "rune_amn", "rune_ral"],           "bonus": { "dmgPct": 0.70, "lifesteal": 0.10, "firePct": 0.30 }, "desc": "Sol + Amn + Ral — terrible, swift ruin." },
+    { "id": "rw_spirit",  "name": "SPIRIT",  "runes": ["rune_tir", "rune_thul", "rune_ort"],          "bonus": { "manaMax": 50, "coldPct": 0.40, "shockPct": 0.40 }, "desc": "Tir + Thul + Ort — channel the storm." },
+    { "id": "rw_grief",   "name": "GRIEF",   "runes": ["rune_eth", "rune_amn", "rune_shael"],         "bonus": { "dmgPct": 1.00, "fireRatePct": 0.40, "lifesteal": 0.08 }, "desc": "Eth + Amn + Shael — devastating attacks." },
+    { "id": "rw_oath",    "name": "OATH",    "runes": ["rune_el", "rune_sol", "rune_nef"],            "bonus": { "critChance": 0.15, "dmgPct": 0.40, "knockback": 2 }, "desc": "El + Sol + Nef — sworn devastation." },
+    { "id": "rw_enigma",  "name": "ENIGMA",  "runes": ["rune_thul", "rune_tir", "rune_el", "rune_sol"], "bonus": { "dmgPct": 0.50, "manaMax": 75, "critChance": 0.10 }, "desc": "Thul + Tir + El + Sol — the unraveler." },
+    { "id": "rw_harvest", "name": "HARVEST", "runes": ["rune_berkano", "rune_shael", "rune_el"],     "bonus": { "gatherSpeedPct": 0.30, "gatherRarePct": 0.12, "critChance": 0.05 }, "desc": "Berkano + Shael + El — the land gives freely." },
+    { "id": "rw_tide",    "name": "TIDE",    "runes": ["rune_laguz", "rune_thul", "rune_ort"],        "bonus": { "fishLuck": 0.30, "fishLine": 0.25, "coldPct": 0.20 }, "desc": "Laguz + Thul + Ort — the deep answers." }
+  ],
+  "enchantments": [
+    { "id": "ench_sharp",    "name": "Sharpened",  "stat": "dmgPct",        "amounts": [0.05, 0.09, 0.14, 0.20, 0.28], "cost": 200, "desc": "Honed edges bite deeper." },
+    { "id": "ench_vampiric", "name": "Vampiric",   "stat": "lifesteal",     "amounts": [0.01, 0.02, 0.03, 0.045, 0.06], "cost": 260, "desc": "Wounds drink life." },
+    { "id": "ench_keen",     "name": "Keen",       "stat": "critChance",    "amounts": [0.02, 0.035, 0.05, 0.07, 0.09], "cost": 240, "desc": "Finds the gap in any guard." },
+    { "id": "ench_ward",     "name": "Warded",     "stat": "defenseFlat",   "amounts": [4, 8, 14, 22, 32], "cost": 200, "desc": "Old runes turn blows aside." },
+    { "id": "ench_vital",    "name": "Vital",      "stat": "healthMax",     "amounts": [10, 20, 35, 55, 80], "cost": 180, "desc": "Stitched with living thread." },
+    { "id": "ench_swift",    "name": "Swift",      "stat": "fireRatePct",   "amounts": [0.04, 0.07, 0.11, 0.16, 0.22], "cost": 300, "desc": "Every motion flows into the next." },
+    { "id": "ench_gather",   "name": "Woodwise",   "stat": "gatherSpeedPct", "amounts": [0.08, 0.14, 0.20, 0.27, 0.35], "cost": 220, "desc": "The grain tells you where to strike." },
+    { "id": "ench_angler",   "name": "Angler's",   "stat": "fishLuck",      "amounts": [0.06, 0.10, 0.15, 0.21, 0.28], "cost": 220, "desc": "The water favours a patient line." }
+  ],
+  "socketRules": [
+    { "id": "default", "maxSockets": 4, "toolSockets": 2, "rodSockets": 2,
+      "gemKinds": ["weapon", "armor", "trinket", "tool", "rod"],
+      "runeKinds": ["weapon", "armor", "trinket", "tool", "rod"] }
+  ]
+}

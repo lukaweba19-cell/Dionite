@@ -20,9 +20,16 @@ enum class ClassId : uint8_t {
     Sorcerer,
     Ranger,
     Monk,
+    Barbarian,
+    Artificer,
+    Warden,
+    Corsair,
+    Voidwalker,
+    EchoKnight,
+    Alchemist,
 };
 
-enum class ResourceKind : uint8_t { Wrath, Essence, Mana, Discipline, Spirit };
+enum class ResourceKind : uint8_t { Wrath, Essence, Mana, Discipline, Spirit, Rage };
 
 struct ClassDefinition {
     ClassId id = ClassId::Crusader;

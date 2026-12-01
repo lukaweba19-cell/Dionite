@@ -118,6 +118,7 @@ bool ContentDb::loadFromDirectory(const std::string& dir, std::string& error) {
     json weapons = json::array();
     json lootRules = json::array();
     json charms = json::array();
+    json perks = json::array();
     std::shared_ptr<const json> catalogues;
 
     for (const auto& pack : *packsIt) {
@@ -165,6 +166,7 @@ bool ContentDb::loadFromDirectory(const std::string& dir, std::string& error) {
                 if (key == "weapons") weapons = *rows;
                 if (key == "lootRules") lootRules = *rows;
                 if (key == "charms") charms = *rows;
+                if (key == "perks") perks = *rows;
             }
             if (pack.value("id", std::string()) == "world") world = doc;
             if (pack.value("id", std::string()) == "catalogues") catalogues = docPtr;
@@ -190,6 +192,7 @@ bool ContentDb::loadFromDirectory(const std::string& dir, std::string& error) {
     weapons_ = std::move(weapons);
     lootRules_ = std::move(lootRules);
     charms_ = std::move(charms);
+    perks_ = std::move(perks);
     catalogues_ = std::move(catalogues);
     loaded_ = true;
     return true;

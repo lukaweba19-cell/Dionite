@@ -212,6 +212,1406 @@
       "projectileRadius": 0.8,
       "projectileLifetime": 2.8,
       "charm": "cannon_ember"
+    },
+    {
+      "id": "wpn_breadth_00",
+      "name": "Ember Pistol 1",
+      "kind": "pistol",
+      "dmg": 8.0,
+      "fireRate": 0.12,
+      "magazine": 6,
+      "spread": 0.015,
+      "projColor": "#fbbf24",
+      "weaponKind": "Pistol",
+      "projectileSpeed": 420,
+      "reloadTime": 1.1,
+      "damageType": "physical",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_01",
+      "name": "Frost SMG 2",
+      "kind": "smg",
+      "dmg": 12.5,
+      "fireRate": 0.155,
+      "magazine": 7,
+      "spread": 0.03,
+      "projColor": "#fbbf24",
+      "weaponKind": "SMG",
+      "projectileSpeed": 450,
+      "reloadTime": 1.3,
+      "damageType": "fire",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_02",
+      "name": "Storm Shotgun 3",
+      "kind": "shotgun",
+      "dmg": 17.0,
+      "fireRate": 0.19,
+      "magazine": 8,
+      "spread": 0.045,
+      "projColor": "#fbbf24",
+      "weaponKind": "Shotgun",
+      "projectileSpeed": 480,
+      "reloadTime": 1.5,
+      "damageType": "cold",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 3
+    },
+    {
+      "id": "wpn_breadth_03",
+      "name": "Grave Rifle 4",
+      "kind": "rifle",
+      "dmg": 21.5,
+      "fireRate": 0.225,
+      "magazine": 9,
+      "spread": 0.06,
+      "projColor": "#fbbf24",
+      "weaponKind": "Rifle",
+      "projectileSpeed": 510,
+      "reloadTime": 1.7,
+      "damageType": "shock",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 10.75,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_04",
+      "name": "Dawn Launcher 5",
+      "kind": "launcher",
+      "dmg": 26.0,
+      "fireRate": 0.26,
+      "magazine": 10,
+      "spread": 0.075,
+      "projColor": "#fbbf24",
+      "weaponKind": "Launcher",
+      "projectileSpeed": 540,
+      "reloadTime": 1.9,
+      "damageType": "holy",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_05",
+      "name": "Void Staff 6",
+      "kind": "staff",
+      "dmg": 30.5,
+      "fireRate": 0.295,
+      "magazine": 11,
+      "spread": 0.015,
+      "projColor": "#fbbf24",
+      "weaponKind": "Staff",
+      "projectileSpeed": 570,
+      "reloadTime": 1.1,
+      "damageType": "shadow",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_06",
+      "name": "Thorn Wand 7",
+      "kind": "wand",
+      "dmg": 35.0,
+      "fireRate": 0.12,
+      "magazine": 12,
+      "spread": 0.03,
+      "projColor": "#fbbf24",
+      "weaponKind": "Wand",
+      "projectileSpeed": 600,
+      "reloadTime": 1.3,
+      "damageType": "poison",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 1
+    },
+    {
+      "id": "wpn_breadth_07",
+      "name": "Iron Bow 8",
+      "kind": "bow",
+      "dmg": 32.5,
+      "fireRate": 0.155,
+      "magazine": 13,
+      "spread": 0.045,
+      "projColor": "#fbbf24",
+      "weaponKind": "Bow",
+      "projectileSpeed": 630,
+      "reloadTime": 1.5,
+      "damageType": "physical",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 16.25,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_08",
+      "name": "Ash Crossbow 9",
+      "kind": "crossbow",
+      "dmg": 37.0,
+      "fireRate": 0.19,
+      "magazine": 14,
+      "spread": 0.06,
+      "projColor": "#fbbf24",
+      "weaponKind": "Crossbow",
+      "projectileSpeed": 420,
+      "reloadTime": 1.7,
+      "damageType": "fire",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_09",
+      "name": "Tide Cannon 10",
+      "kind": "cannon",
+      "dmg": 41.5,
+      "fireRate": 0.225,
+      "magazine": 15,
+      "spread": 0.075,
+      "projColor": "#fbbf24",
+      "weaponKind": "Cannon",
+      "projectileSpeed": 450,
+      "reloadTime": 1.9,
+      "damageType": "cold",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_10",
+      "name": "Ember Pistol 11",
+      "kind": "pistol",
+      "dmg": 46.0,
+      "fireRate": 0.26,
+      "magazine": 16,
+      "spread": 0.015,
+      "projColor": "#fbbf24",
+      "weaponKind": "Pistol",
+      "projectileSpeed": 480,
+      "reloadTime": 1.1,
+      "damageType": "shock",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 2
+    },
+    {
+      "id": "wpn_breadth_11",
+      "name": "Frost SMG 12",
+      "kind": "smg",
+      "dmg": 50.5,
+      "fireRate": 0.295,
+      "magazine": 17,
+      "spread": 0.03,
+      "projColor": "#fbbf24",
+      "weaponKind": "SMG",
+      "projectileSpeed": 510,
+      "reloadTime": 1.3,
+      "damageType": "holy",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 25.25,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_12",
+      "name": "Storm Shotgun 13",
+      "kind": "shotgun",
+      "dmg": 55.0,
+      "fireRate": 0.12,
+      "magazine": 18,
+      "spread": 0.045,
+      "projColor": "#fbbf24",
+      "weaponKind": "Shotgun",
+      "projectileSpeed": 540,
+      "reloadTime": 1.5,
+      "damageType": "shadow",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_13",
+      "name": "Grave Rifle 14",
+      "kind": "rifle",
+      "dmg": 59.5,
+      "fireRate": 0.155,
+      "magazine": 19,
+      "spread": 0.06,
+      "projColor": "#fbbf24",
+      "weaponKind": "Rifle",
+      "projectileSpeed": 570,
+      "reloadTime": 1.7,
+      "damageType": "poison",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_14",
+      "name": "Dawn Launcher 15",
+      "kind": "launcher",
+      "dmg": 57.0,
+      "fireRate": 0.19,
+      "magazine": 20,
+      "spread": 0.075,
+      "projColor": "#fbbf24",
+      "weaponKind": "Launcher",
+      "projectileSpeed": 600,
+      "reloadTime": 1.9,
+      "damageType": "physical",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 3
+    },
+    {
+      "id": "wpn_breadth_15",
+      "name": "Void Staff 16",
+      "kind": "staff",
+      "dmg": 9.0,
+      "fireRate": 0.225,
+      "magazine": 21,
+      "spread": 0.015,
+      "projColor": "#fbbf24",
+      "weaponKind": "Staff",
+      "projectileSpeed": 630,
+      "reloadTime": 1.1,
+      "damageType": "fire",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 4.5,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_16",
+      "name": "Thorn Wand 17",
+      "kind": "wand",
+      "dmg": 13.5,
+      "fireRate": 0.26,
+      "magazine": 22,
+      "spread": 0.03,
+      "projColor": "#fbbf24",
+      "weaponKind": "Wand",
+      "projectileSpeed": 420,
+      "reloadTime": 1.3,
+      "damageType": "cold",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_17",
+      "name": "Iron Bow 18",
+      "kind": "bow",
+      "dmg": 18.0,
+      "fireRate": 0.295,
+      "magazine": 23,
+      "spread": 0.045,
+      "projColor": "#fbbf24",
+      "weaponKind": "Bow",
+      "projectileSpeed": 450,
+      "reloadTime": 1.5,
+      "damageType": "shock",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_18",
+      "name": "Ash Crossbow 19",
+      "kind": "crossbow",
+      "dmg": 22.5,
+      "fireRate": 0.12,
+      "magazine": 24,
+      "spread": 0.06,
+      "projColor": "#fbbf24",
+      "weaponKind": "Crossbow",
+      "projectileSpeed": 480,
+      "reloadTime": 1.7,
+      "damageType": "holy",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 1
+    },
+    {
+      "id": "wpn_breadth_19",
+      "name": "Tide Cannon 20",
+      "kind": "cannon",
+      "dmg": 27.0,
+      "fireRate": 0.155,
+      "magazine": 25,
+      "spread": 0.075,
+      "projColor": "#fbbf24",
+      "weaponKind": "Cannon",
+      "projectileSpeed": 510,
+      "reloadTime": 1.9,
+      "damageType": "shadow",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 13.5,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_20",
+      "name": "Ember Pistol 21",
+      "kind": "pistol",
+      "dmg": 31.5,
+      "fireRate": 0.19,
+      "magazine": 26,
+      "spread": 0.015,
+      "projColor": "#fbbf24",
+      "weaponKind": "Pistol",
+      "projectileSpeed": 540,
+      "reloadTime": 1.1,
+      "damageType": "poison",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_21",
+      "name": "Frost SMG 22",
+      "kind": "smg",
+      "dmg": 29.0,
+      "fireRate": 0.225,
+      "magazine": 27,
+      "spread": 0.03,
+      "projColor": "#fbbf24",
+      "weaponKind": "SMG",
+      "projectileSpeed": 570,
+      "reloadTime": 1.3,
+      "damageType": "physical",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_22",
+      "name": "Storm Shotgun 23",
+      "kind": "shotgun",
+      "dmg": 33.5,
+      "fireRate": 0.26,
+      "magazine": 28,
+      "spread": 0.045,
+      "projColor": "#fbbf24",
+      "weaponKind": "Shotgun",
+      "projectileSpeed": 600,
+      "reloadTime": 1.5,
+      "damageType": "fire",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 2
+    },
+    {
+      "id": "wpn_breadth_23",
+      "name": "Grave Rifle 24",
+      "kind": "rifle",
+      "dmg": 38.0,
+      "fireRate": 0.295,
+      "magazine": 29,
+      "spread": 0.06,
+      "projColor": "#fbbf24",
+      "weaponKind": "Rifle",
+      "projectileSpeed": 630,
+      "reloadTime": 1.7,
+      "damageType": "cold",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 19.0,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_24",
+      "name": "Dawn Launcher 25",
+      "kind": "launcher",
+      "dmg": 42.5,
+      "fireRate": 0.12,
+      "magazine": 6,
+      "spread": 0.075,
+      "projColor": "#fbbf24",
+      "weaponKind": "Launcher",
+      "projectileSpeed": 420,
+      "reloadTime": 1.9,
+      "damageType": "shock",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_25",
+      "name": "Void Staff 26",
+      "kind": "staff",
+      "dmg": 47.0,
+      "fireRate": 0.155,
+      "magazine": 7,
+      "spread": 0.015,
+      "projColor": "#fbbf24",
+      "weaponKind": "Staff",
+      "projectileSpeed": 450,
+      "reloadTime": 1.1,
+      "damageType": "holy",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_26",
+      "name": "Thorn Wand 27",
+      "kind": "wand",
+      "dmg": 51.5,
+      "fireRate": 0.19,
+      "magazine": 8,
+      "spread": 0.03,
+      "projColor": "#fbbf24",
+      "weaponKind": "Wand",
+      "projectileSpeed": 480,
+      "reloadTime": 1.3,
+      "damageType": "shadow",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 3
+    },
+    {
+      "id": "wpn_breadth_27",
+      "name": "Iron Bow 28",
+      "kind": "bow",
+      "dmg": 56.0,
+      "fireRate": 0.225,
+      "magazine": 9,
+      "spread": 0.045,
+      "projColor": "#fbbf24",
+      "weaponKind": "Bow",
+      "projectileSpeed": 510,
+      "reloadTime": 1.5,
+      "damageType": "poison",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 28.0,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_28",
+      "name": "Ash Crossbow 29",
+      "kind": "crossbow",
+      "dmg": 53.5,
+      "fireRate": 0.26,
+      "magazine": 10,
+      "spread": 0.06,
+      "projColor": "#fbbf24",
+      "weaponKind": "Crossbow",
+      "projectileSpeed": 540,
+      "reloadTime": 1.7,
+      "damageType": "physical",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_29",
+      "name": "Tide Cannon 30",
+      "kind": "cannon",
+      "dmg": 58.0,
+      "fireRate": 0.295,
+      "magazine": 11,
+      "spread": 0.075,
+      "projColor": "#fbbf24",
+      "weaponKind": "Cannon",
+      "projectileSpeed": 570,
+      "reloadTime": 1.9,
+      "damageType": "fire",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_30",
+      "name": "Ember Pistol 31",
+      "kind": "pistol",
+      "dmg": 10.0,
+      "fireRate": 0.12,
+      "magazine": 12,
+      "spread": 0.015,
+      "projColor": "#fbbf24",
+      "weaponKind": "Pistol",
+      "projectileSpeed": 600,
+      "reloadTime": 1.1,
+      "damageType": "cold",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 1
+    },
+    {
+      "id": "wpn_breadth_31",
+      "name": "Frost SMG 32",
+      "kind": "smg",
+      "dmg": 14.5,
+      "fireRate": 0.155,
+      "magazine": 13,
+      "spread": 0.03,
+      "projColor": "#fbbf24",
+      "weaponKind": "SMG",
+      "projectileSpeed": 630,
+      "reloadTime": 1.3,
+      "damageType": "shock",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 7.25,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_32",
+      "name": "Storm Shotgun 33",
+      "kind": "shotgun",
+      "dmg": 19.0,
+      "fireRate": 0.19,
+      "magazine": 14,
+      "spread": 0.045,
+      "projColor": "#fbbf24",
+      "weaponKind": "Shotgun",
+      "projectileSpeed": 420,
+      "reloadTime": 1.5,
+      "damageType": "holy",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_33",
+      "name": "Grave Rifle 34",
+      "kind": "rifle",
+      "dmg": 23.5,
+      "fireRate": 0.225,
+      "magazine": 15,
+      "spread": 0.06,
+      "projColor": "#fbbf24",
+      "weaponKind": "Rifle",
+      "projectileSpeed": 450,
+      "reloadTime": 1.7,
+      "damageType": "shadow",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_34",
+      "name": "Dawn Launcher 35",
+      "kind": "launcher",
+      "dmg": 28.0,
+      "fireRate": 0.26,
+      "magazine": 16,
+      "spread": 0.075,
+      "projColor": "#fbbf24",
+      "weaponKind": "Launcher",
+      "projectileSpeed": 480,
+      "reloadTime": 1.9,
+      "damageType": "poison",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 2
+    },
+    {
+      "id": "wpn_breadth_35",
+      "name": "Void Staff 36",
+      "kind": "staff",
+      "dmg": 25.5,
+      "fireRate": 0.295,
+      "magazine": 17,
+      "spread": 0.015,
+      "projColor": "#fbbf24",
+      "weaponKind": "Staff",
+      "projectileSpeed": 510,
+      "reloadTime": 1.1,
+      "damageType": "physical",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 12.75,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_36",
+      "name": "Thorn Wand 37",
+      "kind": "wand",
+      "dmg": 30.0,
+      "fireRate": 0.12,
+      "magazine": 18,
+      "spread": 0.03,
+      "projColor": "#fbbf24",
+      "weaponKind": "Wand",
+      "projectileSpeed": 540,
+      "reloadTime": 1.3,
+      "damageType": "fire",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_37",
+      "name": "Iron Bow 38",
+      "kind": "bow",
+      "dmg": 34.5,
+      "fireRate": 0.155,
+      "magazine": 19,
+      "spread": 0.045,
+      "projColor": "#fbbf24",
+      "weaponKind": "Bow",
+      "projectileSpeed": 570,
+      "reloadTime": 1.5,
+      "damageType": "cold",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_38",
+      "name": "Ash Crossbow 39",
+      "kind": "crossbow",
+      "dmg": 39.0,
+      "fireRate": 0.19,
+      "magazine": 20,
+      "spread": 0.06,
+      "projColor": "#fbbf24",
+      "weaponKind": "Crossbow",
+      "projectileSpeed": 600,
+      "reloadTime": 1.7,
+      "damageType": "shock",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 3
+    },
+    {
+      "id": "wpn_breadth_39",
+      "name": "Tide Cannon 40",
+      "kind": "cannon",
+      "dmg": 43.5,
+      "fireRate": 0.225,
+      "magazine": 21,
+      "spread": 0.075,
+      "projColor": "#fbbf24",
+      "weaponKind": "Cannon",
+      "projectileSpeed": 630,
+      "reloadTime": 1.9,
+      "damageType": "holy",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 21.75,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_40",
+      "name": "Ember Pistol 41",
+      "kind": "pistol",
+      "dmg": 48.0,
+      "fireRate": 0.26,
+      "magazine": 22,
+      "spread": 0.015,
+      "projColor": "#fbbf24",
+      "weaponKind": "Pistol",
+      "projectileSpeed": 420,
+      "reloadTime": 1.1,
+      "damageType": "shadow",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_41",
+      "name": "Frost SMG 42",
+      "kind": "smg",
+      "dmg": 52.5,
+      "fireRate": 0.295,
+      "magazine": 23,
+      "spread": 0.03,
+      "projColor": "#fbbf24",
+      "weaponKind": "SMG",
+      "projectileSpeed": 450,
+      "reloadTime": 1.3,
+      "damageType": "poison",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_42",
+      "name": "Storm Shotgun 43",
+      "kind": "shotgun",
+      "dmg": 50.0,
+      "fireRate": 0.12,
+      "magazine": 24,
+      "spread": 0.045,
+      "projColor": "#fbbf24",
+      "weaponKind": "Shotgun",
+      "projectileSpeed": 480,
+      "reloadTime": 1.5,
+      "damageType": "physical",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 1
+    },
+    {
+      "id": "wpn_breadth_43",
+      "name": "Grave Rifle 44",
+      "kind": "rifle",
+      "dmg": 54.5,
+      "fireRate": 0.155,
+      "magazine": 25,
+      "spread": 0.06,
+      "projColor": "#fbbf24",
+      "weaponKind": "Rifle",
+      "projectileSpeed": 510,
+      "reloadTime": 1.7,
+      "damageType": "fire",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 27.25,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_44",
+      "name": "Dawn Launcher 45",
+      "kind": "launcher",
+      "dmg": 59.0,
+      "fireRate": 0.19,
+      "magazine": 26,
+      "spread": 0.075,
+      "projColor": "#fbbf24",
+      "weaponKind": "Launcher",
+      "projectileSpeed": 540,
+      "reloadTime": 1.9,
+      "damageType": "cold",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_45",
+      "name": "Void Staff 46",
+      "kind": "staff",
+      "dmg": 11.0,
+      "fireRate": 0.225,
+      "magazine": 27,
+      "spread": 0.015,
+      "projColor": "#fbbf24",
+      "weaponKind": "Staff",
+      "projectileSpeed": 570,
+      "reloadTime": 1.1,
+      "damageType": "shock",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_46",
+      "name": "Thorn Wand 47",
+      "kind": "wand",
+      "dmg": 15.5,
+      "fireRate": 0.26,
+      "magazine": 28,
+      "spread": 0.03,
+      "projColor": "#fbbf24",
+      "weaponKind": "Wand",
+      "projectileSpeed": 600,
+      "reloadTime": 1.3,
+      "damageType": "holy",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 2
+    },
+    {
+      "id": "wpn_breadth_47",
+      "name": "Iron Bow 48",
+      "kind": "bow",
+      "dmg": 20.0,
+      "fireRate": 0.295,
+      "magazine": 29,
+      "spread": 0.045,
+      "projColor": "#fbbf24",
+      "weaponKind": "Bow",
+      "projectileSpeed": 630,
+      "reloadTime": 1.5,
+      "damageType": "shadow",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 10.0,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_48",
+      "name": "Ash Crossbow 49",
+      "kind": "crossbow",
+      "dmg": 24.5,
+      "fireRate": 0.12,
+      "magazine": 6,
+      "spread": 0.06,
+      "projColor": "#fbbf24",
+      "weaponKind": "Crossbow",
+      "projectileSpeed": 420,
+      "reloadTime": 1.7,
+      "damageType": "poison",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_49",
+      "name": "Tide Cannon 50",
+      "kind": "cannon",
+      "dmg": 22.0,
+      "fireRate": 0.155,
+      "magazine": 7,
+      "spread": 0.075,
+      "projColor": "#fbbf24",
+      "weaponKind": "Cannon",
+      "projectileSpeed": 450,
+      "reloadTime": 1.9,
+      "damageType": "physical",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_50",
+      "name": "Ember Pistol 51",
+      "kind": "pistol",
+      "dmg": 26.5,
+      "fireRate": 0.19,
+      "magazine": 8,
+      "spread": 0.015,
+      "projColor": "#fbbf24",
+      "weaponKind": "Pistol",
+      "projectileSpeed": 480,
+      "reloadTime": 1.1,
+      "damageType": "fire",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 3
+    },
+    {
+      "id": "wpn_breadth_51",
+      "name": "Frost SMG 52",
+      "kind": "smg",
+      "dmg": 31.0,
+      "fireRate": 0.225,
+      "magazine": 9,
+      "spread": 0.03,
+      "projColor": "#fbbf24",
+      "weaponKind": "SMG",
+      "projectileSpeed": 510,
+      "reloadTime": 1.3,
+      "damageType": "cold",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 15.5,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_52",
+      "name": "Storm Shotgun 53",
+      "kind": "shotgun",
+      "dmg": 35.5,
+      "fireRate": 0.26,
+      "magazine": 10,
+      "spread": 0.045,
+      "projColor": "#fbbf24",
+      "weaponKind": "Shotgun",
+      "projectileSpeed": 540,
+      "reloadTime": 1.5,
+      "damageType": "shock",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_53",
+      "name": "Grave Rifle 54",
+      "kind": "rifle",
+      "dmg": 40.0,
+      "fireRate": 0.295,
+      "magazine": 11,
+      "spread": 0.06,
+      "projColor": "#fbbf24",
+      "weaponKind": "Rifle",
+      "projectileSpeed": 570,
+      "reloadTime": 1.7,
+      "damageType": "holy",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_54",
+      "name": "Dawn Launcher 55",
+      "kind": "launcher",
+      "dmg": 44.5,
+      "fireRate": 0.12,
+      "magazine": 12,
+      "spread": 0.075,
+      "projColor": "#fbbf24",
+      "weaponKind": "Launcher",
+      "projectileSpeed": 600,
+      "reloadTime": 1.9,
+      "damageType": "shadow",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 1
+    },
+    {
+      "id": "wpn_breadth_55",
+      "name": "Void Staff 56",
+      "kind": "staff",
+      "dmg": 49.0,
+      "fireRate": 0.155,
+      "magazine": 13,
+      "spread": 0.015,
+      "projColor": "#fbbf24",
+      "weaponKind": "Staff",
+      "projectileSpeed": 630,
+      "reloadTime": 1.1,
+      "damageType": "poison",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 24.5,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_56",
+      "name": "Thorn Wand 57",
+      "kind": "wand",
+      "dmg": 46.5,
+      "fireRate": 0.19,
+      "magazine": 14,
+      "spread": 0.03,
+      "projColor": "#fbbf24",
+      "weaponKind": "Wand",
+      "projectileSpeed": 420,
+      "reloadTime": 1.3,
+      "damageType": "physical",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_57",
+      "name": "Iron Bow 58",
+      "kind": "bow",
+      "dmg": 51.0,
+      "fireRate": 0.225,
+      "magazine": 15,
+      "spread": 0.045,
+      "projColor": "#fbbf24",
+      "weaponKind": "Bow",
+      "projectileSpeed": 450,
+      "reloadTime": 1.5,
+      "damageType": "fire",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_58",
+      "name": "Ash Crossbow 59",
+      "kind": "crossbow",
+      "dmg": 55.5,
+      "fireRate": 0.26,
+      "magazine": 16,
+      "spread": 0.06,
+      "projColor": "#fbbf24",
+      "weaponKind": "Crossbow",
+      "projectileSpeed": 480,
+      "reloadTime": 1.7,
+      "damageType": "cold",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 2
+    },
+    {
+      "id": "wpn_breadth_59",
+      "name": "Tide Cannon 60",
+      "kind": "cannon",
+      "dmg": 60.0,
+      "fireRate": 0.295,
+      "magazine": 17,
+      "spread": 0.075,
+      "projColor": "#fbbf24",
+      "weaponKind": "Cannon",
+      "projectileSpeed": 510,
+      "reloadTime": 1.9,
+      "damageType": "shock",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 30.0,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_60",
+      "name": "Ember Pistol 61",
+      "kind": "pistol",
+      "dmg": 12.0,
+      "fireRate": 0.12,
+      "magazine": 18,
+      "spread": 0.015,
+      "projColor": "#fbbf24",
+      "weaponKind": "Pistol",
+      "projectileSpeed": 540,
+      "reloadTime": 1.1,
+      "damageType": "holy",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_61",
+      "name": "Frost SMG 62",
+      "kind": "smg",
+      "dmg": 16.5,
+      "fireRate": 0.155,
+      "magazine": 19,
+      "spread": 0.03,
+      "projColor": "#fbbf24",
+      "weaponKind": "SMG",
+      "projectileSpeed": 570,
+      "reloadTime": 1.3,
+      "damageType": "shadow",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_62",
+      "name": "Storm Shotgun 63",
+      "kind": "shotgun",
+      "dmg": 21.0,
+      "fireRate": 0.19,
+      "magazine": 20,
+      "spread": 0.045,
+      "projColor": "#fbbf24",
+      "weaponKind": "Shotgun",
+      "projectileSpeed": 600,
+      "reloadTime": 1.5,
+      "damageType": "poison",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 3
+    },
+    {
+      "id": "wpn_breadth_63",
+      "name": "Grave Rifle 64",
+      "kind": "rifle",
+      "dmg": 18.5,
+      "fireRate": 0.225,
+      "magazine": 21,
+      "spread": 0.06,
+      "projColor": "#fbbf24",
+      "weaponKind": "Rifle",
+      "projectileSpeed": 630,
+      "reloadTime": 1.7,
+      "damageType": "physical",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 9.25,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_64",
+      "name": "Dawn Launcher 65",
+      "kind": "launcher",
+      "dmg": 23.0,
+      "fireRate": 0.26,
+      "magazine": 22,
+      "spread": 0.075,
+      "projColor": "#fbbf24",
+      "weaponKind": "Launcher",
+      "projectileSpeed": 420,
+      "reloadTime": 1.9,
+      "damageType": "fire",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_65",
+      "name": "Void Staff 66",
+      "kind": "staff",
+      "dmg": 27.5,
+      "fireRate": 0.295,
+      "magazine": 23,
+      "spread": 0.015,
+      "projColor": "#fbbf24",
+      "weaponKind": "Staff",
+      "projectileSpeed": 450,
+      "reloadTime": 1.1,
+      "damageType": "cold",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_66",
+      "name": "Thorn Wand 67",
+      "kind": "wand",
+      "dmg": 32.0,
+      "fireRate": 0.12,
+      "magazine": 24,
+      "spread": 0.03,
+      "projColor": "#fbbf24",
+      "weaponKind": "Wand",
+      "projectileSpeed": 480,
+      "reloadTime": 1.3,
+      "damageType": "shock",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 1
+    },
+    {
+      "id": "wpn_breadth_67",
+      "name": "Iron Bow 68",
+      "kind": "bow",
+      "dmg": 36.5,
+      "fireRate": 0.155,
+      "magazine": 25,
+      "spread": 0.045,
+      "projColor": "#fbbf24",
+      "weaponKind": "Bow",
+      "projectileSpeed": 510,
+      "reloadTime": 1.5,
+      "damageType": "holy",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 18.25,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_68",
+      "name": "Ash Crossbow 69",
+      "kind": "crossbow",
+      "dmg": 41.0,
+      "fireRate": 0.19,
+      "magazine": 26,
+      "spread": 0.06,
+      "projColor": "#fbbf24",
+      "weaponKind": "Crossbow",
+      "projectileSpeed": 540,
+      "reloadTime": 1.7,
+      "damageType": "shadow",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_69",
+      "name": "Tide Cannon 70",
+      "kind": "cannon",
+      "dmg": 45.5,
+      "fireRate": 0.225,
+      "magazine": 27,
+      "spread": 0.075,
+      "projColor": "#fbbf24",
+      "weaponKind": "Cannon",
+      "projectileSpeed": 570,
+      "reloadTime": 1.9,
+      "damageType": "poison",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_70",
+      "name": "Ember Pistol 71",
+      "kind": "pistol",
+      "dmg": 43.0,
+      "fireRate": 0.26,
+      "magazine": 28,
+      "spread": 0.015,
+      "projColor": "#fbbf24",
+      "weaponKind": "Pistol",
+      "projectileSpeed": 600,
+      "reloadTime": 1.1,
+      "damageType": "physical",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 2
+    },
+    {
+      "id": "wpn_breadth_71",
+      "name": "Frost SMG 72",
+      "kind": "smg",
+      "dmg": 47.5,
+      "fireRate": 0.295,
+      "magazine": 29,
+      "spread": 0.03,
+      "projColor": "#fbbf24",
+      "weaponKind": "SMG",
+      "projectileSpeed": 630,
+      "reloadTime": 1.3,
+      "damageType": "fire",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 23.75,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_72",
+      "name": "Storm Shotgun 73",
+      "kind": "shotgun",
+      "dmg": 52.0,
+      "fireRate": 0.12,
+      "magazine": 6,
+      "spread": 0.045,
+      "projColor": "#fbbf24",
+      "weaponKind": "Shotgun",
+      "projectileSpeed": 420,
+      "reloadTime": 1.5,
+      "damageType": "cold",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_73",
+      "name": "Grave Rifle 74",
+      "kind": "rifle",
+      "dmg": 56.5,
+      "fireRate": 0.155,
+      "magazine": 7,
+      "spread": 0.06,
+      "projColor": "#fbbf24",
+      "weaponKind": "Rifle",
+      "projectileSpeed": 450,
+      "reloadTime": 1.7,
+      "damageType": "shock",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_74",
+      "name": "Dawn Launcher 75",
+      "kind": "launcher",
+      "dmg": 61.0,
+      "fireRate": 0.19,
+      "magazine": 8,
+      "spread": 0.075,
+      "projColor": "#fbbf24",
+      "weaponKind": "Launcher",
+      "projectileSpeed": 480,
+      "reloadTime": 1.9,
+      "damageType": "holy",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 3
+    },
+    {
+      "id": "wpn_breadth_75",
+      "name": "Void Staff 76",
+      "kind": "staff",
+      "dmg": 13.0,
+      "fireRate": 0.225,
+      "magazine": 9,
+      "spread": 0.015,
+      "projColor": "#fbbf24",
+      "weaponKind": "Staff",
+      "projectileSpeed": 510,
+      "reloadTime": 1.1,
+      "damageType": "shadow",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 6.5,
+      "explodeRadius": 3.5
+    },
+    {
+      "id": "wpn_breadth_76",
+      "name": "Thorn Wand 77",
+      "kind": "wand",
+      "dmg": 17.5,
+      "fireRate": 0.26,
+      "magazine": 10,
+      "spread": 0.03,
+      "projColor": "#fbbf24",
+      "weaponKind": "Wand",
+      "projectileSpeed": 540,
+      "reloadTime": 1.3,
+      "damageType": "poison",
+      "firePattern": "single",
+      "pellets": 1,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_77",
+      "name": "Iron Bow 78",
+      "kind": "bow",
+      "dmg": 15.0,
+      "fireRate": 0.295,
+      "magazine": 11,
+      "spread": 0.045,
+      "projColor": "#fbbf24",
+      "weaponKind": "Bow",
+      "projectileSpeed": 570,
+      "reloadTime": 1.5,
+      "damageType": "physical",
+      "firePattern": "spread",
+      "pellets": 3,
+      "pierce": 0
+    },
+    {
+      "id": "wpn_breadth_78",
+      "name": "Ash Crossbow 79",
+      "kind": "crossbow",
+      "dmg": 19.5,
+      "fireRate": 0.12,
+      "magazine": 12,
+      "spread": 0.06,
+      "projColor": "#fbbf24",
+      "weaponKind": "Crossbow",
+      "projectileSpeed": 600,
+      "reloadTime": 1.7,
+      "damageType": "fire",
+      "firePattern": "piercing",
+      "pellets": 1,
+      "pierce": 1
+    },
+    {
+      "id": "wpn_breadth_79",
+      "name": "Tide Cannon 80",
+      "kind": "cannon",
+      "dmg": 24.0,
+      "fireRate": 0.155,
+      "magazine": 13,
+      "spread": 0.075,
+      "projColor": "#fbbf24",
+      "weaponKind": "Cannon",
+      "projectileSpeed": 630,
+      "reloadTime": 1.9,
+      "damageType": "cold",
+      "firePattern": "explosive",
+      "pellets": 1,
+      "pierce": 0,
+      "explodeDmg": 12.0,
+      "explodeRadius": 3.5
     }
   ],
   "affixes": [
@@ -336,6 +1736,860 @@
           "amount": 0.25
         }
       ]
+    },
+    {
+      "id": "charm_breadth_00",
+      "name": "Piercer Seal 1",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "damagePercent",
+          "damageType": "physical",
+          "amount": 0.05
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_01",
+      "name": "Breaker Seal 2",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "penetration",
+          "damageType": "fire",
+          "amount": 0.07
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_02",
+      "name": "Ember Seal 3",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "pierce",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_03",
+      "name": "Frost Seal 4",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "damagePercent",
+          "damageType": "shock",
+          "amount": 0.11
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_04",
+      "name": "Storm Seal 5",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "penetration",
+          "damageType": "holy",
+          "amount": 0.13
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_05",
+      "name": "Grave Seal 6",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "pierce",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_06",
+      "name": "Dawn Seal 7",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "damagePercent",
+          "damageType": "poison",
+          "amount": 0.17
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_07",
+      "name": "Void Seal 8",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "penetration",
+          "damageType": "physical",
+          "amount": 0.19
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_08",
+      "name": "Thorn Seal 9",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "pierce",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_09",
+      "name": "Iron Seal 10",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "damagePercent",
+          "damageType": "cold",
+          "amount": 0.07
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_10",
+      "name": "Ash Seal 11",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "penetration",
+          "damageType": "shock",
+          "amount": 0.09
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_11",
+      "name": "Tide Seal 12",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "pierce",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_12",
+      "name": "Lumen Seal 13",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "damagePercent",
+          "damageType": "shadow",
+          "amount": 0.13
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_13",
+      "name": "Gale Seal 14",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "penetration",
+          "damageType": "poison",
+          "amount": 0.15
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_14",
+      "name": "Rime Seal 15",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "pierce",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_15",
+      "name": "Cinder Seal 16",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "damagePercent",
+          "damageType": "fire",
+          "amount": 0.19
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_16",
+      "name": "Piercer Seal 17",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "penetration",
+          "damageType": "cold",
+          "amount": 0.05
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_17",
+      "name": "Breaker Seal 18",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "pierce",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_18",
+      "name": "Ember Seal 19",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "damagePercent",
+          "damageType": "holy",
+          "amount": 0.09
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_19",
+      "name": "Frost Seal 20",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "penetration",
+          "damageType": "shadow",
+          "amount": 0.11
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_20",
+      "name": "Storm Seal 21",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "pierce",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_21",
+      "name": "Grave Seal 22",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "damagePercent",
+          "damageType": "physical",
+          "amount": 0.15
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_22",
+      "name": "Dawn Seal 23",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "penetration",
+          "damageType": "fire",
+          "amount": 0.17
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_23",
+      "name": "Void Seal 24",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "pierce",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_24",
+      "name": "Thorn Seal 25",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "damagePercent",
+          "damageType": "shock",
+          "amount": 0.05
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_25",
+      "name": "Iron Seal 26",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "penetration",
+          "damageType": "holy",
+          "amount": 0.07
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_26",
+      "name": "Ash Seal 27",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "pierce",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_27",
+      "name": "Tide Seal 28",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "damagePercent",
+          "damageType": "poison",
+          "amount": 0.11
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_28",
+      "name": "Lumen Seal 29",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "penetration",
+          "damageType": "physical",
+          "amount": 0.13
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_29",
+      "name": "Gale Seal 30",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "pierce",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_30",
+      "name": "Rime Seal 31",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "damagePercent",
+          "damageType": "cold",
+          "amount": 0.17
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_31",
+      "name": "Cinder Seal 32",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "penetration",
+          "damageType": "shock",
+          "amount": 0.19
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_32",
+      "name": "Piercer Seal 33",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "pierce",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_33",
+      "name": "Breaker Seal 34",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "damagePercent",
+          "damageType": "shadow",
+          "amount": 0.07
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_34",
+      "name": "Ember Seal 35",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "penetration",
+          "damageType": "poison",
+          "amount": 0.09
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_35",
+      "name": "Frost Seal 36",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "pierce",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "charm_breadth_36",
+      "name": "Storm Seal 37",
+      "description": "Authored breadth charm.",
+      "effects": [
+        {
+          "kind": "damagePercent",
+          "damageType": "fire",
+          "amount": 0.13
+        }
+      ]
+    }
+  ],
+  "perks": [
+    {
+      "id": "perk_00",
+      "name": "Executioner 1",
+      "description": "Permanent dmgPct bonus.",
+      "stat": "dmgPct",
+      "amount": 0.02
+    },
+    {
+      "id": "perk_01",
+      "name": "Juggernaut 2",
+      "description": "Permanent critChance bonus.",
+      "stat": "critChance",
+      "amount": 0.012
+    },
+    {
+      "id": "perk_02",
+      "name": "Duelist 3",
+      "description": "Permanent healthMax bonus.",
+      "stat": "healthMax",
+      "amount": 16.8
+    },
+    {
+      "id": "perk_03",
+      "name": "Survivor 4",
+      "description": "Permanent lifesteal bonus.",
+      "stat": "lifesteal",
+      "amount": 0.0096
+    },
+    {
+      "id": "perk_04",
+      "name": "Hunter 5",
+      "description": "Permanent dmgReduce bonus.",
+      "stat": "dmgReduce",
+      "amount": 0.018
+    },
+    {
+      "id": "perk_05",
+      "name": "Tactician 6",
+      "description": "Permanent speed bonus.",
+      "stat": "speed",
+      "amount": 0.015
+    },
+    {
+      "id": "perk_06",
+      "name": "Zealot 7",
+      "description": "Permanent goldFind bonus.",
+      "stat": "goldFind",
+      "amount": 0.024
+    },
+    {
+      "id": "perk_07",
+      "name": "Warden 8",
+      "description": "Permanent armor bonus.",
+      "stat": "armor",
+      "amount": 2.1
+    },
+    {
+      "id": "perk_08",
+      "name": "Channeler 9",
+      "description": "Permanent dmgPct bonus.",
+      "stat": "dmgPct",
+      "amount": 0.032
+    },
+    {
+      "id": "perk_09",
+      "name": "Pathfinder 10",
+      "description": "Permanent critChance bonus.",
+      "stat": "critChance",
+      "amount": 0.018
+    },
+    {
+      "id": "perk_10",
+      "name": "Gambler 11",
+      "description": "Permanent healthMax bonus.",
+      "stat": "healthMax",
+      "amount": 12.0
+    },
+    {
+      "id": "perk_11",
+      "name": "Sentinel 12",
+      "description": "Permanent lifesteal bonus.",
+      "stat": "lifesteal",
+      "amount": 0.0072
+    },
+    {
+      "id": "perk_12",
+      "name": "Executioner 13",
+      "description": "Permanent dmgReduce bonus.",
+      "stat": "dmgReduce",
+      "amount": 0.014
+    },
+    {
+      "id": "perk_13",
+      "name": "Juggernaut 14",
+      "description": "Permanent speed bonus.",
+      "stat": "speed",
+      "amount": 0.024
+    },
+    {
+      "id": "perk_14",
+      "name": "Duelist 15",
+      "description": "Permanent goldFind bonus.",
+      "stat": "goldFind",
+      "amount": 0.036
+    },
+    {
+      "id": "perk_15",
+      "name": "Survivor 16",
+      "description": "Permanent armor bonus.",
+      "stat": "armor",
+      "amount": 1.5
+    },
+    {
+      "id": "perk_16",
+      "name": "Hunter 17",
+      "description": "Permanent dmgPct bonus.",
+      "stat": "dmgPct",
+      "amount": 0.024
+    },
+    {
+      "id": "perk_17",
+      "name": "Tactician 18",
+      "description": "Permanent critChance bonus.",
+      "stat": "critChance",
+      "amount": 0.014
+    },
+    {
+      "id": "perk_18",
+      "name": "Zealot 19",
+      "description": "Permanent healthMax bonus.",
+      "stat": "healthMax",
+      "amount": 19.2
+    },
+    {
+      "id": "perk_19",
+      "name": "Warden 20",
+      "description": "Permanent lifesteal bonus.",
+      "stat": "lifesteal",
+      "amount": 0.0108
+    },
+    {
+      "id": "perk_20",
+      "name": "Channeler 21",
+      "description": "Permanent dmgReduce bonus.",
+      "stat": "dmgReduce",
+      "amount": 0.01
+    },
+    {
+      "id": "perk_21",
+      "name": "Pathfinder 22",
+      "description": "Permanent speed bonus.",
+      "stat": "speed",
+      "amount": 0.018
+    },
+    {
+      "id": "perk_22",
+      "name": "Gambler 23",
+      "description": "Permanent goldFind bonus.",
+      "stat": "goldFind",
+      "amount": 0.028
+    },
+    {
+      "id": "perk_23",
+      "name": "Sentinel 24",
+      "description": "Permanent armor bonus.",
+      "stat": "armor",
+      "amount": 2.4
+    },
+    {
+      "id": "perk_24",
+      "name": "Executioner 25",
+      "description": "Permanent dmgPct bonus.",
+      "stat": "dmgPct",
+      "amount": 0.036
+    },
+    {
+      "id": "perk_25",
+      "name": "Juggernaut 26",
+      "description": "Permanent critChance bonus.",
+      "stat": "critChance",
+      "amount": 0.01
+    },
+    {
+      "id": "perk_26",
+      "name": "Duelist 27",
+      "description": "Permanent healthMax bonus.",
+      "stat": "healthMax",
+      "amount": 14.4
+    },
+    {
+      "id": "perk_27",
+      "name": "Survivor 28",
+      "description": "Permanent lifesteal bonus.",
+      "stat": "lifesteal",
+      "amount": 0.0084
+    },
+    {
+      "id": "perk_28",
+      "name": "Hunter 29",
+      "description": "Permanent dmgReduce bonus.",
+      "stat": "dmgReduce",
+      "amount": 0.016
+    },
+    {
+      "id": "perk_29",
+      "name": "Tactician 30",
+      "description": "Permanent speed bonus.",
+      "stat": "speed",
+      "amount": 0.027
+    },
+    {
+      "id": "perk_30",
+      "name": "Zealot 31",
+      "description": "Permanent goldFind bonus.",
+      "stat": "goldFind",
+      "amount": 0.02
+    },
+    {
+      "id": "perk_31",
+      "name": "Warden 32",
+      "description": "Permanent armor bonus.",
+      "stat": "armor",
+      "amount": 1.8
+    },
+    {
+      "id": "perk_32",
+      "name": "Channeler 33",
+      "description": "Permanent dmgPct bonus.",
+      "stat": "dmgPct",
+      "amount": 0.028
+    },
+    {
+      "id": "perk_33",
+      "name": "Pathfinder 34",
+      "description": "Permanent critChance bonus.",
+      "stat": "critChance",
+      "amount": 0.016
+    },
+    {
+      "id": "perk_34",
+      "name": "Gambler 35",
+      "description": "Permanent healthMax bonus.",
+      "stat": "healthMax",
+      "amount": 21.6
+    },
+    {
+      "id": "perk_35",
+      "name": "Sentinel 36",
+      "description": "Permanent lifesteal bonus.",
+      "stat": "lifesteal",
+      "amount": 0.006
+    },
+    {
+      "id": "perk_36",
+      "name": "Executioner 37",
+      "description": "Permanent dmgReduce bonus.",
+      "stat": "dmgReduce",
+      "amount": 0.012
+    },
+    {
+      "id": "perk_37",
+      "name": "Juggernaut 38",
+      "description": "Permanent speed bonus.",
+      "stat": "speed",
+      "amount": 0.021
+    },
+    {
+      "id": "perk_38",
+      "name": "Duelist 39",
+      "description": "Permanent goldFind bonus.",
+      "stat": "goldFind",
+      "amount": 0.032
+    },
+    {
+      "id": "perk_39",
+      "name": "Survivor 40",
+      "description": "Permanent armor bonus.",
+      "stat": "armor",
+      "amount": 2.7
+    },
+    {
+      "id": "perk_40",
+      "name": "Hunter 41",
+      "description": "Permanent dmgPct bonus.",
+      "stat": "dmgPct",
+      "amount": 0.02
+    },
+    {
+      "id": "perk_41",
+      "name": "Tactician 42",
+      "description": "Permanent critChance bonus.",
+      "stat": "critChance",
+      "amount": 0.012
+    },
+    {
+      "id": "perk_42",
+      "name": "Zealot 43",
+      "description": "Permanent healthMax bonus.",
+      "stat": "healthMax",
+      "amount": 16.8
+    },
+    {
+      "id": "perk_43",
+      "name": "Warden 44",
+      "description": "Permanent lifesteal bonus.",
+      "stat": "lifesteal",
+      "amount": 0.0096
+    },
+    {
+      "id": "perk_44",
+      "name": "Channeler 45",
+      "description": "Permanent dmgReduce bonus.",
+      "stat": "dmgReduce",
+      "amount": 0.018
+    },
+    {
+      "id": "perk_45",
+      "name": "Pathfinder 46",
+      "description": "Permanent speed bonus.",
+      "stat": "speed",
+      "amount": 0.015
+    },
+    {
+      "id": "perk_46",
+      "name": "Gambler 47",
+      "description": "Permanent goldFind bonus.",
+      "stat": "goldFind",
+      "amount": 0.024
+    },
+    {
+      "id": "perk_47",
+      "name": "Sentinel 48",
+      "description": "Permanent armor bonus.",
+      "stat": "armor",
+      "amount": 2.1
+    },
+    {
+      "id": "perk_48",
+      "name": "Executioner 49",
+      "description": "Permanent dmgPct bonus.",
+      "stat": "dmgPct",
+      "amount": 0.032
+    },
+    {
+      "id": "perk_49",
+      "name": "Juggernaut 50",
+      "description": "Permanent critChance bonus.",
+      "stat": "critChance",
+      "amount": 0.018
+    },
+    {
+      "id": "perk_50",
+      "name": "Duelist 51",
+      "description": "Permanent healthMax bonus.",
+      "stat": "healthMax",
+      "amount": 12.0
+    },
+    {
+      "id": "perk_51",
+      "name": "Survivor 52",
+      "description": "Permanent lifesteal bonus.",
+      "stat": "lifesteal",
+      "amount": 0.0072
+    },
+    {
+      "id": "perk_52",
+      "name": "Hunter 53",
+      "description": "Permanent dmgReduce bonus.",
+      "stat": "dmgReduce",
+      "amount": 0.014
+    },
+    {
+      "id": "perk_53",
+      "name": "Tactician 54",
+      "description": "Permanent speed bonus.",
+      "stat": "speed",
+      "amount": 0.024
+    },
+    {
+      "id": "perk_54",
+      "name": "Zealot 55",
+      "description": "Permanent goldFind bonus.",
+      "stat": "goldFind",
+      "amount": 0.036
+    },
+    {
+      "id": "perk_55",
+      "name": "Warden 56",
+      "description": "Permanent armor bonus.",
+      "stat": "armor",
+      "amount": 1.5
+    },
+    {
+      "id": "perk_56",
+      "name": "Channeler 57",
+      "description": "Permanent dmgPct bonus.",
+      "stat": "dmgPct",
+      "amount": 0.024
+    },
+    {
+      "id": "perk_57",
+      "name": "Pathfinder 58",
+      "description": "Permanent critChance bonus.",
+      "stat": "critChance",
+      "amount": 0.014
+    },
+    {
+      "id": "perk_58",
+      "name": "Gambler 59",
+      "description": "Permanent healthMax bonus.",
+      "stat": "healthMax",
+      "amount": 19.2
+    },
+    {
+      "id": "perk_59",
+      "name": "Sentinel 60",
+      "description": "Permanent lifesteal bonus.",
+      "stat": "lifesteal",
+      "amount": 0.0108
     }
   ]
 }

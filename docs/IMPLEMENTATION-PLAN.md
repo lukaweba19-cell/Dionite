@@ -34,34 +34,165 @@ binary art or audio**. Everything visual and audible is generated procedurally.
 
 ## Locked content volumes
 
-| Content | Count |
-|---|---|
-| Biomes | 9 |
-| Classes × skills | 12 × 25 = 300 |
-| Fish (+ boss fish) | 320 (+40) |
-| Animals (tameable) | 60 (24) |
-| Pets | 44 |
-| Build pieces × materials | 120 × 5 |
-| Vehicles | 18 |
-| Planet archetypes | 40 |
-| Weapon bases / charms / special perks | 90 / 40 / 60 |
+The target volumes remain locked. The current column records what is actually
+authored and reachable today; a workstream is not complete while its current
+content is below target. The pet target predates the shipped catalogue and is
+explicitly listed for reconciliation rather than silently moved.
+
+| Content | Target | Current |
+|---|---:|---:|
+| Biomes | 9 | 9 |
+| Classes × skills | 12 × 25 = 300 | 12 × 25 = 300 |
+| Fish (+ boss fish) | 320 (+40) | 320 (+40) |
+| Animals (tameable) | 60 (24) | 60 (24) |
+| Pets | 44 | 48 |
+| Build pieces × materials | 120 × 5 | 120 × 5 |
+| Vehicles | 18 | 18 |
+| Planet archetypes | 40 | 40 |
+| Weapon bases / charms / special perks | 90 / 40 / 60 | 90 / 40 / 60 |
+| Armour bases / trinket bases | 24 / 12 | 24 / 12 |
+| Gems / runes / runewords / enchantments | 12 / 12 / 7 / 8 | 12 / 12 / 7 / 8 |
+| Skill behaviour rows | 300 | 300 |
+| Campaign layouts (5 regions × 4 stages) | 20 | 20 |
 
 ## Status board
 
 | WS | Scope | State | Gate |
 |---|---|---|---|
-| WS0 | iOS-only purge, ABI rewrite, Swift bridge rewrite, tracker, CI | In progress | C++ `-Werror` clean, verifier green, remote `.github/workflows/ci.yml` run + iOS job green |
-| WS1 | Fixed-step determinism, ContentDb, save v5 (6 slots), platform seam | In progress (gate green; lifestyle/content registries migrated, campaign runtime tables documented as code-bound) | determinism + migration + fuzz tests |
-| WS2 | Open world: streaming terrain, 9 biomes, water, weather, POIs | Complete for the backend/visible slice (9-biome terrain, seam water, deterministic JSON weather, grounding/collision and outdoor weather presentation). Outdoor art/LOD, client polish and iOS presentation remain open | content + core + ABI + sanitize + smoke; mesh, seam-water, traversal and weather checks |
-| WS3 | Combat breadth: 10 weapon families, damage types, charms, duels, bosses | In progress (ten families, damage types/resistances, charms, five authored boss profiles and foundational fire modes work; C++ duels and further boss mechanics remain) | every family damages; every boss telegraphs |
-| WS4 | 12 classes, ranks, skill web, paragon, respec | Not started | bot clears campaign on all 12 |
-| WS5 | Fishing, pets, hunting, tools/gathering | Complete | 320 fish, 44 pets, 30 quarry, 30 nodes/20 tools |
-| WS6 | Building, vehicles, spaceship, infinite planets | In progress (building, vehicles, spaceship/planets done) | 12 structures, 12 vehicles, 6 ship stages, 8 charted seed planets (generator unbounded) |
+| WS0 | iOS-only purge, ABI rewrite, Swift bridge rewrite, tracker, CI | Local work complete; remote CI and iOS job blocked | C++ `-Werror` clean, verifier green, remote `.github/workflows/ci.yml` run + iOS job green |
+| WS1 | Fixed-step determinism, ContentDb, save v5 (6 slots), platform seam | Complete locally; planet naming/traits load from validated JSON | determinism + migration + content-boundary tests |
+| WS2 | Open world: streaming terrain, 9 biomes, water, weather, POIs | Complete locally: streamed surface, water, weather, terrain props, iOS enter/return actions, and per-chunk enemies, nodes and claimable POIs (WS14) | content + core + ABI + sanitize + smoke; traversal, weather, spawn and POI-claim checks |
+| WS3 | Combat breadth: weapon families, damage types, charms, duels, bosses | Complete: 90 weapons, 40 charms, 60 perks, five boss profiles, runtime duels and cinematic encounter mechanics/props | every family damages; every boss telegraphs; duel entry/rounds/exit green |
+| WS4 | 12 classes, ranks, skill web, paragon, respec | Complete: 12 classes, 300 JSON skills, rank/respec persistence, paragon allocation/glyphs/respec; all 12 classes boot with valid six-skill loadouts | 12-class boot/loadout, allocation/respec/paragon and save/load checks |
+| WS5 | Fishing, pets, hunting, tools/gathering | Complete: 320 fish + 40 boss fish, 60 animals (24 tameable), 30 quarry, 30 nodes/20 tools | content + core + tame/save round-trip checks |
+| WS6 | Building, vehicles, spaceship, infinite planets | Complete: 120 structures, 18 vehicles, 6 ship stages, 40 planet archetypes + charted seeds | content + core + ABI checks |
 | WS7 | Bazaar, factions, currencies, fate cards, pantheon, compendium | Complete | 6 currencies with sources + sinks; 12 fate cards; 6 gods × 3 tiers; 6 compendium collections |
-| WS8 | Full UIKit UI on the new ABI (all screens) | Core contract complete; Swift screens blocked (no Swift toolchain on the build host) | every action reachable by touch |
-| WS9 | Terrain/post-FX shaders, parametric asset factory, audio expansion | Core systems complete (asset factory, prop scatter, procedural audio recipes, ABI/HUD/save); shader compile + offscreen GPU regression blocked (no Metal toolchain) | offscreen render regression in CI |
-| WS10 | Server migrations, records, market, duels, admin, hardening | Complete (API suite runs the real migrations on embedded PostgreSQL/PGlite; external Postgres deploy needs Docker) | API suite against Postgres |
+| WS8 | Full UIKit UI on the new ABI (all screens) | Complete: bespoke sheets plus the live action browser reach every action; 12-class selector | every action reachable by touch; no 5-class-only UI assumption |
+| WS9 | Terrain/post-FX shaders, parametric asset factory, audio expansion | Core systems complete; shader compile + offscreen GPU regression blocked (no Metal toolchain) | offscreen render regression in CI |
+| WS10 | Server migrations, records, market, duels, admin, hardening | Complete locally (API suite runs the real migrations on embedded PostgreSQL/PGlite; external Postgres deploy needs Docker) | API suite against Postgres |
 | WS11 | CI split, packaging, benchmarks, docs | Complete locally (remote GitHub CI never run; Apple IPA blocked on macOS/Xcode) | remote CI + unsigned IPA + all suites green |
+| WS12 | Content integrity, dead-system removal and volume enforcement | Complete: zero orphan headers, dead legacy systems removed, paragon/boss systems wired, count and docs gates added | every compiled header reachable; target counts asserted; no dead content system |
+| WS13 | Itemisation: armour, trinkets, sockets, gems, runes, runewords, enchanting, tool/rod modifiers | Complete: 24 armour + 12 trinket bases, 8 equipment slots, gem/rune/enchant/runeword pack, socket/unsocket/fuse/enchant actions and ABI, tool and rod sockets, chest and fish drops wired, save round-trip | content pack validates; core verifier and ABI harness green | — |
+| WS14 | Skill verbs, open-world population, authored campaign layouts | Complete: 11 authored verbs across all 300 skills through the normal cast pipeline, per-chunk enemies/nodes/POI claims whose loot uses the real drop path, and 20 authored layouts over five grammars | core 651/0, content 69/0, ABI 170/0, ASan/UBSan 651+170, packaged smoke 651/0, server 9/9, benchmark, lint/integrity/content-volume/docs-counts | Only environment-blocked items remain below |
+
+### Next action
+
+WS14 closed the last three functional gaps recorded after WS13. Every authored
+skill now names its own verb and parameters in a validated pack
+(`skill_behaviours.json`) and is cast through the normal ability pipeline; the
+streamed outdoors populates itself with enemies, harvesting nodes and claimable
+POIs whose rewards use the real loot → pickup → inventory path; and each of the
+20 campaign areas generates from its authored layout grammar
+(`campaign_layouts.json`). There is no separate demo path for any of them.
+
+The remaining work is **environment-blocked only**, listed under **Known open
+gaps** below. It is presentation/toolchain work that cannot run on this Linux
+host, not missing gameplay. The environmental checkboxes remain open:
+
+1. Run `.github/workflows/ci.yml` on GitHub (the local equivalents are green).
+2. Build the unsigned IPA and run SwiftLint/Xcode on macOS.
+
+Neither can be executed on this Linux host, and neither is a code task.
+
+## WS12 — Content integrity and volume gates
+
+This workstream exists because the audit found shipped claims that were not
+matched by runtime paths or target counts. It is a gate on every other
+workstream, not a new feature.
+
+### Integrity checklist
+- [x] Every `src/**/*.h` is included by a compiled runtime path or deleted.
+- [x] Remove or integrate dead systems: `SkillTree`/`GhostBattles` and the
+  unused socket/crafting/rune/gem, NPC vendor, cosmetic, VFX and legacy UI
+  headers were deleted; `ParagonSystem` and `BossEncounter` are wired.
+- [x] Wire `BossEncounterLibrary`/`BossEncounterDriver` into `GameRuntime`
+  (arena props, intro text, phase mechanics, save/runtime reset).
+- [x] Move planet name/trait tables out of `PlanetGenerator.cpp` into validated
+  JSON (`planetNaming`, boot-validated by `validatePlanetContent`).
+- [x] Add content-volume assertions by name in `tests/content_verify.cpp` and
+  `scripts/ci/content_volume.sh`.
+- [x] `Complete` now requires the locked volume and a touch entry point.
+
+### Gate
+- [x] `integrity` stage fails on an orphaned header or an unlisted content table.
+- [x] `content-volume` stage fails when target and current counts diverge.
+- [x] `docs_counts.sh` checks the plan and CI report against the gate output.
+
+## Closed in WS14
+
+Each gap is proven by named checks in the existing harnesses; the counts in the
+status board come from the same runs.
+
+| Gap | Status | Proving checks |
+|---|---|---|
+| Per-skill behaviour depth | **Closed.** Every skill has its own `verb` + parameter signature in the validated `skill_behaviours.json` pack; 11 verbs (`projectile`, `nova`, `beam`, `chain`, `melee`, `dash`, `heal`, `shield`, `buff`, `dot`, `passive`) dispatch through `tryAbility` using the skill's authored numbers. Class passives apply their authored stat at loadout build. | `core: every authored skill has a distinct behaviour signature (300/300)`; `core: projectile/dash/heal/buff verb …`; `core: the melee/nova/beam/chain/dot/shield verb damages enemies`; `core: the authored dmgPct/healthMax passive reaches …`; `content: every authored skill has a valid behaviour`; `content: all 300 behaviour signatures are distinct` |
+| Open-world encounters and loot | **Closed.** Newly streamed chunks deterministically spawn region enemies and harvesting nodes, and turn their authored POIs into claimable interactions. A claim pays gold/XP and drops authored loot; items reach the inventory only through the existing pickup path, and claims persist by chunk/POI key. | `core: open-world chunks spawn live enemies/harvestable nodes/stream points of interest`; `core: a spawned harvesting node is reachable`; `core: standing at a world node arms harvesting`; `core: the spawned node maps to an authored regional resource`; `core: standing at a POI opens its interaction`; `core: searching a POI records the claim / pays authored gold`; `core: POI loot lands in the inventory through the drop path`; `core: the world enemy dies through the normal kill path`; `core: the world enemy yields loot through the drop path`; `core: POI claims survive save/load`; `core: a claimed POI never pays twice` |
+| Campaign layout variety | **Closed.** `campaign_layouts.json` authors all 20 areas (5 regions × 4 stages) over five grammars (`warren`, `halls`, `ring`, `gauntlet`, `vault`) with per-area rooms, room-size ranges, corridor width, extra treasure and loops. `generateLevel` selects the area's spec; the runtime reports the active layout id. | `core: twenty campaign areas are authored`; `core: campaign areas use at least three layout grammars`; `core: campaign areas generate distinct room/tile footprints (11)`; `core: the running campaign reports its authored layout`; `content: campaign areas are not renamed copies of one template` |
+
+## Known open gaps (post-WS14)
+
+Only work that requires a host this environment does not provide remains. None
+of it is stubbed in the runtime.
+
+| Gap | Environment blocker | Unblock |
+|---|---|---|
+| iOS/Xcode build and SwiftLint | No macOS host, no Xcode or `xcodegen` (`uname -s` is Linux). | Run the `ios` CI job on macOS with Xcode installed. |
+| Unsigned IPA | `scripts/package_ipa.sh` needs `xcodebuild` and the Xcode SDK. | Produce `dist/Dionite.ipa` in the macOS job. |
+| Metal shader compile / GPU regression | No Metal toolchain or GPU device; only the C++ uniform/instance/post-FX side can compile here. | Compile the shaders and run the offscreen render regression in the macOS job. |
+| Remote GitHub CI | `.github/workflows/ci.yml` has never been executed on GitHub; only its local equivalents run here. | Push the branch and run the workflow. |
+| iOS presentation assets | App icon, `PrivacyInfo.xcprivacy`, localisation and accessibility verification all require the iOS host/asset catalogue pipeline. | Author and verify in the iOS job; deliberately left unauthored rather than stubbed. |
+
+## WS14 — Skill verbs, open-world population and campaign layouts
+
+- [x] `assets/data/skill_behaviours.json` is a validated manifest pack with one
+  row per authored skill: a known verb plus every parameter that verb consumes.
+- [x] Boot validation fails by skill id when a verb is missing, unknown or out
+  of range (`SkillLibrary::validateBehaviours`); `content_check.py` mirrors the
+  same ranges and requires the table to cover all 300 skill ids exactly.
+- [x] `tryAbility` dispatches all 11 verbs through the existing cooldown,
+  resource, damage, feedback, VFX and audio pipeline; projectiles use
+  `playerProj_`, DoT fields arm through `Effect::hitsEnemies`, buffs feed
+  `playerDamageMult`, and dash steps against the real walkable surface.
+- [x] Class `startingPassives` apply their authored `passiveStat`/`passiveAmount`
+  in `buildLoadout`, so the passive rows are live rather than castable dead data.
+- [x] `enterOpenWorld` retires the campaign instance and populates each newly
+  streamed chunk deterministically: region enemies, a regional harvesting node
+  and the chunk's authored POIs, all on dry standable ground.
+- [x] POI interaction (`interact`, prompt in `updateInteraction`) pays authored
+  gold/XP and drops loot through `dropLoot` → pickups → inventory; claims are
+  keyed by chunk/POI and persist in the save, so they never pay twice.
+- [x] `campaign_layouts.json` authors 20 areas over `warren`, `halls`, `ring`,
+  `gauntlet` and `vault`; `DungeonGenerator::generate` takes a `LayoutSpec`
+  (rooms, room-size range, corridor width, extra treasure, loops) and
+  `generateLevel` selects the current area's spec. The two-argument call keeps
+  its old default, so no caller regresses.
+- [x] Open-world click-to-move and queue-path no longer consult the stale
+  dungeon nav grid, and campaign gather-site rebuilds are suppressed outdoors.
+
+## WS13 — Itemisation, sockets and enchanting
+
+- [x] `assets/data/items.json` is a validated manifest pack: 24 armour bases,
+  12 trinket bases, 12 gems, 12 runes, 7 runewords, 8 enchantments and one
+  socket-rule row.
+- [x] `loot::Item` carries kind, slot, defence, sockets and an enchantment;
+  `LootRoller` rolls weapons, armour, trinkets, gems and runes, and chests drop
+  gems and runes as real inventory items instead of discarding counters.
+- [x] Eight equipment slots (weapon, head, chest, legs, feet, two rings, amulet)
+  with slot-aware equip routing and one-row-per-slot bookkeeping.
+- [x] `socket_gem` / `unsocket_gem` / `enchant_item` / `fuse_gem` /
+  `socket_tool` / `enchant_tool` actions with packed targets, plus direct ABI
+  entry points; every row is reachable from the ActionBrowser stepper.
+- [x] Gems and runes aggregate into the live loadout (damage, crit, life steal,
+  health, resource, defence, all-resistance, element damage, fire rate);
+  completed runewords add their bonus only in authored socket order;
+  three identical gems fuse into the next tier with a scaled `@N` socket id.
+- [x] Pickaxes, axes, sickles, chisels and rods have their own sockets and
+  enchantments; gather speed, bonus yield and rare-find chance and fishing
+  luck, reel power and line strength all read the socketed modifiers.
+- [x] Fish `dropId` is no longer decorative: materials enter the gathering
+  pack and jewel drops become socketable gems.
+- [x] Per-item sockets/enchantments, equipment slots and tool/rod modifiers
+  persist through the save and restore on load.
 
 ## WS0 — iOS-only purge and ABI rewrite (checklist)
 
@@ -127,11 +258,21 @@ binary art or audio**. Everything visual and audible is generated procedurally.
 | 2026-11-13 | WS2's first slice owns the **logical** open world, not a second renderer: 64 m chunks streamed in a 5×5 radius around the player, a 2×2-chunk biome lattice that guarantees all 9 biomes within 6×6 chunks, continuous hash-based height, and data-driven water/POI rolls. World history (generated chunks, discovered biomes, visited POIs) is saved under `world` and regenerated from the persisted seed. The existing dungeon mesh remains the rendered campaign surface; outdoor chunk meshes/weather are explicitly later WS2 work. |
 | 2026-11-13 | WS2 follow-up renders the streamed world through the **existing instance traversal** rather than adding a new mesh type: each 64 m chunk emits 8×8 ground quads with JSON biome surface colours, and water-bearing chunks emit translucent quads at the pack's single water level. `GameRuntime::enterOpenWorld()` switches the player to that surface; grounding uses the continuous height field, water is deliberately blocked, and unloaded destination chunks reject movement so the player cannot fall through while streaming. `OpenWorld` remains the authority for chunk/biome/POI state. Weather, outdoor art/LOD and Swift presentation are not in this slice. |
 | 2026-11-13 | WS2 weather is JSON-authoritative: six weather types have particle colour, density, fall speed, wind, fog and ambient multipliers, and every biome lists its allowed weather. Selection is deterministic per biome and 90 s game-time segment from the campaign seed. Weather drives fishing/hunting context values, camera fog/ambient, and billboard precipitation in the existing instance traversal; it never consumes gameplay RNG. Outdoor art/LOD and Swift presentation remain open. |
+| 2026-11-16 | Scope reconciliation: target content volumes stay locked; current authored counts are tracked separately in the locked-content table. No workstream may be marked complete while its target volume is unmet. WS12 integrity and content-volume gates added. This is a documentation decision only; no content or gameplay was changed. |
 
 ## Progress log
 
 | Date | WS | Change | Gate | Next |
 |---|---|---|---|---|
+| 2026-11-26 | WS14 | Closed the three remaining functional gaps. Authored `skill_behaviours.json` (300 rows, 11 verbs) and `campaign_layouts.json` (20 areas, 5 grammars) as validated manifest packs with boot validation by id; added verb dispatch to `tryAbility` (projectile/nova/beam/chain/melee/dash/heal/shield/buff/dot/passive) and live class passives; populated streamed open-world chunks with enemies, nodes and claimable POIs whose loot uses the real drop/pickup/inventory path and whose claims persist; added `LayoutSpec` generation and per-area layout selection; guarded dungeon-only nav/gather rebuilds outdoors. Added 51 core checks and 7 content checks covering the new behaviour | Core 651/0; content 69/0; ABI 170/0; ASan/UBSan 651+170; smoke 651/0 (`SMOKE OK`); server 9/9; benchmark pass (API p50 1.64 ms, p95 2.71 ms); lint/integrity (61 headers/33 roots)/content-volume/docs-counts pass; `git diff --check` clean | Only environment-blocked items remain: iOS/Xcode, unsigned IPA, Metal/GPU, remote GitHub CI, iOS presentation assets |
+| 2026-11-26 | WS13 | Itemisation keystone: authored `items.json` (24 armour, 12 trinkets, 12 gems, 12 runes, 7 runewords, 8 enchantments, socket rules) as a validated manifest pack; slot-aware equipment for weapon/head/chest/legs/feet/ring/amulet; loose gems and runes as inventory items with socket/unsocket/fuse/enchant; runeword resolution in authored order; chest and fish drops wired; pickaxes/axes/sickles/chisels and rods carry sockets and enchantments that change gather rate/yield/rare chance and fishing luck/power/line; per-item and per-tool modifiers persist. Removed four orphan JSON files. Added pause-on-menu, ATS local-networking only, and `-O` Swift builds. Server test script uses an explicit glob for current Node | Core 600/0; content 62/0; ABI 170/0; ASan/UBSan 600+170; smoke 600/0 (`SMOKE OK`); server 9/9; benchmark pass (API p50 1.63 ms, p95 2.46 ms); lint/integrity/content-volume/docs-counts pass | Remaining gameplay-depth gaps (skill verbs, open-world encounters, campaign variety, iOS assets) listed above |
+| 2026-11-18 | WS0/WS11 | Closed the last campaign-coverage gap: the scripted 20-floor run now asserts that the final portal sets campaign completion, and the save/load round-trip asserts the flag is restored. No gameplay code changed | Core 568/0; content 55/0; ABI 158/0; ASan/UBSan 568+158; smoke 568/0; lint/integrity/volume/docs pass | Only macOS/Xcode and remote CI remain environmental gates |
+| 2026-11-17 | WS4/WS5/WS6/WS12 | Closed the verification-coverage audit: added runtime checks for paragon allocation/respec/glyph persistence, six perk slots and save persistence, animal taming and save persistence, open-world enter/return, all 12 class boots/loadouts, and expanded the planet sweep to 1,000 seeds. Corrected the WS4 gate wording to match the actual 12-class loadout coverage | Core 566/0; content 55/0; ABI 158/0; ASan/UBSan 566+158; smoke 566/0; integrity/volume/docs/lint pass | Only macOS/Xcode and remote CI remain environmental gates |
+| 2026-11-17 | WS12 | End-to-end verification after the completion pass. Fixed the deleted translation-unit leftovers, Barbarian `rage` resource mapping, boss utility-mechanic validation, the Voidwalker starting weapon, and a stale HUD comparison in the planet persistence test. Core, content, ABI, sanitizers, server, benchmark, smoke, lint, integrity, content-volume and docs-counts all green; only the macOS IPA and remote-CI jobs remain environment-blocked | Core 527/0; content 55/0; ABI 158/0; ASan/UBSan 527+158; server 9/9; benchmark pass; smoke 527/0; lint/integrity/volume/docs pass | Remote GitHub CI and macOS IPA remain environmental gates |
+| 2026-11-17 | WS3/4/5/6/12 | Completion pass: moved all 300 class skills into `catalogues.json`; added six classes, 60 tameable animals, 60 perks, 80 weapon bases, 37 charms, 108 structures, six vehicles and 40 planet archetypes; wired paragon, perks, taming, cinematic bosses and open-world actions; deleted 65 orphaned headers; added the live action browser and WS12 count gates | Not run (testing deferred by AGENTS.md) | Full suite when testing is authorized; remote CI/iOS remain environmental gates |
+| 2026-11-16 | WS4/WS12 | Code only: added `skill_rank` and `skill_respec` actions, spend/refund of skill points, rank persistence in `skillLoadout`, rank preservation across level-up rebuilds, and applied cooldown multipliers. Added the sixth class, Barbarian, with Rage, 25 skills and a select-screen entry. Moved planet prefixes/mids/suffixes/traits into `planetNaming` JSON and made boot validate it through `validatePlanetContent`. Per AGENTS.md, gates are deferred until all coding tasks are complete | Not run (testing deferred by project rule) | Continue WS4 class/skill expansion (six classes remain); then WS12 orphaned-header sweep |
+| 2026-11-16 | WS3 | Duel verification completed without code changes. The verifier and ABI harness were built and run under ASan/UBSan in detached bounded stages because the host caps inline commands at five minutes; the host artifact was packaged, its manifest checked, unpacked, and the packaged verifier run. Evidence: `build/san-core-build.*`, `build/san-core-run.*`, `build/san-abi-build.*`, `build/san-abi-run.*`, `build/package.*`, `build/smoke-verify.log` | Core 527/0; content 52/0; ABI 140/0; server 9/9; ASan/UBSan 527+140; packaged smoke 527/0 (`SMOKE_VERIFY:0`); lint and benchmark pass | WS12 integrity sweep, then WS4 |
+| 2026-11-16 | WS12 | Plan audit and documentation correction only. Replaced the locked-content table with target/current columns, corrected every workstream state against the runtime, exposed the 5/12 class and 125/300 skill gap, and added WS12 integrity/content-volume gates. No implementation work started in this pass | At audit time: core 527/0; content 52/0; ABI 140/0; server 9/9; lint and benchmark pass. Duel smoke/sanitize were subsequently verified in the entry above | WS12 integrity sweep, then WS4 |
 | 2026-11-14 | WS3 | Combat breadth slice 4: boss breadth is JSON-authoritative per campaign region. `bossPatterns` now has five profiles, each with its own phase cadence, attack sequence, cooldowns, damage, telegraph colours/messages, projectile fan and repositioning; the runtime selects by region with a region-0 fallback. The campaign verifier now walks to the portal's actual spawned position after a boss death instead of stale pre-death boss coordinates, which the new movement profiles exposed. Existing boss data for region 0 is unchanged; no save schema changed | Core 509/0; content 50/0; ABI 136/0 | C++ duels and deeper encounter-specific mechanics remain open; no push |
 | 2026-11-14 | WS3 | Combat breadth slice 3: charms are JSON-authoritative in `loot_tables.json` and consumed by the real weapon/projectile path. Three new-family charms author `damagePercent`, `penetration` and `pierce`; damage/penetration route through the existing `damageAfterResistance` calculation, while pierce extends `ProjectileSpec`/`Projectile`. Boot validates charm ids, effect kinds, damage types, weapon references, duplicate ids, empty effects and magnitude bounds by name. Existing weapons have no charm and keep their old behaviour; no save schema changed. Content tests cover loading, all validation failures, effect behaviour, spec generation and a charm-vs-resistance hit comparison | Core 509/0; content 49/0; ABI 136/0 | C++ duels and further boss mechanics remain open; no push |
 | 2026-11-14 | WS3 | Combat breadth slice 2: the weapon pack now authors ten families. `weaponKind` gains Bow, Crossbow and Cannon; `firePattern` is validated as single/spread/piercing/explosive; projectile radius, lifetime and pierce are data; and the existing pellets/explosion fields feed one `ProjectileSpec` path. The three new families are Verdant Longbow (piercing, physical), Repeater Crossbow (three-pellet spread, physical) and Cinder Cannon (explosive fire, blast damage through the existing resistance path). Original templates keep their values; unauthored patterns remain single. Boot rejects unknown patterns and inconsistent spread/piercing/explosive rows by name. Focused content tests cover loading, family data, spec generation, malformed rejection and blast resistance | Core 509/0; content 39/0; ABI 136/0 | Charms taken up in slice 3; duels, boss breadth and further fire modes remain open; no push |

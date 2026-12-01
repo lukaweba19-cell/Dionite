@@ -53,7 +53,16 @@ public:
         for (auto& p : pool_) if (p.alive) fn(p);
     }
 
+    int activeCount() const {
+        int n = 0;
+        for (const auto& p : pool_) if (p.alive) ++n;
+        return n;
+    }
+
     void clear() { pool_.clear(); }
+    // Safe to call while a forEachAlive callback is running: marks without
+    // reallocating the pool.
+    void killAll() { for (auto& p : pool_) p.alive = false; }
 
 private:
     std::vector<Projectile> pool_;

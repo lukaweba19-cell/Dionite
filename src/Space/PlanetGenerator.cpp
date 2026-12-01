@@ -1,6 +1,10 @@
 #include "Space/PlanetGenerator.h"
 
+#include "Core/Content/CatalogData.h"
 #include "Lifestyle/Gathering/GatherDatabase.h"
+
+#include <set>
+#include <vector>
 
 namespace dionite::space {
 namespace {
@@ -24,25 +28,43 @@ struct Rng {
     float unit() { return (float)(next() % 10000u) / 10000.f; }
 };
 
-const char* kPrefix[] = { "Ash", "Vor", "Nym", "Kel", "Dra", "Sol", "Ith", "Ruv",
-                          "Mor", "Zeph", "Tal", "Ora", "Xen", "Vey", "Cal", "Ur" };
-const char* kMid[] = { "", "a", "e", "i", "o", "ae", "ia", "u" };
-const char* kSuffix[] = { "ris", "th", "gard", "une", "ax", "or", "iel", "os",
-                          "ara", "um", "eth", "is", "on", "yx", "ara", "or" };
-const char* kTrait[] = {
-    "winds carry iron dust", "the ground hums at night", "glass storms scour the plains",
-    "crystal spires break the horizon", "the seas glow from below", "ruins predate the stars",
-    "gravity sits heavy on the bones", "the air is thin and sweet",
-    "fungal forests breathe light", "the crust is cracked and bleeding heat",
-    "magnetic storms blind scanners", "everything here is twice as old",
-    "the moons never set", "the soil remembers footsteps",
-    "nothing casts a shadow at noon", "the oceans are fresh water",
+struct PlanetNaming {
+    std::vector<std::string> prefix, mid, suffix, trait;
 };
 
+const PlanetNaming& naming() {
+    static const PlanetNaming loaded = []() {
+        PlanetNaming out;
+        const auto& rows = core::catalogueArray("planetNaming");
+        if (rows.empty()) return out;
+        const auto& row = rows[0];
+        auto read = [&row](const char* key, std::vector<std::string>& into) {
+            const auto it = row.find(key);
+            if (it == row.end() || !it->is_array()) return;
+            for (const auto& value : *it) {
+                if (value.is_string()) into.push_back(value.get<std::string>());
+            }
+        };
+        read("prefix", out.prefix);
+        read("mid", out.mid);
+        read("suffix", out.suffix);
+        read("trait", out.trait);
+        return out;
+    }();
+    return loaded;
+}
+
+const std::string& pick(const std::vector<std::string>& values, uint32_t index) {
+    static const std::string empty;
+    if (values.empty()) return empty;
+    return values[index % values.size()];
+}
+
 std::string makeName(Rng& rng) {
-    std::string name = kPrefix[rng.next() % (sizeof(kPrefix) / sizeof(kPrefix[0]))];
-    name += kMid[rng.next() % (sizeof(kMid) / sizeof(kMid[0]))];
-    name += kSuffix[rng.next() % (sizeof(kSuffix) / sizeof(kSuffix[0]))];
+    const PlanetNaming& n = naming();
+    std::string name = pick(n.prefix, rng.next());
+    name += pick(n.mid, rng.next());
+    name += pick(n.suffix, rng.next());
     // A numeric designator keeps duplicates readable and is seed-stable.
     const int designator = (int)(rng.next() % 900u) + 100;
     name += " ";
@@ -58,15 +80,28 @@ Planet generate(uint64_t seed) {
     planet.seed = seed;
     planet.name = makeName(rng);
 
-    rng.next();
-    planet.biome = rng.range(0, 4);
-    planet.size = rng.range(0, 3);
-    planet.weather = rng.range(0, 5);
-    planet.layout = rng.range(0, 7);
-    planet.difficulty = rng.range(1, 10);
-    planet.richness = 1.f + 0.10f * (float)rng.range(0, 15);
-    planet.hazard = (rng.next() % 3u == 0) ? 0.5f * (float)rng.range(1, 6) : 0.f;
-    planet.traits = kTrait[rng.next() % (sizeof(kTrait) / sizeof(kTrait[0]))];
+    const auto& archetypes = core::catalogueArray("planetArchetypes");
+    if (!archetypes.empty()) {
+        const auto& arch = archetypes[(size_t)(rng.next() % archetypes.size())];
+        planet.biome = std::max(0, std::min(4, arch.value("biome", 0)));
+        planet.size = arch.value("size", 0);
+        planet.weather = std::max(0, std::min(5, arch.value("weather", 0)));
+        planet.layout = arch.value("layout", 0);
+        planet.difficulty = std::max(1, std::min(10, arch.value("difficulty", 1)));
+        planet.richness = arch.value("richness", 1.f);
+        planet.hazard = arch.value("hazard", 0.f);
+        planet.traits = arch.value("trait", pick(naming().trait, rng.next()));
+    } else {
+        rng.next();
+        planet.biome = rng.range(0, 4);
+        planet.size = rng.range(0, 3);
+        planet.weather = rng.range(0, 5);
+        planet.layout = rng.range(0, 7);
+        planet.difficulty = rng.range(1, 10);
+        planet.richness = 1.f + 0.10f * (float)rng.range(0, 15);
+        planet.hazard = (rng.next() % 3u == 0) ? 0.5f * (float)rng.range(1, 6) : 0.f;
+        planet.traits = pick(naming().trait, rng.next());
+    }
 
     const auto& nodes = gathering::nodes();
     if (!nodes.empty()) {
@@ -88,5 +123,38 @@ Planet planetForIndex(uint64_t campaignSeed, int index) {
 }
 
 int chartedPlanetCount() { return 8; }
+
+bool validatePlanetContent(std::string& error) {
+    const auto& rows = core::catalogueArray("planetNaming");
+    if (rows.size() != 1) {
+        error = "planetNaming must contain exactly one naming row";
+        return false;
+    }
+    const auto& n = naming();
+    if (n.prefix.empty() || n.mid.empty() || n.suffix.empty() || n.trait.empty()) {
+        error = "planetNaming row must declare non-empty prefix, mid, suffix and trait arrays";
+        return false;
+    }
+    const auto& archetypes = core::catalogueArray("planetArchetypes");
+    if (archetypes.empty()) {
+        error = "planetArchetypes must contain a non-empty array";
+        return false;
+    }
+    std::set<std::string> ids;
+    for (const auto& row : archetypes) {
+        const std::string id = row.value("id", std::string());
+        if (id.empty() || row.value("name", std::string()).empty()) {
+            error = "planetArchetypes: a row has no id/name";
+            return false;
+        }
+        if (!ids.insert(id).second) { error = "planetArchetypes: duplicate id '" + id + "'"; return false; }
+        if (row.value("difficulty", 0) < 1 || row.value("difficulty", 0) > 10 ||
+            row.value("richness", 0.f) <= 0.f || row.value("hazard", 0.f) < 0.f) {
+            error = "planetArchetypes: '" + id + "' has invalid difficulty/richness/hazard";
+            return false;
+        }
+    }
+    return true;
+}
 
 } // namespace dionite::space

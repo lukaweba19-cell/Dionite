@@ -1,51 +1,546 @@
 {
   "$schema": "dionite-skills-summary-v1",
-  "note": "Source of truth for skill definitions is C++ (src/Progression/Skills/SkillLibrary.*). This JSON mirrors the catalog for tooling and the admin dashboard.",
-  "categories": ["Basic", "Core", "Defensive", "Mobility", "Utility", "Ultimate", "Passive"],
+  "note": "Source of truth for skill definitions is catalogues.json (array \"skills\"). This JSON mirrors the catalogue for tooling and the admin dashboard.",
+  "categories": [
+    "Basic",
+    "Core",
+    "Defensive",
+    "Mobility",
+    "Utility",
+    "Ultimate",
+    "Passive"
+  ],
   "rules": {
-    "Basic":     { "cost": 0, "cooldown": 0, "generatesResource": true,  "notes": "Fundamental at-will skill." },
-    "Core":      { "cost": ">0", "cooldown": "0-2s", "generatesResource": false, "notes": "Primary resource spender." },
-    "Defensive": { "cost": "0 or low", "cooldown": "15-35s", "notes": "Protective effects: damage reduction, invuln, shields." },
-    "Mobility":  { "cost": "low", "cooldown": "6-30s", "notes": "Dashes, teleports, traversal." },
-    "Utility":   { "cost": "varies", "cooldown": "10-30s", "notes": "Buffs, debuffs, summons, CC." },
-    "Ultimate":  { "cost": "0 or full", "cooldown": "60-120s", "notes": "Signature long-cooldown skills." },
-    "Passive":   { "cost": 0, "cooldown": 0, "notes": "Always-on; up to 4 equipped." }
+    "Basic": {
+      "cost": 0,
+      "cooldown": 0,
+      "generatesResource": true,
+      "notes": "Fundamental at-will skill."
+    },
+    "Core": {
+      "cost": ">0",
+      "cooldown": "0-2s",
+      "generatesResource": false,
+      "notes": "Primary resource spender."
+    },
+    "Defensive": {
+      "cost": "0 or low",
+      "cooldown": "15-35s",
+      "notes": "Protective effects: damage reduction, invuln, shields."
+    },
+    "Mobility": {
+      "cost": "low",
+      "cooldown": "6-30s",
+      "notes": "Dashes, teleports, traversal."
+    },
+    "Utility": {
+      "cost": "varies",
+      "cooldown": "10-30s",
+      "notes": "Buffs, debuffs, summons, CC."
+    },
+    "Ultimate": {
+      "cost": "0 or full",
+      "cooldown": "60-120s",
+      "notes": "Signature long-cooldown skills."
+    },
+    "Passive": {
+      "cost": 0,
+      "cooldown": 0,
+      "notes": "Always-on; up to 4 equipped."
+    }
   },
   "perClass": {
-    "crusader":    { "basic": ["cru_smite", "cru_punish", "cru_slash"],
-                      "core": ["cru_shield_bash", "cru_holy_blast", "cru_judgement"],
-                      "defensive": ["cru_iron_skin", "cru_consecration", "cru_aegis"],
-                      "mobility": ["cru_charge", "cru_steed_charge"],
-                      "utility": ["cru_provoke", "cru_laws_of_valor", "cru_blessed_hammer"],
-                      "ultimate": ["cru_akarats_champion", "cru_falling_sword"],
-                      "passives": ["cru_pas_zeal","cru_pas_bulwark","cru_pas_holy_cause","cru_pas_indestructible","cru_pas_righteousness","cru_pas_finery","cru_pas_long_arm","cru_pas_wrathful"] },
-    "necromancer": { "basic": ["nec_bone_splinters","nec_reap","nec_decompose"],
-                      "core": ["nec_corpse_explosion","nec_blood_lance","nec_bone_spear"],
-                      "defensive": ["nec_bone_armor","nec_blood_mist","nec_iron_maiden"],
-                      "mobility": ["nec_grim_step","nec_wraith_form"],
-                      "utility": ["nec_raise_skeleton","nec_summon_golem","nec_curse_decrepify","nec_bone_prison"],
-                      "ultimate": ["nec_army_of_dead","nec_bone_storm"],
-                      "passives": ["nec_pas_decrepify","nec_pas_undeath","nec_pas_corpse_lord","nec_pas_shadowblight","nec_pas_serration","nec_pas_grim_harvest","nec_pas_kalans_edict","nec_pas_memento_mori"] },
-    "sorcerer":    { "basic": ["sor_frost_bolt","sor_arc_lash","sor_fire_bolt"],
-                      "core": ["sor_fireball","sor_chain_lightning","sor_ice_shards","sor_meteor"],
-                      "defensive": ["sor_ice_armor","sor_diamond_skin","sor_storm_armor"],
-                      "mobility": ["sor_teleport","sor_phase_walk"],
-                      "utility": ["sor_frost_nova","sor_hydra","sor_familiar","sor_blizzard"],
-                      "ultimate": ["sor_inferno","sor_unstable_currents","sor_deep_freeze"],
-                      "passives": ["sor_pas_elemental_attune","sor_pas_glass_cannon","sor_pas_arcane_dynamo","sor_pas_evocation","sor_pas_paralysis","sor_pas_cold_blooded","sor_pas_aether_walker"] },
-    "ranger":      { "basic": ["ran_quick_shot","ran_puncturing","ran_throw_dagger"],
-                      "core": ["ran_multishot","ran_penetrating","ran_elemental_arrow","ran_rapid_fire"],
-                      "defensive": ["ran_shadow_power","ran_smoke_screen","ran_caltrops"],
-                      "mobility": ["ran_vault","ran_shadow_step"],
-                      "utility": ["ran_sentry","ran_marked_target","ran_companion","ran_explosive_trap"],
-                      "ultimate": ["ran_rain_of_vengeance","ran_companion_pack"],
-                      "passives": ["ran_pas_keen_eye","ran_pas_softfoot","ran_pas_archery","ran_pas_steady_aim","ran_pas_sharpshooter","ran_pas_cull","ran_pas_thrill_of_hunt"] },
-    "monk":        { "basic": ["mon_crippling_wave","mon_fists_of_thunder","mon_deadly_reach"],
-                      "core": ["mon_seven_sided_strike","mon_dashing_strike","mon_wave_of_light","mon_exploding_palm"],
-                      "defensive": ["mon_serenity","mon_inner_sanctuary","mon_breath_of_heaven"],
-                      "mobility": ["mon_tempest_rush","mon_epiphany"],
-                      "utility": ["mon_mantra_salvation","mon_mantra_conviction","mon_cyclone_strike","mon_blinding_flash"],
-                      "ultimate": ["mon_sunwuko","mon_heavens_wrath"],
-                      "passives": ["mon_pas_chant_of_resonance","mon_pas_seize_the_initiative","mon_pas_one_with_everything","mon_pas_combination_strike","mon_pas_resolve","mon_pas_beacon_of_ytar","mon_pas_unity"] }
+    "crusader": {
+      "basic": [
+        "cru_smite",
+        "cru_punish",
+        "cru_slash"
+      ],
+      "core": [
+        "cru_shield_bash",
+        "cru_holy_blast",
+        "cru_judgement"
+      ],
+      "defensive": [
+        "cru_iron_skin",
+        "cru_consecration",
+        "cru_aegis"
+      ],
+      "mobility": [
+        "cru_charge",
+        "cru_steed_charge"
+      ],
+      "utility": [
+        "cru_provoke",
+        "cru_laws_of_valor",
+        "cru_blessed_hammer"
+      ],
+      "ultimate": [
+        "cru_akarats_champion",
+        "cru_falling_sword"
+      ],
+      "passives": [
+        "cru_pas_zeal",
+        "cru_pas_bulwark",
+        "cru_pas_holy_cause",
+        "cru_pas_indestructible",
+        "cru_pas_righteousness",
+        "cru_pas_finery",
+        "cru_pas_long_arm",
+        "cru_pas_wrathful",
+        "cru_pas_divine_favor"
+      ]
+    },
+    "necromancer": {
+      "basic": [
+        "nec_bone_splinters",
+        "nec_reap",
+        "nec_decompose"
+      ],
+      "core": [
+        "nec_corpse_explosion",
+        "nec_blood_lance",
+        "nec_bone_spear"
+      ],
+      "defensive": [
+        "nec_bone_armor",
+        "nec_blood_mist",
+        "nec_iron_maiden"
+      ],
+      "mobility": [
+        "nec_grim_step",
+        "nec_wraith_form"
+      ],
+      "utility": [
+        "nec_raise_skeleton",
+        "nec_summon_golem",
+        "nec_curse_decrepify",
+        "nec_bone_prison"
+      ],
+      "ultimate": [
+        "nec_army_of_dead",
+        "nec_bone_storm"
+      ],
+      "passives": [
+        "nec_pas_decrepify",
+        "nec_pas_undeath",
+        "nec_pas_corpse_lord",
+        "nec_pas_shadowblight",
+        "nec_pas_serration",
+        "nec_pas_grim_harvest",
+        "nec_pas_kalans_edict",
+        "nec_pas_memento_mori"
+      ]
+    },
+    "sorcerer": {
+      "basic": [
+        "sor_frost_bolt",
+        "sor_arc_lash",
+        "sor_fire_bolt"
+      ],
+      "core": [
+        "sor_fireball",
+        "sor_chain_lightning",
+        "sor_ice_shards",
+        "sor_meteor"
+      ],
+      "defensive": [
+        "sor_ice_armor",
+        "sor_diamond_skin",
+        "sor_storm_armor"
+      ],
+      "mobility": [
+        "sor_teleport",
+        "sor_phase_walk"
+      ],
+      "utility": [
+        "sor_frost_nova",
+        "sor_hydra",
+        "sor_familiar",
+        "sor_blizzard"
+      ],
+      "ultimate": [
+        "sor_inferno",
+        "sor_unstable_currents",
+        "sor_deep_freeze"
+      ],
+      "passives": [
+        "sor_pas_elemental_attune",
+        "sor_pas_glass_cannon",
+        "sor_pas_arcane_dynamo",
+        "sor_pas_evocation",
+        "sor_pas_paralysis",
+        "sor_pas_cold_blooded"
+      ]
+    },
+    "ranger": {
+      "basic": [
+        "ran_quick_shot",
+        "ran_puncturing",
+        "ran_throw_dagger"
+      ],
+      "core": [
+        "ran_multishot",
+        "ran_penetrating",
+        "ran_elemental_arrow",
+        "ran_rapid_fire"
+      ],
+      "defensive": [
+        "ran_shadow_power",
+        "ran_smoke_screen",
+        "ran_caltrops"
+      ],
+      "mobility": [
+        "ran_vault",
+        "ran_shadow_step"
+      ],
+      "utility": [
+        "ran_sentry",
+        "ran_marked_target",
+        "ran_companion",
+        "ran_explosive_trap"
+      ],
+      "ultimate": [
+        "ran_rain_of_vengeance",
+        "ran_companion_pack"
+      ],
+      "passives": [
+        "ran_pas_keen_eye",
+        "ran_pas_softfoot",
+        "ran_pas_archery",
+        "ran_pas_steady_aim",
+        "ran_pas_sharpshooter",
+        "ran_pas_cull",
+        "ran_pas_thrill_of_hunt"
+      ]
+    },
+    "monk": {
+      "basic": [
+        "mon_crippling_wave",
+        "mon_fists_of_thunder",
+        "mon_deadly_reach"
+      ],
+      "core": [
+        "mon_seven_sided_strike",
+        "mon_dashing_strike",
+        "mon_wave_of_light",
+        "mon_exploding_palm"
+      ],
+      "defensive": [
+        "mon_serenity",
+        "mon_inner_sanctuary",
+        "mon_breath_of_heaven"
+      ],
+      "mobility": [
+        "mon_tempest_rush",
+        "mon_epiphany"
+      ],
+      "utility": [
+        "mon_mantra_salvation",
+        "mon_mantra_conviction",
+        "mon_cyclone_strike",
+        "mon_blinding_flash"
+      ],
+      "ultimate": [
+        "mon_sunwuko",
+        "mon_heavens_wrath"
+      ],
+      "passives": [
+        "mon_pas_chant_of_resonance",
+        "mon_pas_seize_the_initiative",
+        "mon_pas_one_with_everything",
+        "mon_pas_combination_strike",
+        "mon_pas_resolve",
+        "mon_pas_beacon_of_ytar",
+        "mon_pas_unity"
+      ]
+    },
+    "barbarian": {
+      "basic": [
+        "bar_bash",
+        "bar_cleave",
+        "bar_frenzy",
+        "bar_double_strike"
+      ],
+      "core": [
+        "bar_hammer_of_the_ancients",
+        "bar_whirlwind",
+        "bar_rend",
+        "bar_seismic_slam"
+      ],
+      "defensive": [
+        "bar_ignore_pain",
+        "bar_war_cry",
+        "bar_threatening_shout"
+      ],
+      "mobility": [
+        "bar_leap",
+        "bar_charge"
+      ],
+      "utility": [
+        "bar_ground_stomp",
+        "bar_sprint",
+        "bar_battle_rage",
+        "bar_ancients_fury"
+      ],
+      "ultimate": [
+        "bar_wrath_of_the_berserker",
+        "bar_call_of_the_ancients"
+      ],
+      "passives": [
+        "bar_pas_bloodthirst",
+        "bar_pas_brawler",
+        "bar_pas_unforgiving",
+        "bar_pas_boon_of_bul_kathos",
+        "bar_pas_nerves_of_steel",
+        "bar_pas_rampage"
+      ]
+    },
+    "artificer": {
+      "basic": [
+        "art_jab_0",
+        "art_sweep_1",
+        "art_volley_2",
+        "art_channel_3"
+      ],
+      "core": [
+        "art_heavy_blow_4",
+        "art_blast_5",
+        "art_rend_6",
+        "art_barrage_7"
+      ],
+      "defensive": [
+        "art_bulwark_8",
+        "art_mend_9",
+        "art_reprisal_10"
+      ],
+      "mobility": [
+        "art_dash_11",
+        "art_blink_12"
+      ],
+      "utility": [
+        "art_shout_13",
+        "art_snare_14",
+        "art_mark_15",
+        "art_turret_16"
+      ],
+      "ultimate": [
+        "art_ascension_17",
+        "art_cataclysm_18"
+      ],
+      "passives": [
+        "art_might_19",
+        "art_guile_20",
+        "art_endurance_21",
+        "art_recovery_22",
+        "art_ward_23",
+        "art_fleet_24"
+      ]
+    },
+    "warden": {
+      "basic": [
+        "war_jab_0",
+        "war_sweep_1",
+        "war_volley_2",
+        "war_channel_3"
+      ],
+      "core": [
+        "war_heavy_blow_4",
+        "war_blast_5",
+        "war_rend_6",
+        "war_barrage_7"
+      ],
+      "defensive": [
+        "war_bulwark_8",
+        "war_mend_9",
+        "war_reprisal_10"
+      ],
+      "mobility": [
+        "war_dash_11",
+        "war_blink_12"
+      ],
+      "utility": [
+        "war_shout_13",
+        "war_snare_14",
+        "war_mark_15",
+        "war_turret_16"
+      ],
+      "ultimate": [
+        "war_ascension_17",
+        "war_cataclysm_18"
+      ],
+      "passives": [
+        "war_might_19",
+        "war_guile_20",
+        "war_endurance_21",
+        "war_recovery_22",
+        "war_ward_23",
+        "war_fleet_24"
+      ]
+    },
+    "corsair": {
+      "basic": [
+        "cor_jab_0",
+        "cor_sweep_1",
+        "cor_volley_2",
+        "cor_channel_3"
+      ],
+      "core": [
+        "cor_heavy_blow_4",
+        "cor_blast_5",
+        "cor_rend_6",
+        "cor_barrage_7"
+      ],
+      "defensive": [
+        "cor_bulwark_8",
+        "cor_mend_9",
+        "cor_reprisal_10"
+      ],
+      "mobility": [
+        "cor_dash_11",
+        "cor_blink_12"
+      ],
+      "utility": [
+        "cor_shout_13",
+        "cor_snare_14",
+        "cor_mark_15",
+        "cor_turret_16"
+      ],
+      "ultimate": [
+        "cor_ascension_17",
+        "cor_cataclysm_18"
+      ],
+      "passives": [
+        "cor_might_19",
+        "cor_guile_20",
+        "cor_endurance_21",
+        "cor_recovery_22",
+        "cor_ward_23",
+        "cor_fleet_24"
+      ]
+    },
+    "voidwalker": {
+      "basic": [
+        "voi_jab_0",
+        "voi_sweep_1",
+        "voi_volley_2",
+        "voi_channel_3"
+      ],
+      "core": [
+        "voi_heavy_blow_4",
+        "voi_blast_5",
+        "voi_rend_6",
+        "voi_barrage_7"
+      ],
+      "defensive": [
+        "voi_bulwark_8",
+        "voi_mend_9",
+        "voi_reprisal_10"
+      ],
+      "mobility": [
+        "voi_dash_11",
+        "voi_blink_12"
+      ],
+      "utility": [
+        "voi_shout_13",
+        "voi_snare_14",
+        "voi_mark_15",
+        "voi_turret_16"
+      ],
+      "ultimate": [
+        "voi_ascension_17",
+        "voi_cataclysm_18"
+      ],
+      "passives": [
+        "voi_might_19",
+        "voi_guile_20",
+        "voi_endurance_21",
+        "voi_recovery_22",
+        "voi_ward_23",
+        "voi_fleet_24"
+      ]
+    },
+    "echo_knight": {
+      "basic": [
+        "ech_jab_0",
+        "ech_sweep_1",
+        "ech_volley_2",
+        "ech_channel_3"
+      ],
+      "core": [
+        "ech_heavy_blow_4",
+        "ech_blast_5",
+        "ech_rend_6",
+        "ech_barrage_7"
+      ],
+      "defensive": [
+        "ech_bulwark_8",
+        "ech_mend_9",
+        "ech_reprisal_10"
+      ],
+      "mobility": [
+        "ech_dash_11",
+        "ech_blink_12"
+      ],
+      "utility": [
+        "ech_shout_13",
+        "ech_snare_14",
+        "ech_mark_15",
+        "ech_turret_16"
+      ],
+      "ultimate": [
+        "ech_ascension_17",
+        "ech_cataclysm_18"
+      ],
+      "passives": [
+        "ech_might_19",
+        "ech_guile_20",
+        "ech_endurance_21",
+        "ech_recovery_22",
+        "ech_ward_23",
+        "ech_fleet_24"
+      ]
+    },
+    "alchemist": {
+      "basic": [
+        "alc_jab_0",
+        "alc_sweep_1",
+        "alc_volley_2",
+        "alc_channel_3"
+      ],
+      "core": [
+        "alc_heavy_blow_4",
+        "alc_blast_5",
+        "alc_rend_6",
+        "alc_barrage_7"
+      ],
+      "defensive": [
+        "alc_bulwark_8",
+        "alc_mend_9",
+        "alc_reprisal_10"
+      ],
+      "mobility": [
+        "alc_dash_11",
+        "alc_blink_12"
+      ],
+      "utility": [
+        "alc_shout_13",
+        "alc_snare_14",
+        "alc_mark_15",
+        "alc_turret_16"
+      ],
+      "ultimate": [
+        "alc_ascension_17",
+        "alc_cataclysm_18"
+      ],
+      "passives": [
+        "alc_might_19",
+        "alc_guile_20",
+        "alc_endurance_21",
+        "alc_recovery_22",
+        "alc_ward_23",
+        "alc_fleet_24"
+      ]
+    }
   }
 }

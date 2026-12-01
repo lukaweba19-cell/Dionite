@@ -13,6 +13,7 @@
 
 #include <cstdint>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace dionite::gathering {
@@ -40,6 +41,14 @@ struct NodeState {
 struct ToolState {
     int def = -1;
     int durability = 0;
+};
+
+/// Bonuses granted by gems, runes and enchantments socketed into a tool. The
+/// runtime refreshes these from the equipped tool's modifiers.
+struct ToolBonus {
+    float speedPct = 0.f;
+    int   yieldBonus = 0;
+    float rarePct = 0.f;
 };
 
 class GatheringSystem {
@@ -75,6 +84,9 @@ public:
     int  toolDurability(int toolDefIndex) const;
     int  equippedTool() const { return equipped_; }
     const ToolDef* equippedDef() const;
+    /// Applied to the tool's gather speed, yield and rare-find chance.
+    void setToolBonus(int toolDefIndex, const ToolBonus& bonus);
+    const ToolBonus& toolBonus(int toolDefIndex) const;
     int  ownedToolCount() const { return (int)ownedTools_.size(); }
 
     const NodeState* nodeState(int nodeIndex) const;
@@ -110,6 +122,7 @@ private:
 
     std::vector<NodeState> nodes_;
     std::vector<ToolState> ownedTools_;
+    std::unordered_map<int, ToolBonus> toolBonuses_;
     int equipped_ = -1;
     std::vector<std::pair<std::string, int>> resources_;
 };

@@ -55,6 +55,23 @@ enum class ActionKind : int32_t {
     FactionDonate,
     FateDraw,
     GodOffer,
+    DuelStart,
+    DuelExit,
+    SkillRank,
+    SkillRespec,
+    ParagonSpend,
+    ParagonRespec,
+    ParagonSocket,
+    TameAnimal,
+    ChoosePerk,
+    ExploreWilds,
+    ReturnCampaign,
+    SocketGem,
+    UnsocketGem,
+    EnchantItem,
+    FuseGem,
+    SocketTool,
+    EnchantTool,
     Count
 };
 constexpr int kActionCount = (int)ActionKind::Count;

@@ -185,6 +185,265 @@
       "lobbyEmote": "anim_idle_monk",
       "startingWeapon": "shotgun",
       "playerColor": "#5EC2E0"
+    },
+    {
+      "id": "barbarian",
+      "name": "Barbarian",
+      "tagline": "Storm of the Broken Steppe",
+      "description": "Steel-thirsty ravager who turns every hit into Rage. Closes distance with leaps and charges, then spends Rage on crushing area damage.",
+      "resourceKind": "rage",
+      "resource": {
+        "name": "Rage",
+        "color": "#EF4444",
+        "max": 100,
+        "regen": 0,
+        "perLevel": 0
+      },
+      "baseHealth": 150,
+      "healthPerLevel": 10,
+      "armor": 26,
+      "moveSpeed": 5.0,
+      "damageAffinity": {
+        "physical": 1.25,
+        "fire": 0.95,
+        "cold": 0.9,
+        "shock": 0.9,
+        "holy": 0.8,
+        "shadow": 0.85,
+        "poison": 1.0
+      },
+      "startingSkillId": "bar_bash",
+      "startingPassives": [
+        "bar_pas_bloodthirst",
+        "bar_pas_brawler"
+      ],
+      "portrait": "ui/portraits/barbarian.png",
+      "ambientTheme": "music_barbarian_lobby",
+      "lobbyEmote": "anim_idle_barbarian",
+      "startingWeapon": "shotgun",
+      "playerColor": "#D45A3A"
+    },
+    {
+      "id": "artificer",
+      "name": "Artificer",
+      "tagline": "Forgewright of the Wrecked Sky",
+      "description": "Turns scrap, turrets and unstable inventions into battlefield control.",
+      "resourceKind": "mana",
+      "resource": {
+        "name": "Ingenuity",
+        "color": "#F59E0B",
+        "max": 100,
+        "regen": 0,
+        "perLevel": 0
+      },
+      "baseHealth": 120,
+      "healthPerLevel": 9,
+      "armor": 18,
+      "moveSpeed": 4.9,
+      "damageAffinity": {
+        "physical": 1.1,
+        "fire": 1.0,
+        "cold": 1.0,
+        "shock": 1.0,
+        "holy": 1.0,
+        "shadow": 1.0,
+        "poison": 1.0
+      },
+      "startingSkillId": "art_jab_0",
+      "startingPassives": [
+        "art_might_19",
+        "art_guile_20"
+      ],
+      "portrait": "ui/portraits/artificer.png",
+      "ambientTheme": "music_artificer_lobby",
+      "lobbyEmote": "anim_idle_artificer",
+      "startingWeapon": "staff",
+      "playerColor": "#F59E0B"
+    },
+    {
+      "id": "warden",
+      "name": "Warden",
+      "tagline": "Rootbound Sentinel",
+      "description": "Commands thorn, bark and beast to hold the line.",
+      "resourceKind": "spirit",
+      "resource": {
+        "name": "Verdance",
+        "color": "#22C55E",
+        "max": 100,
+        "regen": 0,
+        "perLevel": 0
+      },
+      "baseHealth": 120,
+      "healthPerLevel": 9,
+      "armor": 18,
+      "moveSpeed": 4.9,
+      "damageAffinity": {
+        "physical": 1.1,
+        "fire": 1.0,
+        "cold": 1.0,
+        "shock": 1.0,
+        "holy": 1.0,
+        "shadow": 1.0,
+        "poison": 1.0
+      },
+      "startingSkillId": "war_jab_0",
+      "startingPassives": [
+        "war_might_19",
+        "war_guile_20"
+      ],
+      "portrait": "ui/portraits/warden.png",
+      "ambientTheme": "music_warden_lobby",
+      "lobbyEmote": "anim_idle_warden",
+      "startingWeapon": "rifle",
+      "playerColor": "#22C55E"
+    },
+    {
+      "id": "corsair",
+      "name": "Corsair",
+      "tagline": "Tidewreck Duelist",
+      "description": "A pistol-and-cutlass raider who thrives on momentum and plunder.",
+      "resourceKind": "discipline",
+      "resource": {
+        "name": "Swagger",
+        "color": "#06B6D4",
+        "max": 100,
+        "regen": 0,
+        "perLevel": 0
+      },
+      "baseHealth": 120,
+      "healthPerLevel": 9,
+      "armor": 18,
+      "moveSpeed": 4.9,
+      "damageAffinity": {
+        "physical": 1.1,
+        "fire": 1.0,
+        "cold": 1.0,
+        "shock": 1.0,
+        "holy": 1.0,
+        "shadow": 1.0,
+        "poison": 1.0
+      },
+      "startingSkillId": "cor_jab_0",
+      "startingPassives": [
+        "cor_might_19",
+        "cor_guile_20"
+      ],
+      "portrait": "ui/portraits/corsair.png",
+      "ambientTheme": "music_corsair_lobby",
+      "lobbyEmote": "anim_idle_corsair",
+      "startingWeapon": "pistol",
+      "playerColor": "#06B6D4"
+    },
+    {
+      "id": "voidwalker",
+      "name": "Voidwalker",
+      "tagline": "Walker Between Stars",
+      "description": "Folds space, marks prey and collapses distance with void rifts.",
+      "resourceKind": "mana",
+      "resource": {
+        "name": "Void",
+        "color": "#8B5CF6",
+        "max": 100,
+        "regen": 0,
+        "perLevel": 0
+      },
+      "baseHealth": 120,
+      "healthPerLevel": 9,
+      "armor": 18,
+      "moveSpeed": 4.9,
+      "damageAffinity": {
+        "physical": 1.1,
+        "fire": 1.0,
+        "cold": 1.0,
+        "shock": 1.0,
+        "holy": 1.0,
+        "shadow": 1.0,
+        "poison": 1.0
+      },
+      "startingSkillId": "voi_jab_0",
+      "startingPassives": [
+        "voi_might_19",
+        "voi_guile_20"
+      ],
+      "portrait": "ui/portraits/voidwalker.png",
+      "ambientTheme": "music_voidwalker_lobby",
+      "lobbyEmote": "anim_idle_voidwalker",
+      "startingWeapon": "staff",
+      "playerColor": "#8B5CF6"
+    },
+    {
+      "id": "echo_knight",
+      "name": "Echo Knight",
+      "tagline": "The Repeated Blade",
+      "description": "Leaves afterimages of every strike and rewinds fatal mistakes.",
+      "resourceKind": "wrath",
+      "resource": {
+        "name": "Echo",
+        "color": "#E879F9",
+        "max": 100,
+        "regen": 0,
+        "perLevel": 0
+      },
+      "baseHealth": 120,
+      "healthPerLevel": 9,
+      "armor": 18,
+      "moveSpeed": 4.9,
+      "damageAffinity": {
+        "physical": 1.1,
+        "fire": 1.0,
+        "cold": 1.0,
+        "shock": 1.0,
+        "holy": 1.0,
+        "shadow": 1.0,
+        "poison": 1.0
+      },
+      "startingSkillId": "ech_jab_0",
+      "startingPassives": [
+        "ech_might_19",
+        "ech_guile_20"
+      ],
+      "portrait": "ui/portraits/echo_knight.png",
+      "ambientTheme": "music_echo_knight_lobby",
+      "lobbyEmote": "anim_idle_echo_knight",
+      "startingWeapon": "shotgun",
+      "playerColor": "#E879F9"
+    },
+    {
+      "id": "alchemist",
+      "name": "Alchemist",
+      "tagline": "Bottled Catastrophe",
+      "description": "Throws toxins, transmutations and volatile cures.",
+      "resourceKind": "mana",
+      "resource": {
+        "name": "Toxins",
+        "color": "#84CC16",
+        "max": 100,
+        "regen": 0,
+        "perLevel": 0
+      },
+      "baseHealth": 120,
+      "healthPerLevel": 9,
+      "armor": 18,
+      "moveSpeed": 4.9,
+      "damageAffinity": {
+        "physical": 1.1,
+        "fire": 1.0,
+        "cold": 1.0,
+        "shock": 1.0,
+        "holy": 1.0,
+        "shadow": 1.0,
+        "poison": 1.0
+      },
+      "startingSkillId": "alc_jab_0",
+      "startingPassives": [
+        "alc_might_19",
+        "alc_guile_20"
+      ],
+      "portrait": "ui/portraits/alchemist.png",
+      "ambientTheme": "music_alchemist_lobby",
+      "lobbyEmote": "anim_idle_alchemist",
+      "startingWeapon": "crossbow",
+      "playerColor": "#84CC16"
     }
   ],
   "slotRules": [
@@ -225,7 +484,7 @@
     }
   ],
   "perClassSkillCount": 25,
-  "totalSkills": 125,
+  "totalSkills": 300,
   "paragon": {
     "unlockLevel": 100,
     "xpPerParagonLevel": 1500000,

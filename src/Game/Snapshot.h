@@ -88,6 +88,8 @@ typedef struct DIHud {
     int32_t  level;
     int32_t  gold;
     int32_t  skillPoints;
+    int32_t  paragonLevel;
+    int32_t  paragonPoints;
     int32_t  region;         // 0..4 biome index
     int32_t  unlockedRegions;
     int32_t  kills;
@@ -219,12 +221,18 @@ typedef struct DIEvent {
 // -- Inventory rows ---------------------------------------------------------
 typedef struct DIItem {
     char    name[48];
+    char    baseId[32];
     char    detail[112]; // rolled affix summary
     int32_t rarity;      // 0..5 (Common..Mythic)
     int32_t ilvl;
     float   damage;
     int32_t equipped;    // 1 when equipped
-    int32_t sockets;
+    int32_t sockets;     // total socket count
+    int32_t kind;        // 0 weapon, 1 armour, 2 trinket, 3 gem, 4 rune
+    int32_t slot;        // GameRuntime::GearSlot, -1 for loose socketables
+    int32_t socketFilled;
+    char    enchant[32];
+    char    socketed[4][24]; // gem/rune id per socket, empty when unfilled
 } DIItem;
 
 // -- Companion catalogue row (bazaar / pet panel) ---------------------------
@@ -510,7 +518,7 @@ typedef struct DIRecipe {
 typedef struct DIRemotePlayer {
     uint64_t id;        // account-stable player id
     char     name[24];
-    int32_t  classId;   // 0..4
+    int32_t  classId;   // 0..5
     int32_t  level;
     float    x, y, z;   // interpolated render position (world space)
     float    yaw;

@@ -19,9 +19,11 @@
 #include <algorithm>
 #include <cstdarg>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <cmath>
 #include <fstream>
+#include <functional>
 
 using json = nlohmann::json;
 
@@ -439,6 +441,93 @@ const BossExecution& bossExecution(int region) {
     for (const auto& entry : all) if (entry.region == region) return entry;
     return all.front();
 }
+
+// ---------------------------------------------------------------------------
+// Duels: authored duelists share the normal enemy AI, damage and serialization
+// paths. A duel is best-of-N rounds; the losing side loses nothing.
+// ---------------------------------------------------------------------------
+struct DuelOpponentDef {
+    std::string id, name, className;
+    int health = 0;
+    float damage = 0.f, speed = 0.f, attackRange = 0.f;
+    float fireRate = 1.f, projectileSpeed = 24.f;
+    bool ranged = false;
+    int rewardGold = 0, rewardXp = 0;
+};
+
+struct DuelRules {
+    int roundsToWin = 2;
+};
+
+std::vector<DuelOpponentDef> buildDuelOpponents() {
+    std::vector<DuelOpponentDef> out;
+    for (const auto& row : core::catalogueArray("duelOpponents")) {
+        DuelOpponentDef def;
+        def.id = row.value("id", std::string());
+        def.name = row.value("name", def.id);
+        def.className = row.value("class", std::string());
+        def.health = row.value("health", 0);
+        def.damage = row.value("damage", 0.f);
+        def.speed = row.value("speed", 0.f);
+        def.ranged = row.value("ranged", false);
+        def.attackRange = row.value("attackRange", 2.8f);
+        def.fireRate = row.value("fireRate", 1.f);
+        def.projectileSpeed = row.value("projectileSpeed", 24.f);
+        def.rewardGold = row.value("rewardGold", 0);
+        def.rewardXp = row.value("rewardXp", 0);
+        out.push_back(std::move(def));
+    }
+    return out;
+}
+
+const std::vector<DuelOpponentDef>& duelOpponents() {
+    static const std::vector<DuelOpponentDef> all = buildDuelOpponents();
+    return all;
+}
+
+const DuelRules& duelRules() {
+    static const DuelRules rules = []() {
+        DuelRules r;
+        const auto& rows = core::catalogueArray("duelRules");
+        if (!rows.empty()) r.roundsToWin = std::max(1, std::min(5, rows[0].value("roundsToWin", 2)));
+        return r;
+    }();
+    return rules;
+}
+
+bool validateDuelContent(std::string& error) {
+    const auto& rules = core::catalogueArray("duelRules");
+    if (rules.size() != 1) {
+        error = "duelRules must contain exactly one rules row";
+        return false;
+    }
+    const int rounds = rules[0].value("roundsToWin", 0);
+    if (rounds < 1 || rounds > 5) {
+        error = "duelRules[0].roundsToWin must be between 1 and 5";
+        return false;
+    }
+    const auto& all = duelOpponents();
+    if (all.empty()) {
+        error = "duelOpponents must contain at least one duelist";
+        return false;
+    }
+    for (const auto& def : all) {
+        if (def.id.empty()) {
+            error = "duelOpponents entry has an empty id";
+            return false;
+        }
+        if (def.health <= 0 || def.damage <= 0.f || def.speed <= 0.f ||
+            def.attackRange <= 0.f || def.fireRate <= 0.f || def.projectileSpeed <= 0.f) {
+            error = "duelist '" + def.id + "' has invalid combat stats";
+            return false;
+        }
+        if (def.rewardGold < 0 || def.rewardXp < 0) {
+            error = "duelist '" + def.id + "' has a negative reward";
+            return false;
+        }
+    }
+    return true;
+}
 } // namespace
 
 // ===========================================================================
@@ -448,6 +537,11 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
                        const std::string& contentDir, int slot) {
     bootDone_ = false;
     bootError_.clear();
+    duelMode_ = false;
+    duelResumePending_ = false;
+    duelSavedEnemies_.clear();
+    duelSavedBoss_.reset();
+    duelSavedBossIndex_ = -1;
     saveDir_ = saveDir;
     saveSlot_ = std::max(0, std::min(kSaveSlots - 1, slot));
 
@@ -470,6 +564,10 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
         bootError_ = "content: " + contentError;
         return;
     }
+    if (!progression::PerkLibrary::instance().loadFrom(content_.perks(), contentError)) {
+        bootError_ = "content: " + contentError;
+        return;
+    }
     if (!combat::CharmLibrary::instance().loadFrom(
             content_.charms(),
             [](const std::string& id) { return combat::WeaponSystem::hasTemplate(id); },
@@ -482,12 +580,65 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
         bootError_ = "content: " + contentError;
         return;
     }
+    const auto& skillLibrary = progression::SkillLibrary::instance();
+    if (skillLibrary.totalCount() != 300) {
+        bootError_ = "content: expected 300 skills, found " +
+                     std::to_string(skillLibrary.totalCount());
+        return;
+    }
     for (const auto& def : progression::ClassRegistry::instance().all()) {
         if (!combat::WeaponSystem::hasTemplate(def.startingWeapon)) {
             bootError_ = std::string("content: class weapon template '") +
                          def.startingWeapon + "' is missing";
             return;
         }
+        if (!skillLibrary.find(def.startingSkillId)) {
+            bootError_ = std::string("content: class starting skill '") +
+                         def.startingSkillId + "' is missing";
+            return;
+        }
+        for (const auto& passive : def.startingPassiveIds) {
+            if (!skillLibrary.find(passive)) {
+                bootError_ = std::string("content: class passive '") + passive + "' is missing";
+                return;
+            }
+        }
+    }
+    if (!validateDuelContent(contentError)) {
+        bootError_ = "content: " + contentError;
+        return;
+    }
+    if (!combat::validateBossEncounterContent(contentError)) {
+        bootError_ = "content: " + contentError;
+        return;
+    }
+    if (!animals::validateAnimalContent(contentError)) {
+        bootError_ = "content: " + contentError;
+        return;
+    }
+    if (!progression::validateParagonContent(contentError)) {
+        bootError_ = "content: " + contentError;
+        return;
+    }
+    if (!progression::ParagonSystem::instance().loadFrom(contentError)) {
+        bootError_ = "content: " + contentError;
+        return;
+    }
+    if (!space::validatePlanetContent(contentError)) {
+        bootError_ = "content: " + contentError;
+        return;
+    }
+    if (!loot::validateItemContent(contentError)) {
+        bootError_ = "content: " + contentError;
+        return;
+    }
+    if (!progression::SkillLibrary::validateBehaviours(contentError)) {
+        bootError_ = "content: " + contentError;
+        return;
+    }
+    if (!world::validateCampaignLayouts(contentError)) {
+        bootError_ = "content: " + contentError;
+        return;
     }
 
     const int classCount = (int)progression::ClassRegistry::instance().all().size();
@@ -504,7 +655,16 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
     if (!restored) {
         region_ = 0; stage_ = 0; unlockedRegions_ = 1;
         level_ = 1; xp_ = 0; gold_ = 0; skillPoints_ = 0; kills_ = 0; potions_ = 3;
+        paragonLevel_ = 0; paragonPoints_ = 0;
+        paragonSpent_.clear(); paragonSockets_.clear(); paragonStats_.clear();
+        tamedAnimals_.clear();
+        chosenPerks_.clear();
         inventory_.clear(); equippedIdx_ = -1;
+        gearEquipped_.fill(-1);
+        toolMods_.clear();
+        gearStats_.clear();
+        gearDefense_ = 0.f;
+        gearRuneword_.clear();
         fishing_.reset();
         pets_.reset();
         hunting_.reset();
@@ -529,6 +689,7 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
         props_.clear();
         buildLoadout();
     }
+    if (restored) applySavedLoadout();
 
     loadedSave_ = restored;
     audio_.reset();
@@ -544,6 +705,7 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
     dead_ = false;
     bootDone_ = true;
     autosaveTimer_ = 0.f;
+    if (duelResumePending_) restoreDuelFromSave();
     toast(DI_EVENT_INFO, "%s — %s", classDef_ ? classDef_->displayName.c_str() : "Hero",
           regionArt(region_).name.c_str());
 }
@@ -560,6 +722,14 @@ void GameRuntime::resize(int width, int height) {
 void GameRuntime::buildLoadout() {
     const progression::ClassId cid = (progression::ClassId)classId_;
     if (!classDef_) classDef_ = progression::ClassRegistry::instance().find(cid);
+
+    // Preserve spent ranks when a level-up rebuilds the same loadout.
+    std::array<std::string, 6> previousIds;
+    std::array<int, 6> previousRanks{};
+    for (int i = 0; i < 6; ++i) {
+        previousIds[(size_t)i] = loadout_.active[(size_t)i].skillId;
+        previousRanks[(size_t)i] = loadout_.active[(size_t)i].rank;
+    }
 
     loadout_ = progression::PlayerLoadout{cid};
     auto& lib = progression::SkillLibrary::instance();
@@ -589,18 +759,42 @@ void GameRuntime::buildLoadout() {
     const float hp  = classDef_ ? classDef_->baseHealth  + classDef_->healthPerLevel  * (level_ - 1) : 100.f;
     const float res = classDef_ ? classDef_->baseResource + classDef_->resourcePerLevel * (level_ - 1) : 100.f;
 
+    // Gear is refreshed before vitals are rebuilt so armour, trinkets, gems,
+    // runes and enchantments all contribute to the same numbers.
+    refreshGearBonuses();
+
+    // Authored class passives are always-on stat modifiers. They ride the same
+    // aggregate as gear, so every consumer below sees them without a special
+    // case.
+    if (classDef_) {
+        for (const auto& id : classDef_->startingPassiveIds) {
+            const auto* passive = progression::SkillLibrary::instance().find(id);
+            if (!passive || passive->behaviour.verb != progression::SkillVerb::Passive) continue;
+            loot::addStat(gearStats_, passive->behaviour.passiveStat,
+                          passive->behaviour.passiveAmount);
+        }
+    }
+
     const float hpFrac = player_.stats().maxHealth > 0.f
                        ? player_.stats().health / player_.stats().maxHealth : 1.f;
-    player_.stats().maxHealth = hp + level_ * 2.f;
+    const auto perkStats = progression::PerkLibrary::instance().aggregate(chosenPerks_);
+    auto perkValue = [&](const char* key) {
+        const auto it = perkStats.find(key);
+        return it == perkStats.end() ? 0.f : it->second;
+    };
+    player_.stats().maxHealth = hp + level_ * 2.f + paragonStats_["healthMax"] + perkValue("healthMax") +
+                                loot::statOf(gearStats_, "healthMax");
     player_.stats().health = std::max(1.f, player_.stats().maxHealth * (bootDone_ ? hpFrac : 1.f));
 
-    resource_.maximum = res;
+    resource_.maximum = res + loot::statOf(gearStats_, "manaMax");
     resource_.current = res;
     resource_.regenPerSec = classDef_ ? classDef_->resourceRegen : 0.f;
 
-    player_.stats().critChance = 0.10f + level_ * 0.004f;
-    player_.stats().critMult   = 1.65f;
-    player_.stats().lifesteal  = 0.02f;
+    player_.stats().critChance = 0.10f + level_ * 0.004f + paragonStats_["critChance"] +
+                                 perkValue("critChance") + loot::statOf(gearStats_, "critChance");
+    player_.stats().critMult   = 1.65f + loot::statOf(gearStats_, "critMult");
+    player_.stats().lifesteal  = 0.02f + paragonStats_["lifesteal"] + perkValue("lifesteal") +
+                                 loot::statOf(gearStats_, "lifesteal");
 
     applyPermanentBonuses();
 
@@ -621,6 +815,7 @@ void GameRuntime::buildLoadout() {
         weapon_ = combat::WeaponSystem::fromTemplate(classes[(size_t)index].startingWeapon);
         weapon_.damage *= (1.f + (level_ - 1) * 0.07f);
     }
+    applyGearStatsToWeapon();
     weapon_.currentMagazine = weapon_.magazineSize;
     weapon_.reloading = false;
     weapon_.currentFireCd = 0.f;
@@ -631,7 +826,131 @@ void GameRuntime::buildLoadout() {
         const auto* def = id.empty() ? nullptr : progression::SkillLibrary::instance().find(id);
         abilityCdMax_[i] = def ? def->cooldown : 0.f;
         abilityCd_[i] = std::min(abilityCd_[i], abilityCdMax_[i]);
+        if (previousIds[(size_t)i] == id && def) {
+            loadout_.active[(size_t)i].rank =
+                std::max(0, std::min(def->maxRank - 1, previousRanks[(size_t)i]));
+        }
     }
+}
+
+void GameRuntime::applySavedLoadout() {
+    if (!hasSavedLoadout_) return;
+    for (int i = 0; i < 6; ++i) {
+        const std::string& id = savedSkillIds_[(size_t)i];
+        if (id.empty()) continue;
+        const auto* def = progression::SkillLibrary::instance().find(id);
+        if (!def) continue;
+        if (!loadoutMgr_.assign(loadout_, i, id)) continue;
+        if (savedSkillRanks_[(size_t)i] >= 0) {
+            loadout_.active[(size_t)i].rank =
+                std::max(0, std::min(def->maxRank - 1, savedSkillRanks_[(size_t)i]));
+        }
+        const auto& active = loadout_.active[(size_t)i];
+        const float cdMult = def->ranks.empty() ? 1.f :
+            def->ranks[(size_t)std::max(0, std::min((int)def->ranks.size() - 1, active.rank))].cooldownMult;
+        abilityCdMax_[i] = def->cooldown * cdMult;
+        abilityCd_[i] = std::min(abilityCd_[i], abilityCdMax_[i]);
+    }
+    hasSavedLoadout_ = false;
+}
+
+bool GameRuntime::rankSkill(int slot) {
+    if (slot < 0 || slot >= DI_MAX_ABILITIES || skillPoints_ <= 0) return false;
+    auto& active = loadout_.active[(size_t)slot];
+    const auto* def = progression::SkillLibrary::instance().find(active.skillId);
+    if (!def || active.rank >= def->maxRank - 1) return false;
+    ++active.rank;
+    --skillPoints_;
+    const float cdMult = def->ranks.empty() ? 1.f :
+        def->ranks[(size_t)std::max(0, std::min((int)def->ranks.size() - 1, active.rank))].cooldownMult;
+    abilityCdMax_[slot] = def->cooldown * cdMult;
+    abilityCd_[slot] = std::min(abilityCd_[slot], abilityCdMax_[slot]);
+    return true;
+}
+
+void GameRuntime::respecSkills() {
+    int refunded = 0;
+    for (auto& active : loadout_.active) {
+        refunded += std::max(0, active.rank);
+        active.rank = 0;
+    }
+    skillPoints_ += refunded;
+}
+
+void GameRuntime::refreshParagonStats() {
+    paragonStats_ = progression::ParagonSystem::instance().aggregate(paragonSpent_, paragonSockets_);
+}
+
+int GameRuntime::perkSlots() const {
+    return std::max(0, std::min(6, level_ / 10));
+}
+
+bool GameRuntime::choosePerk(int index) {
+    if ((int)chosenPerks_.size() >= perkSlots()) return false;
+    const auto& all = progression::PerkLibrary::instance().all();
+    if (index < 0 || index >= (int)all.size()) return false;
+    const std::string& id = all[(size_t)index].id;
+    if (std::find(chosenPerks_.begin(), chosenPerks_.end(), id) != chosenPerks_.end()) return false;
+    chosenPerks_.push_back(id);
+    buildLoadout();
+    saveDirtyTimer_ = 4.f;
+    return true;
+}
+
+bool GameRuntime::paragonSpend(int nodeIndex) {
+    if (paragonPoints_ <= 0 || nodeIndex < 0) return false;
+    const auto& boards = progression::ParagonSystem::instance().boards();
+    int cursor = 0;
+    for (const auto& board : boards) {
+        for (const auto& node : board.nodes) {
+            if (cursor++ != nodeIndex) continue;
+            int available = paragonPoints_;
+            if (!progression::ParagonSystem::instance().spend(
+                    board.id, node.id, available, paragonSpent_)) return false;
+            paragonPoints_ = available;
+            refreshParagonStats();
+            buildLoadout();
+            saveDirtyTimer_ = 5.f;
+            return true;
+        }
+    }
+    return false;
+}
+
+void GameRuntime::paragonRespec() {
+    int refunded = 0;
+    for (const auto& [_, points] : paragonSpent_) refunded += std::max(0, points);
+    paragonSpent_.clear();
+    paragonSockets_.clear();
+    paragonPoints_ += refunded;
+    refreshParagonStats();
+    buildLoadout();
+    saveDirtyTimer_ = 5.f;
+}
+
+bool GameRuntime::paragonSocket(int nodeIndex) {
+    const auto& boards = progression::ParagonSystem::instance().boards();
+    const auto& glyphs = progression::ParagonSystem::instance().glyphs();
+    if (glyphs.empty()) return false;
+    int cursor = 0;
+    for (const auto& board : boards) {
+        for (const auto& node : board.nodes) {
+            if (cursor++ != nodeIndex) continue;
+            if (node.kind != progression::ParagonNodeKind::GlyphSocket) return false;
+            size_t next = 0;
+            const auto it = paragonSockets_.find(node.id);
+            if (it != paragonSockets_.end()) {
+                for (size_t i = 0; i < glyphs.size(); ++i)
+                    if (glyphs[i].id == it->second) { next = (i + 1) % glyphs.size(); break; }
+            }
+            paragonSockets_[node.id] = glyphs[next].id;
+            refreshParagonStats();
+            buildLoadout();
+            saveDirtyTimer_ = 5.f;
+            return true;
+        }
+    }
+    return false;
 }
 
 // ===========================================================================
@@ -651,8 +970,10 @@ void GameRuntime::generateLevel(int region, int stage, bool spire) {
     const int rooms = 10 + (spire ? 0 : stage) + (region >= 3 ? 2 : 0);
     const int floorNo = 1 + region * 4 + stage;
 
+    const world::CampaignLayout& layout = world::campaignLayoutFor(region, stage);
+    currentLayoutId_ = layout.id;
     dgen_ = std::make_unique<world::DungeonGenerator>(h, 96, 96);
-    dungeon_ = dgen_->generate(rooms, floorNo);
+    dungeon_ = dgen_->generate(rooms, floorNo, layout.spec);
     if (spire && !spireRun_.currentAffixes.empty())
         dungeon_.affixes = spireRun_.currentAffixes;
 
@@ -853,6 +1174,20 @@ void GameRuntime::setupBoss(const world::Dungeon& d, int region, int floorNo) {
     // can spawn telegraphs and projectiles through the runtime.
     boss_->phase1Patterns = bossPatternsFor("phase1", region_);
     boss_->phase2Patterns = bossPatternsFor("phase2", region_);
+
+    // Cinematic encounter metadata: the encounter is selected by the region's
+    // stable biome id, never by array position.
+    bossEncounter_ = nullptr;
+    for (const auto& enc : combat::BossEncounterLibrary::instance().all()) {
+        if (enc.biomeId == R.id) { bossEncounter_ = &enc; break; }
+    }
+    if (bossEncounter_) {
+        boss_->name = bossEncounter_->displayName;
+        bossEncounterDriver_.start(*bossEncounter_);
+        if (!bossEncounter_->cinematic.introTextLines.empty()) {
+            toast(DI_EVENT_BOSS, "%s", bossEncounter_->cinematic.introTextLines.front().c_str());
+        }
+    }
 }
 
 // ===========================================================================
@@ -1048,8 +1383,15 @@ void GameRuntime::updateQuests(const std::string& what, int delta) {
 // ===========================================================================
 void GameRuntime::awardXp(int amount) {
     if (amount <= 0) return;
-    if (!levelSys_.addXp(amount, level_, xp_, skillPoints_)) return;
-    toast(DI_EVENT_LEVELUP, "Level %d reached — a skill point is yours.", level_);
+    const int beforeLevel = level_;
+    const int beforeParagon = paragonLevel_;
+    if (!levelSys_.addXp(amount, level_, xp_, skillPoints_, &paragonLevel_, &paragonPoints_)) return;
+    if (paragonLevel_ > beforeParagon) {
+        toast(DI_EVENT_LEVELUP, "Paragon %d reached — a paragon point is yours.", paragonLevel_);
+    } else {
+        toast(DI_EVENT_LEVELUP, "Level %d reached — a skill point is yours.", level_);
+    }
+    (void)beforeLevel;
     postSound(audio::Sound::LevelUp, player_.position(), 1.f, 1.f);
     buildLoadout();
     player_.stats().health = player_.stats().maxHealth;
@@ -1064,8 +1406,19 @@ void GameRuntime::awardXp(int amount) {
 }
 
 float GameRuntime::playerDamageMult() const {
-    float m = 1.f + (level_ - 1) * 0.035f;
+    const auto perkStats = progression::PerkLibrary::instance().aggregate(chosenPerks_);
+    auto perkValue = [&](const char* key) {
+        const auto it = perkStats.find(key);
+        return it == perkStats.end() ? 0.f : it->second;
+    };
+    const auto paragon = paragonStats_.find("dmgPct");
+    const float paragonDamage = paragon == paragonStats_.end() ? 0.f : paragon->second;
+    float m = 1.f + (level_ - 1) * 0.035f + paragonDamage + perkValue("dmgPct") +
+              loot::statOf(gearStats_, "dmgPct") + pets_.bonus().damage;
+    for (const auto& id : tamedAnimals_)
+        if (const auto* a = animals::find(id)) m += a->companionDamage;
     if (ultBuffTimer_ > 0.f) m *= 2.f;
+    if (skillBuffTimer_ > 0.f) m *= 1.f + skillBuffPct_;
     return m;
 }
 
@@ -1136,6 +1489,10 @@ void GameRuntime::stepFixed(float dt) {
     soulAbilities_.tick(dt);
 
     if (ultBuffTimer_ > 0.f) ultBuffTimer_ -= dt;
+    if (skillBuffTimer_ > 0.f) {
+        skillBuffTimer_ -= dt;
+        if (skillBuffTimer_ <= 0.f) skillBuffPct_ = 0.f;
+    }
     if (potionCd_ > 0.f) potionCd_ -= dt;
     if (bossContactCd_ > 0.f) bossContactCd_ -= dt;
     if (playerHurtFlash_ > 0.f) playerHurtFlash_ -= dt;
@@ -1159,6 +1516,7 @@ void GameRuntime::stepFixed(float dt) {
     world_.update(player_.position().x, player_.position().z);
     if (worldRevision_ != world_.streamRevision()) {
         rebuildWorldGeometry();
+        if (openWorldMode_) populateOpenWorld();
         worldRevision_ = world_.streamRevision();
     }
     const int weatherBiome = openWorldMode_
@@ -1264,7 +1622,8 @@ void GameRuntime::updateMovement(float dt) {
         pendingClick_ = false;
         hasNavGoal_ = true;
         navPath_.clear();
-        if (nav_) navPath_ = nav_->findPath(player_.position(), pendingClickPos_);
+        if (!openWorldMode_ && nav_)
+            navPath_ = nav_->findPath(player_.position(), pendingClickPos_);
         pathRepathTimer_ = 1.4f;
     }
 
@@ -1278,7 +1637,7 @@ void GameRuntime::updateMovement(float dt) {
         pathRepathTimer_ -= dt;
         if (navPath_.empty() && pathRepathTimer_ <= 0.f) {
             pathRepathTimer_ = 1.0f;
-            if (nav_) {
+            if (!openWorldMode_ && nav_) {
                 auto fresh = nav_->findPath(player_.position(), pendingClickPos_);
                 if (!fresh.empty()) navPath_ = std::move(fresh);
             }
@@ -1319,7 +1678,17 @@ void GameRuntime::updateMovement(float dt) {
     // ---- stats driven by level / affixes ----------------------------------
     auto& st = player_.stats();
     const float baseSpeed = classDef_ ? classDef_->movementSpeed : 4.8f;
-    st.moveSpeed = baseSpeed * affixSpeed_ * (1.f + travel_.speedBonus())
+    float animalSpeed = 0.f;
+    for (const auto& id : tamedAnimals_)
+        if (const auto* a = animals::find(id)) animalSpeed += a->companionSpeed;
+    const auto perkStats = progression::PerkLibrary::instance().aggregate(chosenPerks_);
+    auto perkValue = [&](const char* key) {
+        const auto it = perkStats.find(key);
+        return it == perkStats.end() ? 0.f : it->second;
+    };
+    st.moveSpeed = baseSpeed * affixSpeed_ *
+                   (1.f + travel_.speedBonus() + animalSpeed + perkValue("speed") +
+                    pets_.bonus().speed)
                  * (ultBuffTimer_ > 0.f ? 1.30f : 1.f);
 
     // ---- integrate + resolve against the tile grid -------------------------
@@ -1367,7 +1736,7 @@ bool GameRuntime::walkableWorld(const math::Vec3& p) const {
 }
 
 void GameRuntime::queuePath(const math::Vec3& goal) {
-    if (!nav_) return;
+    if (openWorldMode_ || !nav_) return;
     navPath_ = nav_->findPath(player_.position(), goal);
     hasNavGoal_ = true;
     pathRepathTimer_ = 1.4f;
@@ -1466,102 +1835,218 @@ bool GameRuntime::tryAbility(int slot) {
     const auto* def = progression::SkillLibrary::instance().find(as.skillId);
     if (!def) return true;
 
-    const float rankMult = def->ranks.empty() ? 1.f : def->ranks[std::max(0, as.rank)].damageMult;
-    const float cdMult   = def->ranks.empty() ? 1.f : def->ranks[std::max(0, as.rank)].cooldownMult;
+    const size_t rankIndex = def->ranks.empty() ? 0 :
+        (size_t)std::max(0, std::min((int)def->ranks.size() - 1, as.rank));
+    const float rankMult = def->ranks.empty() ? 1.f : def->ranks[rankIndex].damageMult;
+    const float cdMult   = def->ranks.empty() ? 1.f : def->ranks[rankIndex].cooldownMult;
 
     abilityCd_[slot] = def->cooldown * cdMult;
     abilityCdMax_[slot] = def->cooldown * cdMult;
 
-    auto hasTag = [&](const char* t) {
-        return std::find(def->tags.begin(), def->tags.end(), std::string(t)) != def->tags.end();
+    const math::Vec3 pp = player_.position();
+
+    const progression::SkillBehaviour& b = def->behaviour;
+    const math::Vec3 aim = player_.aimDir();
+    const combat::DamageType dtype = combatDamageType(def->damageType);
+    const bool crit = rng_.range01() < player_.stats().critChance;
+    const float base = def->baseDamage * rankMult * playerDamageMult() *
+                       (crit ? player_.stats().critMult : 1.f);
+
+    auto hitEnemy = [&](Enemy& en, float dmg) {
+        const float applied = damageEnemy(en, dmg, crit, dtype);
+        feedback_.addDamageNumber(en.e.position + math::Vec3(0.f, 1.5f, 0.f), applied, crit,
+                                  crit ? "#FBBF24" : "#FFFFFF");
+    };
+    auto area = [&](const math::Vec3& origin, float hitR, bool cone) {
+        int hits = 0;
+        for (auto& en : enemies_) {
+            if (en.corpseTimer > 0.f || en.e.stats.hp <= 0.f) continue;
+            const math::Vec3 delta = en.e.position - origin;
+            if (delta.lengthSq() > (hitR + 1.0f) * (hitR + 1.0f)) continue;
+            if (cone) {
+                math::Vec3 to = en.e.position - pp; to.y = 0.f;
+                if (to.length() > 1e-3f && to.normalized().dot(aim) < 0.15f) continue;
+            }
+            hitEnemy(en, base);
+            ++hits;
+        }
+        return hits;
     };
 
-    const math::Vec3 pp = player_.position();
-    const float reach = def->range > 0.f ? std::min(def->range, 9.f) : 0.f;
-    math::Vec3 center = reach > 0.f ? pp + player_.aimDir() * reach : pp;
-    const float radius = def->radius > 0.f ? def->radius : (reach > 0.f ? reach : 0.f);
+    const std::string tintHex = classDef_ ? classDef_->resourceColorHex : "#A5854C";
+    const uint32_t tint = parseHex(tintHex, rgb(255, 214, 130));
+    math::Vec3 vfxCenter = pp;
+    float vfxRadius = std::max(1.4f, b.blastRadius);
+    uint32_t vfxMesh = DI_MESH_SPHERE;
 
-    // --- mobility: blink/dash toward the aim direction ---------------------
-    if (def->category == progression::SkillCategory::Mobility || hasTag("dash")) {
-        const float leap = reach > 0.f ? reach : 5.5f;
-        math::Vec3 dst = pp + player_.aimDir() * leap;
-        dst.y = 0.f;
-        if (walkableWorld(dst)) player_.setPosition(dst);
-        player_.stats().invulnTimer = std::max(player_.stats().invulnTimer, 0.4f);
-        center = player_.position();
+    switch (b.verb) {
+    case progression::SkillVerb::Projectile: {
+        for (int i = 0; i < b.projectiles; ++i) {
+            const float spread = b.projectiles > 1
+                ? ((float)i - (float)(b.projectiles - 1) * 0.5f) * std::max(0.02f, b.spread)
+                : 0.f;
+            const float cs = std::cos(spread), sn = std::sin(spread);
+            const math::Vec3 dir{ aim.x * cs - aim.z * sn, 0.f, aim.x * sn + aim.z * cs };
+            if (auto* p = playerProj_.spawn()) {
+                p->position = aimOrigin();
+                p->prevPosition = p->position;
+                p->velocity = dir.normalized() * b.speed;
+                p->damage = base;
+                p->damageType = dtype;
+                p->radius = 0.55f;
+                p->lifetime = 1.8f;
+                p->pierce = b.pierce;
+                p->color = tintHex;
+                p->ownerTag = "player";
+            }
+        }
+        break;
+    }
+    case progression::SkillVerb::Nova:
+        area(pp, b.blastRadius, false);
+        vfxMesh = DI_MESH_CYLINDER;
+        break;
+    case progression::SkillVerb::Beam: {
+        // A line, not a point: project each enemy onto the aim ray and keep it
+        // when it falls inside both the length and the half-width.
+        const float length = std::max(4.f, std::min(14.f, def->range > 0.f ? def->range : 10.f));
+        const float halfWidth = std::max(0.6f, b.blastRadius * 0.5f);
+        for (auto& en : enemies_) {
+            if (en.corpseTimer > 0.f || en.e.stats.hp <= 0.f) continue;
+            const math::Vec3 delta = en.e.position - pp;
+            const float along = delta.x * aim.x + delta.z * aim.z;
+            if (along < 0.f || along > length) continue;
+            const math::Vec3 perp{ delta.x - aim.x * along, 0.f, delta.z - aim.z * along };
+            if (perp.length() > halfWidth) continue;
+            hitEnemy(en, base);
+        }
+        vfxCenter = pp + aim * (length * 0.5f);
+        vfxRadius = length * 0.5f;
+        vfxMesh = DI_MESH_BOX;
+        break;
+    }
+    case progression::SkillVerb::Chain: {
+        math::Vec3 from = pp;
+        std::set<size_t> used;
+        float dmg = base;
+        const float jumpRange = 7.5f;
+        for (int jump = 0; jump < std::max(1, b.chains); ++jump) {
+            size_t best = SIZE_MAX;
+            float bestDist = jumpRange * jumpRange;
+            for (size_t i = 0; i < enemies_.size(); ++i) {
+                if (used.count(i)) continue;
+                const Enemy& en = enemies_[i];
+                if (en.corpseTimer > 0.f || en.e.stats.hp <= 0.f) continue;
+                const float d = (en.e.position - from).lengthSq();
+                if (d < bestDist) { bestDist = d; best = i; }
+            }
+            if (best == SIZE_MAX) break;
+            used.insert(best);
+            hitEnemy(enemies_[best], dmg);
+            from = enemies_[best].e.position;
+            dmg *= 0.8f;
+        }
+        vfxCenter = from;
+        vfxMesh = DI_MESH_CYLINDER;
+        break;
+    }
+    case progression::SkillVerb::Melee:
+        area(pp, std::max(2.5f, def->range), true);
+        break;
+    case progression::SkillVerb::Dash: {
+        // Step the leap in small increments so water and unloaded chunks block
+        // a dash instead of teleporting the player through them.
+        const int steps = std::max(1, (int)std::ceil(b.dashDistance / 0.5f));
+        math::Vec3 cur = pp;
+        for (int s = 0; s < steps; ++s) {
+            const math::Vec3 next = cur + aim * (b.dashDistance / (float)steps);
+            if (!walkableWorld(next)) break;
+            cur = next;
+        }
+        player_.setPosition(cur);
+        player_.stats().invulnTimer = std::max(player_.stats().invulnTimer, 0.35f);
+        if (def->baseDamage > 0.f) area((pp + cur) * 0.5f, std::max(2.f, b.blastRadius), false);
+        vfxCenter = cur;
+        break;
+    }
+    case progression::SkillVerb::Heal:
+        player_.heal(player_.stats().maxHealth * b.healPct);
+        player_.stats().invulnTimer = std::max(player_.stats().invulnTimer, 0.5f);
+        break;
+    case progression::SkillVerb::Shield:
+        player_.stats().invulnTimer = std::max(player_.stats().invulnTimer, b.shieldSeconds);
+        if (def->baseDamage > 0.f) area(pp, std::max(2.f, b.blastRadius), false);
+        vfxMesh = DI_MESH_CYLINDER;
+        break;
+    case progression::SkillVerb::Buff:
+        skillBuffTimer_ = std::max(skillBuffTimer_, b.buffSeconds);
+        skillBuffPct_ = std::max(skillBuffPct_, b.buffDamagePct);
+        break;
+    case progression::SkillVerb::Dot: {
+        Effect fx;
+        fx.pos = pp + aim * std::max(3.f, std::min(9.f, def->range > 0.f ? def->range : 5.f));
+        fx.pos.y = 0.f;
+        fx.dur = b.dotSeconds;
+        fx.triggerAt = std::max(0.15f, def->castTime);
+        fx.radius = b.blastRadius;
+        fx.damage = b.dotDps * b.dotSeconds;
+        fx.hitsEnemies = true;
+        fx.damageType = dtype;
+        fx.mesh = DI_MESH_CYLINDER;
+        fx.rgba = withAlpha(tint, 190);
+        fx.flags = DI_FLAG_UNLIT;
+        fx.additive = true;
+        effects_.push_back(fx);
+        vfxCenter = fx.pos;
+        vfxRadius = b.blastRadius;
+        vfxMesh = DI_MESH_CYLINDER;
+        break;
+    }
+    case progression::SkillVerb::Passive:
+        // Passives occupy no cast slot (the loadout rejects them by category);
+        // their effect is applied at loadout build. Handled for exhaustiveness.
+        break;
+    case progression::SkillVerb::None:
+        break;
     }
 
-    // --- defensive: brief invulnerability + a heal -------------------------
-    if (def->category == progression::SkillCategory::Defensive || hasTag("heal")) {
-        player_.stats().invulnTimer =
-            std::max(player_.stats().invulnTimer, def->duration > 0.f ? def->duration : 2.5f);
-        if (hasTag("heal") || def->baseDamage <= 0.f)
-            player_.heal(player_.stats().maxHealth * (hasTag("heal") ? 0.28f : 0.14f));
-    }
-
-    // --- ultimate: global damage/speed buff --------------------------------
+    // Ultimates keep their global empower on top of their verb.
     if (def->category == progression::SkillCategory::Ultimate) {
         ultBuffTimer_ = std::max(ultBuffTimer_, def->duration > 0.f ? def->duration : 8.f);
         camera_.shake(0.4f, 3.5f);
     }
 
-    // --- damage ------------------------------------------------------------
-    if (def->baseDamage > 0.f) {
-        const float hitR = radius > 0.f ? radius : 3.8f;
-        const bool coneOnly = (radius <= 0.f);
-        for (auto& en : enemies_) {
-            if (en.corpseTimer > 0.f || en.e.stats.hp <= 0.f) continue;
-            const math::Vec3 delta = en.e.position - center;
-            if (delta.lengthSq() > (hitR + 1.0f) * (hitR + 1.0f)) continue;
-            if (coneOnly) {
-                math::Vec3 to = en.e.position - pp; to.y = 0;
-                if (to.length() > 1e-3f && to.normalized().dot(player_.aimDir()) < 0.15f) continue;
-            }
-            const bool crit = rng_.range01() < player_.stats().critChance;
-            float dmg = def->baseDamage * rankMult * playerDamageMult();
-            if (crit) dmg *= player_.stats().critMult;
-            const auto skillType = combatDamageType(def->damageType);
-            dmg = damageEnemy(en, dmg, crit, skillType);
-            feedback_.addDamageNumber(en.e.position + math::Vec3(0.f, 1.5f, 0.f), dmg, crit,
-                                      crit ? "#FBBF24" : "#FFFFFF");
-        }
-    }
-
-    // --- VFX ---------------------------------------------------------------
     Effect fx;
-    fx.pos = center;
-    fx.dur = 0.55f;
-    fx.size0 = std::max(0.6f, radius * 0.45f);
-    fx.size1 = std::max(1.8f, radius > 0.f ? radius : 3.8f);
-    const uint32_t tint = parseHex(classDef_ ? classDef_->resourceColorHex : "#A5854C",
-                                   rgb(255, 214, 130));
+    fx.pos = vfxCenter;
+    fx.dur = b.verb == progression::SkillVerb::Dot ? std::max(0.4f, b.dotSeconds)
+                                                   : 0.55f;
+    fx.size0 = std::max(0.6f, vfxRadius * 0.45f);
+    fx.size1 = std::max(1.8f, vfxRadius);
     fx.rgba = withAlpha(tint, 210);
-    fx.mesh = (def->category == progression::SkillCategory::Ultimate) ? DI_MESH_CYLINDER
-                                                                     : DI_MESH_SPHERE;
+    fx.mesh = vfxMesh;
     fx.flags = DI_FLAG_UNLIT;
     fx.additive = true;
-    effects_.push_back(fx);
+    if (b.verb != progression::SkillVerb::Dot) effects_.push_back(fx);
 
     feedback_.shake(0.08f, def->category == progression::SkillCategory::Ultimate ? 3.5f : 1.4f);
 
-    // audio: pick the cue from category first, then class flavour.
-    audio::Sound cue;
-    if (def->category == progression::SkillCategory::Mobility || hasTag("dash"))
-        cue = audio::Sound::Dash;
-    else if (def->category == progression::SkillCategory::Ultimate)
-        cue = audio::Sound::Ultimate;
-    else if (def->category == progression::SkillCategory::Defensive)
-        cue = hasTag("heal") ? audio::Sound::Heal : audio::Sound::CastHoly;
-    else if (def->category == progression::SkillCategory::Utility)
-        cue = audio::Sound::CastShadow;
-    else {
-        switch (classId_) {
-            case 0:  cue = audio::Sound::CastHoly;   break;
-            case 1:  cue = audio::Sound::CastShadow; break;
-            case 2:  cue = audio::Sound::CastFire;   break;
-            case 3:  cue = audio::Sound::BowShot;    break;
-            default: cue = audio::Sound::CastShock;  break;
-        }
+    audio::Sound cue = audio::Sound::CastHoly;
+    switch (b.verb) {
+        case progression::SkillVerb::Dash:   cue = audio::Sound::Dash;       break;
+        case progression::SkillVerb::Heal:   cue = audio::Sound::Heal;       break;
+        case progression::SkillVerb::Shield: cue = audio::Sound::CastHoly;   break;
+        case progression::SkillVerb::Beam:   cue = audio::Sound::CastShock;  break;
+        case progression::SkillVerb::Dot:    cue = audio::Sound::CastShadow; break;
+        case progression::SkillVerb::Buff:   cue = audio::Sound::CastFire;   break;
+        case progression::SkillVerb::Nova:
+        case progression::SkillVerb::Chain:
+        case progression::SkillVerb::Projectile:
+        case progression::SkillVerb::Melee:
+        case progression::SkillVerb::Passive:
+        case progression::SkillVerb::None:
+            cue = def->category == progression::SkillCategory::Ultimate
+                      ? audio::Sound::Ultimate : audio::Sound::CastHoly;
+            break;
     }
     postSound(cue, pp,
               def->category == progression::SkillCategory::Ultimate ? 1.f : 0.7f,
@@ -1622,6 +2107,202 @@ void GameRuntime::updateAudioState(float dt) {
 }
 
 // ---------------------------------------------------------------------------
+// Duels — best-of-N rounds against an authored duelist. Entry snapshots the
+// current level, exit restores it; the duelist is an ordinary Enemy driven by
+// EnemyAI, so the normal weapon/projectile/resistance/damage path is used.
+int GameRuntime::duelOpponentCount() const { return (int)duelOpponents().size(); }
+
+bool GameRuntime::startDuel(int opponentIndex) {
+    if (!bootDone_ || dead_ || duelMode_) return false;
+    if (opponentIndex < 0 || opponentIndex >= duelOpponentCount()) return false;
+    beginDuel(opponentIndex, false);
+    return true;
+}
+
+void GameRuntime::beginDuel(int opponentIndex, bool resumed) {
+    if (opponentIndex < 0 || opponentIndex >= duelOpponentCount()) return;
+    const DuelOpponentDef& def = duelOpponents()[(size_t)opponentIndex];
+
+    duelSavedEnemies_ = enemies_;
+    duelSavedBoss_ = boss_ ? std::make_unique<combat::BossInstance>(*boss_) : nullptr;
+    duelSavedBossIndex_ = bossIndex_;
+    duelSavedHealth_ = player_.stats().health;
+    duelStartPos_ = player_.position();
+    duelOpponentId_ = def.id;
+    duelOpponentIndex_ = opponentIndex;
+    duelPlayerWins_ = 0;
+    duelOpponentWins_ = 0;
+    duelRound_ = 1;
+    duelMode_ = true;
+    duelEnemyIndex_ = -1;
+
+    enemies_.clear();
+    boss_.reset();
+    bossIndex_ = -1;
+    player_.stats().health = player_.stats().maxHealth;
+    player_.setPosition(duelStartPos_);
+    player_.clearNavTarget();
+    spawnDuelOpponent();
+    resetDuelRound();
+
+    if (!resumed) {
+        toast(DI_EVENT_INFO, "Duel: %s — first to %d rounds. The loser loses nothing.",
+              def.name.c_str(), duelRules().roundsToWin);
+    }
+    postSound(audio::Sound::QuestAccept, player_.position(), 0.8f, 1.08f);
+    saveDirtyTimer_ = 20.f;
+}
+
+void GameRuntime::spawnDuelOpponent() {
+    if (duelOpponentIndex_ < 0 || duelOpponentIndex_ >= duelOpponentCount()) return;
+    const DuelOpponentDef& def = duelOpponents()[(size_t)duelOpponentIndex_];
+
+    math::Vec3 dir = player_.aimDir();
+    dir.y = 0.f;
+    if (dir.length() < 1e-3f) dir = math::Vec3(0.f, 0.f, 1.f);
+    math::Vec3 pos = snapWalkable(duelStartPos_ + dir * 7.f);
+    if ((pos - duelStartPos_).length() < 3.f)
+        pos = snapWalkable(duelStartPos_ + math::Vec3(0.f, 0.f, 7.f));
+    duelOpponentStartPos_ = pos;
+
+    Enemy en;
+    en.e.typeId = def.id;
+    en.e.position = pos;
+    en.e.stats.maxHp = (float)def.health;
+    en.e.stats.hp = (float)def.health;
+    en.e.stats.dmg = def.damage;
+    en.e.stats.speed = def.speed;
+    en.e.stats.aggroRange = 60.f;
+    en.e.stats.attackRange = def.attackRange;
+    en.e.stats.ranged = def.ranged;
+    en.e.stats.fireRate = def.fireRate;
+    en.e.stats.projSpeed = def.projectileSpeed;
+    en.e.stats.state = combat::AIState::Idle;
+    en.e.fireTimer = def.fireRate;
+    en.elite = true;
+    en.xp = 0.f;
+    en.goldMin = 0.f;
+    en.goldMax = 0.f;
+    enemies_.push_back(en);
+    duelEnemyIndex_ = (int)enemies_.size() - 1;
+}
+
+void GameRuntime::resetDuelRound() {
+    if (!duelMode_ || duelEnemyIndex_ < 0 || (size_t)duelEnemyIndex_ >= enemies_.size()) return;
+    Enemy& en = enemies_[(size_t)duelEnemyIndex_];
+    en.e.stats.hp = en.e.stats.maxHp;
+    en.e.stats.state = combat::AIState::Idle;
+    en.e.position = duelOpponentStartPos_;
+    en.e.fireTimer = en.e.stats.fireRate;
+    en.corpseTimer = 0.f;
+    en.hitFlash = 0.f;
+
+    player_.stats().health = player_.stats().maxHealth;
+    player_.stats().invulnTimer = 1.0f;
+    player_.setPosition(duelStartPos_);
+    player_.clearNavTarget();
+    playerProj_.killAll();
+    enemyProj_.killAll();
+}
+
+void GameRuntime::resolveDuelRound(bool playerWon) {
+    if (!duelMode_) return;
+    if (playerWon) ++duelPlayerWins_;
+    else ++duelOpponentWins_;
+
+    const int need = duelRules().roundsToWin;
+    if (duelPlayerWins_ >= need || duelOpponentWins_ >= need) {
+        endDuel(duelPlayerWins_ >= need);
+        return;
+    }
+    ++duelRound_;
+    resetDuelRound();
+    toast(playerWon ? DI_EVENT_QUEST : DI_EVENT_DANGER,
+          playerWon ? "Round won — %d to %d. Round %d."
+                    : "Round lost — %d to %d. Round %d.",
+          duelPlayerWins_, duelOpponentWins_, duelRound_);
+}
+
+void GameRuntime::endDuel(bool won) {
+    if (!duelMode_) return;
+    const DuelOpponentDef* def = nullptr;
+    if (duelOpponentIndex_ >= 0 && duelOpponentIndex_ < duelOpponentCount())
+        def = &duelOpponents()[(size_t)duelOpponentIndex_];
+
+    if (won && def) {
+        gold_ += def->rewardGold;
+        awardXp(def->rewardXp);
+        toast(DI_EVENT_QUEST, "Duel won — %s yields %d gold.",
+              def->name.c_str(), def->rewardGold);
+        postSound(audio::Sound::QuestComplete, player_.position(), 0.9f, 1.05f);
+    } else {
+        toast(DI_EVENT_INFO, "Duel lost. Nothing was taken — you keep everything.");
+    }
+
+    enemies_ = std::move(duelSavedEnemies_);
+    duelSavedEnemies_.clear();
+    boss_ = std::move(duelSavedBoss_);
+    bossIndex_ = duelSavedBossIndex_;
+    duelSavedBossIndex_ = -1;
+    player_.setPosition(duelStartPos_);
+    player_.stats().health = std::min(player_.stats().maxHealth,
+                                      std::max(1.f, duelSavedHealth_));
+    player_.stats().invulnTimer = 1.0f;
+    player_.clearNavTarget();
+    playerProj_.killAll();
+    enemyProj_.killAll();
+
+    duelMode_ = false;
+    duelOpponentIndex_ = -1;
+    duelEnemyIndex_ = -1;
+    duelPlayerWins_ = 0;
+    duelOpponentWins_ = 0;
+    duelRound_ = 1;
+    duelOpponentId_.clear();
+    saveDirtyTimer_ = 20.f;
+}
+
+void GameRuntime::leaveDuel() {
+    endDuel(false);
+}
+
+bool GameRuntime::restoreDuelFromSave() {
+    if (!duelResumePending_) return false;
+    duelResumePending_ = false;
+    int index = -1;
+    for (int i = 0; i < duelOpponentCount(); ++i) {
+        if (duelOpponents()[(size_t)i].id == duelResumeOpponent_) { index = i; break; }
+    }
+    if (index < 0) return false;
+    beginDuel(index, true);
+    duelPlayerWins_ = std::max(0, duelResumePlayerWins_);
+    duelOpponentWins_ = std::max(0, duelResumeOpponentWins_);
+    duelRound_ = std::max(1, duelResumeRound_);
+    player_.stats().health = std::max(1.f, std::min(player_.stats().maxHealth,
+                                                    duelResumePlayerHealth_));
+    if (duelEnemyIndex_ >= 0 && (size_t)duelEnemyIndex_ < enemies_.size()) {
+        Enemy& en = enemies_[(size_t)duelEnemyIndex_];
+        en.e.stats.hp = std::max(1.f, std::min(en.e.stats.maxHp, duelResumeOpponentHealth_));
+    }
+    toast(DI_EVENT_INFO, "Duel resumed: %s — %d to %d, round %d.",
+          duelOpponents()[(size_t)index].name.c_str(),
+          duelPlayerWins_, duelOpponentWins_, duelRound_);
+    return true;
+}
+
+void GameRuntime::devSetDuelOpponentHealth(float fraction01) {
+    if (!duelMode_ || duelEnemyIndex_ < 0 || (size_t)duelEnemyIndex_ >= enemies_.size()) return;
+    Enemy& en = enemies_[(size_t)duelEnemyIndex_];
+    en.e.stats.hp = en.e.stats.maxHp * std::max(0.f, std::min(1.f, fraction01));
+}
+
+void GameRuntime::devDamageDuelPlayer(float amount) {
+    if (!duelMode_) return;
+    player_.stats().invulnTimer = 0.f; // let the verifier resolve a round now
+    damagePlayer(amount, player_.position());
+}
+
+// ---------------------------------------------------------------------------
 void GameRuntime::updateEnemies(float dtGame) {
     const math::Vec3 pp = player_.position();
 
@@ -1637,6 +2318,7 @@ void GameRuntime::updateEnemies(float dtGame) {
             en.e.stats.state = combat::AIState::Dead;
             en.corpseTimer = en.boss ? 8.f : 4.5f;
             killEnemy(i);
+            if (!duelMode_) return;
             continue;
         }
         if (en.boss) continue; // driven by updateBoss()
@@ -1658,8 +2340,10 @@ void GameRuntime::updateEnemies(float dtGame) {
 
         if (attacked && !en.e.stats.ranged) {
             math::Vec3 d = pp - en.e.position; d.y = 0;
-            if (d.length() <= en.e.stats.attackRange + 1.0f)
+            if (d.length() <= en.e.stats.attackRange + 1.0f) {
                 damagePlayer(en.e.stats.dmg, en.e.position);
+                if (!duelMode_) return;
+            }
         }
     }
 
@@ -1722,6 +2406,7 @@ void GameRuntime::updateBoss(float dtGame) {
             postSound(audio::Sound::BossRoar, en.e.position, 1.f, 0.85f);
             camera_.shake(0.7f, 3.f);
         } else if (boss_->phase == combat::BossPhase::Phase2) {
+            bossEncounterDriver_.transitionPhase2();
             toast(DI_EVENT_DANGER, "%s enrages!", boss_->name.c_str());
             postSound(audio::Sound::BossRoar, en.e.position, 1.f, 1.14f);
             camera_.shake(0.6f, 4.f);
@@ -1739,6 +2424,29 @@ void GameRuntime::updateBoss(float dtGame) {
     if (dist < exec.contactRange && bossContactCd_ <= 0.f) {
         damagePlayer(en.e.stats.dmg * exec.contactDamageMultiplier, en.e.position);
         bossContactCd_ = exec.contactCooldown;
+    }
+
+    // Cinematic encounter mechanics run beside the region attack profile. The
+    // data supplies telegraph time, radius, damage and VFX/SFX ids; the effect
+    // system supplies the actual telegraphed hit.
+    if (bossEncounter_) {
+        if (const combat::BossMechanic* mech = bossEncounterDriver_.tick(dtGame)) {
+            Effect fx;
+            fx.pos = en.e.position;
+            fx.dur = mech->telegraphSeconds + 0.45f;
+            fx.size0 = std::max(1.f, mech->radius * 0.25f);
+            fx.size1 = std::max(1.f, mech->radius);
+            fx.rgba = withAlpha(rgb(255, 116, 72), 210);
+            fx.mesh = DI_MESH_CYLINDER;
+            fx.flags = DI_FLAG_UNLIT;
+            fx.additive = true;
+            fx.triggerAt = mech->telegraphSeconds;
+            fx.radius = std::max(1.5f, mech->radius);
+            fx.damage = mech->damage * (boss_->phase == combat::BossPhase::Phase2 ? 1.2f : 1.f);
+            fx.hitsPlayer = true;
+            effects_.push_back(fx);
+            toast(DI_EVENT_BOSS, "%s: %s", boss_->name.c_str(), mech->name.c_str());
+        }
     }
 
     // telegraphed special attacks
@@ -1887,9 +2595,19 @@ void GameRuntime::damagePlayer(float amount, const math::Vec3& from) {
     if (dead_ || amount <= 0.f) return;
     if (player_.invulnerable()) return;
 
-    const float armor = classDef_ ? classDef_->armor : 12.f;
+    const float armor = (classDef_ ? classDef_->armor : 12.f) + gearDefense_ +
+                        pets_.bonus().armor;
     const float red = armor / (armor + 70.f + 9.f * (float)level_);
-    const float dmg = amount * (1.f - std::min(0.75f, red));
+    // Worn defence% and all-resistance from gems, runes and armour.
+    const float gearRed = std::min(0.35f, loot::statOf(gearStats_, "defensePct") +
+                                             loot::statOf(gearStats_, "allRes") * 0.005f);
+    const auto perkStats = progression::PerkLibrary::instance().aggregate(chosenPerks_);
+    auto perkValue = [&](const char* key) {
+        const auto it = perkStats.find(key);
+        return it == perkStats.end() ? 0.f : it->second;
+    };
+    const float paragonRed = std::min(0.50f, paragonStats_["dmgReduce"] + perkValue("dmgReduce"));
+    const float dmg = amount * (1.f - std::min(0.85f, red + paragonRed + gearRed));
 
     player_.takeDamage(dmg);
     noHitTimer_ = 0.f;
@@ -1898,6 +2616,11 @@ void GameRuntime::damagePlayer(float amount, const math::Vec3& from) {
     shakeAmount_ = std::min(1.f, shakeAmount_ + 0.55f);
     feedback_.shake(0.22f, 3.f);
     camera_.shake(0.22f, 2.4f);
+
+    if (duelMode_ && player_.dead()) {
+        resolveDuelRound(false);
+        return;
+    }
 
     if (player_.dead() && !dead_) {
         dead_ = true;
@@ -1929,7 +2652,15 @@ void GameRuntime::killEnemy(size_t idx) {
     if (idx >= enemies_.size()) return;
     Enemy& en = enemies_[idx];
 
+    if (duelMode_ && (int)idx == duelEnemyIndex_) {
+        resolveDuelRound(true);
+        return;
+    }
+
     ++kills_;
+    const float manaOnKill = loot::statOf(gearStats_, "manaOnKill");
+    if (manaOnKill > 0.f)
+        resource_.current = std::min(resource_.maximum, resource_.current + manaOnKill);
     factions_.addRep(regionFaction(), en.boss ? 25 : (en.elite ? 4 : 1));
     awardXp((int)en.xp);
     updateQuests("kill", 1);
@@ -1993,7 +2724,14 @@ void GameRuntime::killBoss() {
 
 void GameRuntime::dropLoot(const math::Vec3& pos, int count, float luck, float goldMult) {
     for (int i = 0; i < count; ++i) {
-        loot::Item it = roller_.rollWeapon(level_ + region_ * 3, luck * affixLoot_);
+        loot::Item it;
+        if (i % 4 == 3) {
+            it = rng_.chance(0.5f)
+                     ? roller_.rollGem(level_ + region_ * 3, luck * affixLoot_)
+                     : roller_.rollRune(level_ + region_ * 3, luck * affixLoot_);
+        } else {
+            it = roller_.rollGear(level_ + region_ * 3, luck * affixLoot_);
+        }
         Pickup pk;
         const float a = rng_.rangeF(0.f, 6.28318f);
         const float r = rng_.rangeF(0.4f, 2.2f);
@@ -2027,7 +2765,7 @@ void GameRuntime::updatePickups(float dt) {
 
         if (dist < 1.2f) {
             if (pk.kind == 0) {
-                gold_ += pk.gold;
+                gold_ += (int)((float)pk.gold * (1.f + pets_.bonus().goldFind));
                 updateQuests("gold", pk.gold);
                 postSound(audio::Sound::GoldPickup, pk.pos, 0.45f,
                           rng_.rangeF(0.95f, 1.16f));
@@ -2068,12 +2806,27 @@ void GameRuntime::updateEffects(float dt) {
         const float radius = effects_[i].radius;
         const float damage = effects_[i].damage;
         const bool hitsPlayer = effects_[i].hitsPlayer;
+        const bool hitsEnemies = effects_[i].hitsEnemies;
+        const combat::DamageType effectType = effects_[i].damageType;
         const uint32_t col = effects_[i].rgba;
 
         if (hitsPlayer) {
             math::Vec3 d = pp - pos;
             d.y = 0.f;
             if (d.length() <= radius) damagePlayer(damage, pos);
+        }
+        if (hitsEnemies) {
+            // Damage-over-time fields apply their authored packet once when
+            // they arm, through the same enemy damage path as direct skills.
+            for (auto& en : enemies_) {
+                if (en.corpseTimer > 0.f || en.e.stats.hp <= 0.f) continue;
+                math::Vec3 d = en.e.position - pos;
+                d.y = 0.f;
+                if (d.length() > radius + 1.f) continue;
+                const float applied = damageEnemy(en, damage, false, effectType);
+                feedback_.addDamageNumber(en.e.position + math::Vec3(0.f, 1.5f, 0.f),
+                                          applied, false, "#C084FC");
+            }
         }
 
         Effect burst;
@@ -2099,6 +2852,16 @@ void GameRuntime::updateInteraction() {
     prompt_.clear();
     const math::Vec3 pp = player_.position();
 
+    if (openWorldMode_) {
+        for (const auto& poi : worldPois_) {
+            if (poi.claimed) continue;
+            if ((poi.pos - pp).length() > 4.f) continue;
+            prompt_ = "Search the " + poi.name;
+            return;
+        }
+        return;
+    }
+
     for (auto& c : chestProps_) {
         if (!c.alive || c.chest.opened) continue;
         if ((c.pos - pp).length() > 3.4f) continue;
@@ -2115,7 +2878,29 @@ void GameRuntime::updateInteraction() {
 
 void GameRuntime::interact() {
     if (!bootDone_ || dead_) return;
+    if (duelMode_) return; // the duel is the encounter; portals stay shut
     const math::Vec3 pp = player_.position();
+
+    if (openWorldMode_) {
+        // POIs are the outdoor interaction. A claim pays once and is remembered
+        // by chunk/POI key, so reloading never lets the same camp pay twice.
+        for (auto& poi : worldPois_) {
+            if (poi.claimed) continue;
+            if ((poi.pos - pp).length() > 4.f) continue;
+            poi.claimed = true;
+            openWorldClaims_.insert(poi.key);
+            world_.markPoiVisited(poi.cx, poi.cy, poi.index);
+            const int reward = 25 + level_ * 8;
+            gold_ += reward;
+            awardXp(15 + level_ * 4);
+            dropLoot(poi.pos + math::Vec3(0.f, 0.f, 1.2f), 3, 1.2f + affixLoot_, 1.f);
+            toast(DI_EVENT_LOOT, "%s searched — %d gold and supplies", poi.name.c_str(), reward);
+            postSound(audio::Sound::ChestOpen, poi.pos, 0.8f, rng_.rangeF(0.96f, 1.06f));
+            saveDirtyTimer_ = 15.f;
+            return;
+        }
+        return;
+    }
 
     for (auto& c : chestProps_) {
         if (!c.alive || c.chest.opened) continue;
@@ -2338,13 +3123,459 @@ void GameRuntime::exitSpire() {
     saveDirtyTimer_ = 0.2f;
 }
 
+int GameRuntime::equippedGearIndex(int slot) const {
+    if (slot == SlotWeapon) return equippedIdx_;
+    if (slot < 0 || slot >= GearSlotCount) return -1;
+    return gearEquipped_[(size_t)slot];
+}
+
 void GameRuntime::equipItem(int index) {
     if (index < 0 || index >= (int)inventory_.size()) return;
-    equippedIdx_ = index;
+    const loot::Item& item = inventory_[(size_t)index];
+    if (item.isSocketable()) {
+        toast(DI_EVENT_INFO, "%s is socketable — place it in a socket instead",
+              item.name.c_str());
+        return;
+    }
+
+    int slot = SlotWeapon;
+    if (item.kind == "weapon") {
+        slot = SlotWeapon;
+    } else if (item.kind == "armor") {
+        if (item.slot == "head") slot = SlotHead;
+        else if (item.slot == "chest") slot = SlotChest;
+        else if (item.slot == "legs") slot = SlotLegs;
+        else if (item.slot == "feet") slot = SlotFeet;
+        else slot = SlotChest;
+    } else if (item.kind == "trinket") {
+        if (item.slot == "amulet") {
+            slot = SlotAmulet;
+        } else if (gearEquipped_[SlotRing1] < 0) {
+            slot = SlotRing1;
+        } else if (gearEquipped_[SlotRing2] < 0) {
+            slot = SlotRing2;
+        } else {
+            slot = SlotRing1;
+        }
+    } else {
+        toast(DI_EVENT_INFO, "%s cannot be equipped", item.name.c_str());
+        return;
+    }
+
+    // One inventory row can only occupy one slot.
+    for (auto& equipped : gearEquipped_) if (equipped == index) equipped = -1;
+    if (slot == SlotWeapon) {
+        equippedIdx_ = index;
+    } else {
+        gearEquipped_[(size_t)slot] = index;
+    }
     buildLoadout();
-    toast(DI_EVENT_LOOT, "Equipped %s", inventory_[(size_t)index].name.c_str());
+    toast(DI_EVENT_LOOT, "Equipped %s", item.name.c_str());
     postSound(audio::Sound::UIClick, player_.position(), 0.45f, 1.f);
     saveDirtyTimer_ = 4.f;
+}
+
+void GameRuntime::removeInventoryItem(int index) {
+    if (index < 0 || index >= (int)inventory_.size()) return;
+    inventory_.erase(inventory_.begin() + index);
+    auto fix = [index](int& equipped) {
+        if (equipped == index) equipped = -1;
+        else if (equipped > index) --equipped;
+    };
+    fix(equippedIdx_);
+    for (auto& equipped : gearEquipped_) fix(equipped);
+}
+
+int GameRuntime::itemSocketCount(int itemIndex) const {
+    if (itemIndex < 0 || itemIndex >= (int)inventory_.size()) return 0;
+    return inventory_[(size_t)itemIndex].socketCount;
+}
+
+std::string GameRuntime::itemSocketId(int itemIndex, int socketIndex) const {
+    if (itemIndex < 0 || itemIndex >= (int)inventory_.size()) return std::string();
+    const loot::Item& item = inventory_[(size_t)itemIndex];
+    if (socketIndex < 0 || socketIndex >= (int)item.sockets.size()) return std::string();
+    return item.sockets[(size_t)socketIndex];
+}
+
+bool GameRuntime::socketGem(int itemIndex, int socketIndex, int gemIndex) {
+    if (itemIndex < 0 || itemIndex >= (int)inventory_.size()) return false;
+    if (gemIndex < 0 || gemIndex >= (int)inventory_.size()) return false;
+    if (itemIndex == gemIndex) return false;
+    loot::Item& item = inventory_[(size_t)itemIndex];
+    const loot::Item gem = inventory_[(size_t)gemIndex];
+    if (!item.isGear() || !gem.isSocketable()) return false;
+    if (socketIndex < 0 || socketIndex >= (int)item.sockets.size()) return false;
+    if (!item.sockets[(size_t)socketIndex].empty()) {
+        toast(DI_EVENT_INFO, "That socket is already filled");
+        return false;
+    }
+    if (!loot::socketAccepts(item.kind, gem.baseId)) {
+        toast(DI_EVENT_INFO, "%s does not fit this socket", gem.name.c_str());
+        return false;
+    }
+    const std::string itemName = item.name;
+    const std::string gemName = gem.name;
+    item.sockets[(size_t)socketIndex] = gem.baseId;
+    // Removing the loose gem shifts the inventory, so nothing may hold a
+    // reference into it past this point.
+    removeInventoryItem(gemIndex);
+    buildLoadout();
+    toast(DI_EVENT_LOOT, "Socketed %s into %s", gemName.c_str(), itemName.c_str());
+    postSound(audio::Sound::ItemPickup, player_.position(), 0.6f, 1.1f);
+    saveDirtyTimer_ = 4.f;
+    return true;
+}
+
+bool GameRuntime::unsocketGem(int itemIndex, int socketIndex) {
+    if (itemIndex < 0 || itemIndex >= (int)inventory_.size()) return false;
+    if ((int)inventory_.size() >= DI_MAX_INVENTORY) return false;
+    loot::Item& item = inventory_[(size_t)itemIndex];
+    if (socketIndex < 0 || socketIndex >= (int)item.sockets.size()) return false;
+    const std::string id = item.sockets[(size_t)socketIndex];
+    if (id.empty()) return false;
+
+    std::string base = id;
+    int tier = 1;
+    const size_t at = id.rfind('@');
+    if (at != std::string::npos) {
+        base = id.substr(0, at);
+        tier = std::max(2, std::min(5, std::atoi(id.substr(at + 1).c_str())));
+    }
+    loot::Item loose;
+    loose.baseId = base;
+    loose.slot = "socket";
+    loose.ilvl = item.ilvl;
+    if (const loot::GemDef* gem = loot::findGem(base)) {
+        loose.kind = "gem";
+        loose.name = tier > 1 ? "Greater " + gem->name : gem->name;
+    } else if (const loot::RuneDef* rune = loot::findRune(base)) {
+        loose.kind = "rune";
+        loose.name = rune->name;
+    } else {
+        return false;
+    }
+    loose.uid = id + "_loose_" + std::to_string((uint64_t)inventory_.size());
+    loose.rarity = loot::Rarity::Common;
+    const std::string itemName = item.name;
+    item.sockets[(size_t)socketIndex].clear();
+    inventory_.push_back(std::move(loose));
+    buildLoadout();
+    toast(DI_EVENT_INFO, "Removed %s from %s", base.c_str(), itemName.c_str());
+    saveDirtyTimer_ = 4.f;
+    return true;
+}
+
+bool GameRuntime::enchantItem(int itemIndex, int enchantIndex) {
+    if (itemIndex < 0 || itemIndex >= (int)inventory_.size()) return false;
+    const auto& defs = loot::enchantDefs();
+    if (enchantIndex < 0 || enchantIndex >= (int)defs.size()) return false;
+    loot::Item& item = inventory_[(size_t)itemIndex];
+    if (!item.isGear()) return false;
+
+    const loot::EnchantDef& ench = defs[(size_t)enchantIndex];
+    const bool same = item.enchantId == ench.id;
+    const int tier = same ? std::min(5, item.enchantTier + 1) : 1;
+    if (same && item.enchantTier >= 5) {
+        toast(DI_EVENT_INFO, "%s is already at the final enchant tier", item.name.c_str());
+        return false;
+    }
+    const int cost = ench.cost * tier;
+    if (gold_ < cost) {
+        toast(DI_EVENT_INFO, "Need %d gold to enchant", cost);
+        return false;
+    }
+    gold_ -= cost;
+    item.enchantId = ench.id;
+    item.enchantTier = tier;
+    buildLoadout();
+    toast(DI_EVENT_LOOT, "%s: %s tier %d", item.name.c_str(), ench.name.c_str(), tier);
+    postSound(audio::Sound::UIClick, player_.position(), 0.55f, 1.05f);
+    saveDirtyTimer_ = 4.f;
+    return true;
+}
+
+bool GameRuntime::fuseGems(int gemIndex) {
+    if (gemIndex < 0 || gemIndex >= (int)inventory_.size()) return false;
+    // Copy the source: the removals below reallocate the inventory vector.
+    const loot::Item source = inventory_[(size_t)gemIndex];
+    if (source.kind != "gem") return false;
+
+    std::string base = source.baseId;
+    int tier = 1;
+    const size_t at = base.rfind('@');
+    if (at != std::string::npos) {
+        tier = std::max(2, std::min(5, std::atoi(base.substr(at + 1).c_str())));
+        base = base.substr(0, at);
+    }
+    if (tier >= 5) {
+        toast(DI_EVENT_INFO, "That gem is already at the final tier");
+        return false;
+    }
+
+    std::vector<int> matches;
+    for (int i = 0; i < (int)inventory_.size(); ++i) {
+        const loot::Item& item = inventory_[(size_t)i];
+        if (item.kind == "gem" && item.baseId == source.baseId) matches.push_back(i);
+    }
+    if ((int)matches.size() < 3) {
+        toast(DI_EVENT_INFO, "Fusing needs three identical gems");
+        return false;
+    }
+
+    // Remove three, highest indices first so the lower ones stay valid.
+    const int nextTier = tier + 1;
+    std::sort(matches.begin(), matches.end(), std::greater<int>());
+    for (int i = 0; i < 3; ++i) removeInventoryItem(matches[(size_t)i]);
+
+    loot::Item fused;
+    fused.baseId = base + "@" + std::to_string(nextTier);
+    fused.kind = "gem";
+    fused.slot = "socket";
+    fused.ilvl = source.ilvl;
+    fused.rarity = (loot::Rarity)std::min(5, (int)source.rarity + 1);
+    const loot::GemDef* def = loot::findGem(base);
+    fused.name = (def ? def->name : base) + " +" + std::to_string(nextTier);
+    fused.uid = fused.baseId + "_fused_" + std::to_string((uint64_t)inventory_.size());
+    inventory_.push_back(std::move(fused));
+    buildLoadout();
+    toast(DI_EVENT_LOOT, "Fused three gems into a tier %d gem", nextTier);
+    postSound(audio::Sound::LegendaryDrop, player_.position(), 0.8f, 1.15f);
+    saveDirtyTimer_ = 4.f;
+    return true;
+}
+
+std::string GameRuntime::equippedToolKey() const {
+    if (const gathering::ToolDef* tool = gathering_.equippedDef())
+        return std::string("tool:") + tool->id;
+    return std::string();
+}
+
+GameRuntime::ToolMod& GameRuntime::toolModFor(const std::string& key) {
+    ToolMod& mod = toolMods_[key];
+    int sockets = 0;
+    if (key.rfind("tool:", 0) == 0) sockets = loot::socketsForKind("tool");
+    else if (key.rfind("rod:", 0) == 0) sockets = loot::socketsForKind("rod");
+    if ((int)mod.sockets.size() < sockets) mod.sockets.resize((size_t)sockets, "");
+    return mod;
+}
+
+int GameRuntime::toolSocketCount() const {
+    if (equippedToolKey().empty()) return 0;
+    return loot::socketsForKind("tool");
+}
+
+int GameRuntime::rodSocketCount() const {
+    return loot::socketsForKind("rod");
+}
+
+std::string GameRuntime::toolSocketId(int socketIndex) const {
+    const std::string key = equippedToolKey();
+    if (key.empty()) return std::string();
+    const auto it = toolMods_.find(key);
+    if (it == toolMods_.end()) return std::string();
+    if (socketIndex < 0 || socketIndex >= (int)it->second.sockets.size()) return std::string();
+    return it->second.sockets[(size_t)socketIndex];
+}
+
+std::string GameRuntime::rodSocketId(int socketIndex) const {
+    const auto it = toolMods_.find(std::string("rod:") + fishing_.rod().id);
+    if (it == toolMods_.end()) return std::string();
+    if (socketIndex < 0 || socketIndex >= (int)it->second.sockets.size()) return std::string();
+    return it->second.sockets[(size_t)socketIndex];
+}
+
+bool GameRuntime::socketLifestyle(const std::string& key, const char* kind,
+                                  int gemIndex, int socketIndex, const char* label) {
+    if (key.empty()) return false;
+    if (gemIndex < 0 || gemIndex >= (int)inventory_.size()) return false;
+    const loot::Item gem = inventory_[(size_t)gemIndex];
+    if (!gem.isSocketable()) return false;
+    if (!loot::socketAccepts(kind, gem.baseId)) {
+        toast(DI_EVENT_INFO, "%s does not fit %s", gem.name.c_str(), label);
+        return false;
+    }
+    ToolMod& mod = toolModFor(key);
+    if (socketIndex < 0 || socketIndex >= (int)mod.sockets.size()) return false;
+    if (!mod.sockets[(size_t)socketIndex].empty()) {
+        toast(DI_EVENT_INFO, "That socket is already filled");
+        return false;
+    }
+    mod.sockets[(size_t)socketIndex] = gem.baseId;
+    removeInventoryItem(gemIndex);
+    refreshGearBonuses();
+    buildLoadout();
+    toast(DI_EVENT_LOOT, "Socketed %s into the %s", gem.name.c_str(), label);
+    postSound(audio::Sound::ItemPickup, player_.position(), 0.6f, 1.1f);
+    saveDirtyTimer_ = 4.f;
+    return true;
+}
+
+bool GameRuntime::unsocketLifestyle(const std::string& key, const char* label,
+                                    int socketIndex) {
+    if (key.empty()) return false;
+    if ((int)inventory_.size() >= DI_MAX_INVENTORY) return false;
+    auto it = toolMods_.find(key);
+    if (it == toolMods_.end()) return false;
+    if (socketIndex < 0 || socketIndex >= (int)it->second.sockets.size()) return false;
+    const std::string id = it->second.sockets[(size_t)socketIndex];
+    if (id.empty()) return false;
+
+    std::string base = id;
+    int tier = 1;
+    const size_t at = id.rfind('@');
+    if (at != std::string::npos) {
+        base = id.substr(0, at);
+        tier = std::max(2, std::min(5, std::atoi(id.substr(at + 1).c_str())));
+    }
+    loot::Item loose;
+    loose.baseId = base;
+    loose.slot = "socket";
+    loose.ilvl = level_;
+    if (const loot::GemDef* gem = loot::findGem(base)) {
+        loose.kind = "gem";
+        loose.name = tier > 1 ? "Greater " + gem->name : gem->name;
+    } else if (const loot::RuneDef* rune = loot::findRune(base)) {
+        loose.kind = "rune";
+        loose.name = rune->name;
+    } else {
+        return false;
+    }
+    loose.rarity = loot::Rarity::Common;
+    loose.uid = id + "_loose_" + std::to_string((uint64_t)inventory_.size());
+    it->second.sockets[(size_t)socketIndex].clear();
+    inventory_.push_back(std::move(loose));
+    refreshGearBonuses();
+    buildLoadout();
+    toast(DI_EVENT_INFO, "Removed %s from the %s", base.c_str(), label);
+    saveDirtyTimer_ = 4.f;
+    return true;
+}
+
+bool GameRuntime::enchantLifestyle(const std::string& key, int enchantIndex,
+                                   const char* label) {
+    if (key.empty()) return false;
+    const auto& defs = loot::enchantDefs();
+    if (enchantIndex < 0 || enchantIndex >= (int)defs.size()) return false;
+    const loot::EnchantDef& ench = defs[(size_t)enchantIndex];
+    ToolMod& mod = toolModFor(key);
+    const bool same = mod.enchantId == ench.id;
+    const int tier = same ? std::min(5, mod.enchantTier + 1) : 1;
+    if (same && mod.enchantTier >= 5) {
+        toast(DI_EVENT_INFO, "The %s is already at the final enchant tier", label);
+        return false;
+    }
+    const int cost = ench.cost * tier;
+    if (gold_ < cost) {
+        toast(DI_EVENT_INFO, "Need %d gold to enchant", cost);
+        return false;
+    }
+    gold_ -= cost;
+    mod.enchantId = ench.id;
+    mod.enchantTier = tier;
+    refreshGearBonuses();
+    buildLoadout();
+    toast(DI_EVENT_LOOT, "%s: %s tier %d", label, ench.name.c_str(), tier);
+    postSound(audio::Sound::UIClick, player_.position(), 0.55f, 1.05f);
+    saveDirtyTimer_ = 4.f;
+    return true;
+}
+
+bool GameRuntime::socketTool(int gemIndex, int socketIndex) {
+    return socketLifestyle(equippedToolKey(), "tool", gemIndex, socketIndex, "tool");
+}
+
+bool GameRuntime::unsocketTool(int socketIndex) {
+    return unsocketLifestyle(equippedToolKey(), "tool", socketIndex);
+}
+
+bool GameRuntime::enchantTool(int enchantIndex) {
+    return enchantLifestyle(equippedToolKey(), enchantIndex, "tool");
+}
+
+bool GameRuntime::socketRod(int gemIndex, int socketIndex) {
+    return socketLifestyle(std::string("rod:") + fishing_.rod().id, "rod", gemIndex,
+                           socketIndex, "rod");
+}
+
+bool GameRuntime::unsocketRod(int socketIndex) {
+    return unsocketLifestyle(std::string("rod:") + fishing_.rod().id, "rod", socketIndex);
+}
+
+bool GameRuntime::enchantRod(int enchantIndex) {
+    return enchantLifestyle(std::string("rod:") + fishing_.rod().id, enchantIndex, "rod");
+}
+
+float GameRuntime::gearStatValue(const std::string& stat) const {
+    return loot::statOf(gearStats_, stat);
+}
+
+void GameRuntime::refreshGearBonuses() {
+    gearStats_.clear();
+    gearDefense_ = 0.f;
+    gearRuneword_.clear();
+
+    auto addItem = [this](int index) {
+        if (index < 0 || index >= (int)inventory_.size()) return;
+        const loot::Item& item = inventory_[(size_t)index];
+        std::string word;
+        const loot::StatMap stats = loot::itemStats(item, &word);
+        for (const auto& [stat, amount] : stats) loot::addStat(gearStats_, stat, amount);
+        if (!word.empty()) gearRuneword_ = word;
+        gearDefense_ += item.defense;
+    };
+    addItem(equippedIdx_);
+    for (int slot = SlotHead; slot <= SlotAmulet; ++slot) addItem(gearEquipped_[(size_t)slot]);
+
+    // Gathering tool modifiers feed the live gather rate, yield and rare roll.
+    if (const gathering::ToolDef* tool = gathering_.equippedDef()) {
+        const std::string key = std::string("tool:") + tool->id;
+        loot::StatMap stats;
+        if (const auto it = toolMods_.find(key); it != toolMods_.end()) {
+            loot::socketStats(it->second.sockets, stats);
+            loot::enchantStats(it->second.enchantId, it->second.enchantTier, stats);
+        }
+        gathering::ToolBonus bonus;
+        bonus.speedPct = loot::statOf(stats, "gatherSpeedPct");
+        bonus.yieldBonus = (int)std::lround(loot::statOf(stats, "gatherYield"));
+        bonus.rarePct = loot::statOf(stats, "gatherRarePct");
+        gathering_.setToolBonus(gathering_.equippedTool(), bonus);
+    }
+
+    // Fishing rod modifiers feed the reel and the rarity draw.
+    {
+        const std::string key = std::string("rod:") + fishing_.rod().id;
+        loot::StatMap stats;
+        if (const auto it = toolMods_.find(key); it != toolMods_.end()) {
+            loot::socketStats(it->second.sockets, stats);
+            loot::enchantStats(it->second.enchantId, it->second.enchantTier, stats);
+        }
+        fishing_.setRodBonus(loot::statOf(stats, "fishLuck"),
+                             loot::statOf(stats, "fishPower"),
+                             loot::statOf(stats, "fishLine"));
+    }
+}
+
+void GameRuntime::applyGearStatsToWeapon() {
+    const float dmgPct = loot::statOf(gearStats_, "dmgPct");
+    weapon_.damage *= 1.f + dmgPct;
+    weapon_.damage += loot::statOf(gearStats_, "dmgFlat");
+
+    float element = 0.f;
+    switch (weapon_.damageType) {
+        case combat::DamageType::Fire: element = loot::statOf(gearStats_, "firePct"); break;
+        case combat::DamageType::Cold: element = loot::statOf(gearStats_, "coldPct"); break;
+        case combat::DamageType::Shock: element = loot::statOf(gearStats_, "shockPct"); break;
+        case combat::DamageType::Holy: element = loot::statOf(gearStats_, "holyPct"); break;
+        case combat::DamageType::Shadow: element = loot::statOf(gearStats_, "shadowPct"); break;
+        default: break;
+    }
+    weapon_.damage *= 1.f + element;
+    // Negative `enemyDefPct` is armour penetration.
+    weapon_.damage *= 1.f - loot::statOf(gearStats_, "enemyDefPct");
+
+    const float fireRate = loot::statOf(gearStats_, "fireRatePct");
+    if (fireRate != 0.f) weapon_.fireRate = std::max(0.04f, weapon_.fireRate / (1.f + fireRate));
 }
 
 void GameRuntime::usePotion() {
@@ -2433,6 +3664,7 @@ void GameRuntime::actionState(int index, int target, ActionState& out) const {
     case ui::ActionKind::SpireEnter:
         if (spireMode_) { fail("Already inside the Spire"); return; }
         if (dead_) { fail("You are dead"); return; }
+        if (duelMode_) { fail("A duel is in progress"); return; }
         win();
         return;
     case ui::ActionKind::SpireExit:
@@ -2441,11 +3673,83 @@ void GameRuntime::actionState(int index, int target, ActionState& out) const {
         return;
     case ui::ActionKind::EquipItem:
         if (target < 0 || target >= (int)inventory_.size()) { fail("No such item"); return; }
+        if (inventory_[(size_t)target].isSocketable()) { fail("That is a gem or rune"); return; }
         win();
         return;
+    case ui::ActionKind::SocketGem: {
+        const int item = target / 1000;
+        const int socket = (target / 100) % 10;
+        const int gem = target % 100;
+        if (item < 0 || item >= (int)inventory_.size()) { fail("No such item"); return; }
+        if (gem < 0 || gem >= (int)inventory_.size()) { fail("No such gem"); return; }
+        if (item == gem) { fail("Pick a separate gem"); return; }
+        if (!inventory_[(size_t)item].isGear()) { fail("That item has no sockets"); return; }
+        if (!inventory_[(size_t)gem].isSocketable()) { fail("That is not a gem or rune"); return; }
+        if (socket < 0 || socket >= inventory_[(size_t)item].socketCount) { fail("No such socket"); return; }
+        if (!inventory_[(size_t)item].sockets[(size_t)socket].empty()) { fail("Socket already filled"); return; }
+        if (!loot::socketAccepts(inventory_[(size_t)item].kind, inventory_[(size_t)gem].baseId)) {
+            fail("That gem does not fit"); return;
+        }
+        win();
+        return;
+    }
+    case ui::ActionKind::UnsocketGem: {
+        const int item = target / 10;
+        const int socket = target % 10;
+        if (item < 0 || item >= (int)inventory_.size()) { fail("No such item"); return; }
+        if (socket < 0 || socket >= (int)inventory_[(size_t)item].sockets.size()) { fail("No such socket"); return; }
+        if (inventory_[(size_t)item].sockets[(size_t)socket].empty()) { fail("Socket is empty"); return; }
+        if ((int)inventory_.size() >= DI_MAX_INVENTORY) { fail("Inventory full"); return; }
+        win();
+        return;
+    }
+    case ui::ActionKind::EnchantItem: {
+        const int item = target / 100;
+        const int ench = target % 100;
+        if (item < 0 || item >= (int)inventory_.size()) { fail("No such item"); return; }
+        if (!inventory_[(size_t)item].isGear()) { fail("That item cannot be enchanted"); return; }
+        const auto& defs = loot::enchantDefs();
+        if (ench < 0 || ench >= (int)defs.size()) { fail("No such enchantment"); return; }
+        if (inventory_[(size_t)item].enchantId == defs[(size_t)ench].id &&
+            inventory_[(size_t)item].enchantTier >= 5) { fail("Already at the final tier"); return; }
+        if (gold_ < defs[(size_t)ench].cost) { fail("Not enough gold"); return; }
+        win();
+        return;
+    }
+    case ui::ActionKind::FuseGem: {
+        if (target < 0 || target >= (int)inventory_.size()) { fail("No such gem"); return; }
+        if (inventory_[(size_t)target].kind != "gem") { fail("That is not a gem"); return; }
+        int count = 0;
+        for (const auto& item : inventory_)
+            if (item.kind == "gem" && item.baseId == inventory_[(size_t)target].baseId) ++count;
+        if (count < 3) { fail("Need three identical gems"); return; }
+        win();
+        return;
+    }
+    case ui::ActionKind::SocketTool: {
+        const int socket = target / 100;
+        const int gem = target % 100;
+        if (gem < 0 || gem >= (int)inventory_.size()) { fail("No such gem"); return; }
+        if (!inventory_[(size_t)gem].isSocketable()) { fail("That is not a gem or rune"); return; }
+        const int sockets = toolSocketCount();
+        if (sockets <= 0) { fail("No tool equipped"); return; }
+        if (socket < 0 || socket >= sockets) { fail("No such socket"); return; }
+        if (!toolSocketId(socket).empty()) { fail("Socket already filled"); return; }
+        win();
+        return;
+    }
+    case ui::ActionKind::EnchantTool: {
+        if (equippedToolKey().empty()) { fail("No tool equipped"); return; }
+        const auto& defs = loot::enchantDefs();
+        if (target < 0 || target >= (int)defs.size()) { fail("No such enchantment"); return; }
+        if (gold_ < defs[(size_t)target].cost) { fail("Not enough gold"); return; }
+        win();
+        return;
+    }
     case ui::ActionKind::TravelRegion: {
         if (target < 0 || target >= regionCount()) { fail("No such region"); return; }
         if (spireMode_) { fail("Leave the Spire first"); return; }
+        if (duelMode_) { fail("A duel is in progress"); return; }
         if (travel_.travelling()) { fail("A trip is already underway"); return; }
         if (target != region_ && target >= unlockedRegions_) { fail("That region is still sealed"); return; }
         if (target == region_) { fail("You are already there"); return; }
@@ -2601,6 +3905,7 @@ void GameRuntime::actionState(int index, int target, ActionState& out) const {
     case ui::ActionKind::TravelBegin:
         if (target < 0 || target >= regionCount()) { fail("No such region"); return; }
         if (spireMode_) { fail("Leave the Spire first"); return; }
+        if (duelMode_) { fail("A duel is in progress"); return; }
         if (target >= unlockedRegions_) { fail("That region is still sealed"); return; }
         if (travel_.travelling()) { fail("A trip is already underway"); return; }
         if (travel_.selected() < 0) { fail("Select a vehicle first"); return; }
@@ -2622,6 +3927,7 @@ void GameRuntime::actionState(int index, int target, ActionState& out) const {
     case ui::ActionKind::ShipLaunch:
         if (!ship_.ready()) { fail("The ship is not space-worthy yet"); return; }
         if (spireMode_) { fail("Leave the Spire first"); return; }
+        if (duelMode_) { fail("A duel is in progress"); return; }
         if (travel_.travelling()) { fail("A trip is already underway"); return; }
         if (target < 0 || target >= planetCount()) { fail("No such planet on the chart"); return; }
         win();
@@ -2679,6 +3985,117 @@ void GameRuntime::actionState(int index, int target, ActionState& out) const {
         win();
         return;
     }
+    case ui::ActionKind::DuelStart:
+        if (!bootDone_) { fail("No run in progress"); return; }
+        if (dead_) { fail("You are dead"); return; }
+        if (duelMode_) { fail("A duel is already underway"); return; }
+        if (spireMode_) { fail("Leave the Spire first"); return; }
+        if (target < 0 || target >= duelOpponentCount()) { fail("No such duelist"); return; }
+        win();
+        return;
+    case ui::ActionKind::DuelExit:
+        if (!duelMode_) { fail("No duel underway"); return; }
+        win();
+        return;
+    case ui::ActionKind::SkillRank: {
+        if (target < 0 || target >= DI_MAX_ABILITIES) { fail("No such skill slot"); return; }
+        const std::string& id = loadout_.active[(size_t)target].skillId;
+        const auto* def = id.empty() ? nullptr : progression::SkillLibrary::instance().find(id);
+        if (!def) { fail("That slot has no skill"); return; }
+        if (skillPoints_ <= 0) { fail("No skill points"); return; }
+        if (loadout_.active[(size_t)target].rank >= def->maxRank - 1) {
+            fail("That skill is already mastered");
+            return;
+        }
+        win();
+        return;
+    }
+    case ui::ActionKind::SkillRespec:
+        if (dead_) { fail("You are dead"); return; }
+        {
+            bool spent = false;
+            for (const auto& active : loadout_.active) {
+                if (active.rank > 0) { spent = true; break; }
+            }
+            if (!spent) { fail("No skill ranks to refund"); return; }
+        }
+        win();
+        return;
+    case ui::ActionKind::ParagonSpend: {
+        if (paragonPoints_ <= 0) { fail("No paragon points"); return; }
+        int cursor = 0;
+        for (const auto& board : progression::ParagonSystem::instance().boards()) {
+            for (const auto& node : board.nodes) {
+                if (cursor++ != target) continue;
+                auto spent = paragonSpent_;
+                int available = paragonPoints_;
+                if (!progression::ParagonSystem::instance().spend(
+                        board.id, node.id, available, spent)) {
+                    fail("Allocate an adjacent node first");
+                    return;
+                }
+                win();
+                return;
+            }
+        }
+        fail("No such paragon node");
+        return;
+    }
+    case ui::ActionKind::ParagonRespec:
+        if (paragonSpent_.empty()) { fail("No paragon points allocated"); return; }
+        win();
+        return;
+    case ui::ActionKind::ParagonSocket: {
+        int cursor = 0;
+        for (const auto& board : progression::ParagonSystem::instance().boards()) {
+            for (const auto& node : board.nodes) {
+                if (cursor++ != target) continue;
+                if (node.kind != progression::ParagonNodeKind::GlyphSocket) {
+                    fail("That node is not a glyph socket");
+                    return;
+                }
+                win();
+                return;
+            }
+        }
+        fail("No such paragon node");
+        return;
+    }
+    case ui::ActionKind::ExploreWilds:
+        if (dead_) { fail("You are dead"); return; }
+        if (openWorldMode_) { fail("Already in the wilds"); return; }
+        win();
+        return;
+    case ui::ActionKind::ReturnCampaign:
+        if (dead_) { fail("You are dead"); return; }
+        if (!openWorldMode_) { fail("Already in the campaign"); return; }
+        win();
+        return;
+    case ui::ActionKind::ChoosePerk: {
+        if ((int)chosenPerks_.size() >= perkSlots()) { fail("No perk slots available"); return; }
+        const auto& all = progression::PerkLibrary::instance().all();
+        if (target < 0 || target >= (int)all.size()) { fail("No such perk"); return; }
+        if (std::find(chosenPerks_.begin(), chosenPerks_.end(), all[(size_t)target].id) != chosenPerks_.end()) {
+            fail("Perk already chosen");
+            return;
+        }
+        win();
+        return;
+    }
+    case ui::ActionKind::TameAnimal: {
+        if (target < 0 || target >= (int)animals::species().size()) { fail("No such animal"); return; }
+        const auto& a = animals::species()[(size_t)target];
+        if (!a.tameable) { fail("That animal cannot be tamed"); return; }
+        if (a.biome != region_) { fail("That animal is not native here"); return; }
+        if (level_ < a.levelReq) { fail("Level too low"); return; }
+        if (gold_ < a.goldCost) { fail("Not enough gold"); return; }
+        if (std::find(tamedAnimals_.begin(), tamedAnimals_.end(), a.id) != tamedAnimals_.end()) {
+            fail("Already tamed");
+            return;
+        }
+        win();
+        return;
+    }
     case ui::ActionKind::Count:
     default:
         fail("Unknown action");
@@ -2699,6 +4116,16 @@ bool GameRuntime::invokeAction(int index, int target) {
     case ui::ActionKind::SpireEnter: startSpire(); return true;
     case ui::ActionKind::SpireExit: exitSpire(); return true;
     case ui::ActionKind::EquipItem: equipItem(target); return true;
+    case ui::ActionKind::SocketGem:
+        return socketGem(target / 1000, (target / 100) % 10, target % 100);
+    case ui::ActionKind::UnsocketGem:
+        return unsocketGem(target / 10, target % 10);
+    case ui::ActionKind::EnchantItem:
+        return enchantItem(target / 100, target % 100);
+    case ui::ActionKind::FuseGem: return fuseGems(target);
+    case ui::ActionKind::SocketTool:
+        return socketTool(target % 100, target / 100);
+    case ui::ActionKind::EnchantTool: return enchantTool(target);
     case ui::ActionKind::TravelRegion: travel(target); return true;
     case ui::ActionKind::FishCast: fishingCast(true); fishingCast(false); return true;
     case ui::ActionKind::FishHook: fishingHook(); return true;
@@ -2730,6 +4157,17 @@ bool GameRuntime::invokeAction(int index, int target) {
     case ui::ActionKind::FactionDonate: return factionDonate(target, 0);
     case ui::ActionKind::FateDraw: return fateDraw();
     case ui::ActionKind::GodOffer: return pantheonOffer(target);
+    case ui::ActionKind::DuelStart: return startDuel(target);
+    case ui::ActionKind::DuelExit: leaveDuel(); return true;
+    case ui::ActionKind::SkillRank: return rankSkill(target);
+    case ui::ActionKind::SkillRespec: respecSkills(); return true;
+    case ui::ActionKind::ParagonSpend: return paragonSpend(target);
+    case ui::ActionKind::ParagonRespec: paragonRespec(); return true;
+    case ui::ActionKind::ParagonSocket: return paragonSocket(target);
+    case ui::ActionKind::TameAnimal: return animalTame(target);
+    case ui::ActionKind::ChoosePerk: return choosePerk(target);
+    case ui::ActionKind::ExploreWilds: enterOpenWorld(); return true;
+    case ui::ActionKind::ReturnCampaign: exitOpenWorld(); return true;
     case ui::ActionKind::Count:
     default: return false;
     }
@@ -3102,6 +4540,9 @@ int GameRuntime::buildIncome() {
 
 // Gathering
 void GameRuntime::rebuildGatherSites() {
+    // The outdoors owns its node sites; campaign regeneration must not
+    // overwrite the streamed ones.
+    if (openWorldMode_) return;
     const int key = region_ * 16 + std::min(3, stage_) + (spireMode_ ? 64 : 0);
     if (key == gatherSiteKey_) return;
     gatherSiteKey_ = key;
@@ -3230,6 +4671,22 @@ bool GameRuntime::huntingBegin(int quarryIndex, int approach) {
         return false;
     }
     toast(DI_EVENT_INFO, "Hunting %s", all[(size_t)quarryIndex].name.c_str());
+    return true;
+}
+
+bool GameRuntime::animalTame(int speciesIndex) {
+    if (speciesIndex < 0 || speciesIndex >= (int)animals::species().size()) return false;
+    const auto& a = animals::species()[(size_t)speciesIndex];
+    if (!a.tameable || a.levelReq > level_ || gold_ < a.goldCost) return false;
+    if (a.biome != region_) return false;
+    if (std::find(tamedAnimals_.begin(), tamedAnimals_.end(), a.id) != tamedAnimals_.end())
+        return false;
+    gold_ -= a.goldCost;
+    tamedAnimals_.push_back(a.id);
+    toast(DI_EVENT_INFO, "%s joins your pack.", a.name.c_str());
+    postSound(audio::Sound::LevelUp, player_.position(), 0.6f, 1.1f);
+    buildLoadout();
+    saveDirtyTimer_ = 4.f;
     return true;
 }
 
@@ -3369,6 +4826,34 @@ void GameRuntime::fishingReel(bool held) {
 bool GameRuntime::fishingResolve(bool keep) {
     int gold = 0;
     if (!fishing_.resolve(keep, &gold)) return false;
+
+    // The caught species' authored crafting drop is real: scales, oils and
+    // herbs enter the gathering pack; a jewel drop becomes a socketable gem.
+    const std::string dropId = fishing_.lastDropId();
+    const int dropCount = fishing_.lastDropCount();
+    if (!dropId.empty() && dropCount > 0) {
+        if (dropId.rfind("gem_", 0) == 0) {
+            loot::Item gem;
+            if (const loot::GemDef* def = loot::findGem(dropId)) {
+                gem.kind = "gem";
+                gem.baseId = def->id;
+                gem.name = def->name;
+            } else {
+                gem = roller_.rollGem(level_);
+            }
+            gem.slot = "socket";
+            gem.ilvl = level_;
+            gem.rarity = loot::Rarity::Common;
+            gem.uid = dropId + "_fish_" + std::to_string((uint64_t)inventory_.size());
+            if ((int)inventory_.size() < DI_MAX_INVENTORY) {
+                inventory_.push_back(std::move(gem));
+                toast(DI_EVENT_LOOT, "A jewel rolls free from the catch!");
+            }
+        } else {
+            gathering_.grantResource(dropId, dropCount);
+        }
+    }
+
     if (!keep && gold > 0) {
         gold_ += gold;
         factions_.addRep(2, 2);
@@ -3433,6 +4918,41 @@ void GameRuntime::updateFishing(float dt) {
 
 void GameRuntime::devUnlockAllRegions() { unlockedRegions_ = 5; }
 
+void GameRuntime::devGrantXp(int amount) { awardXp(amount); }
+void GameRuntime::devAddGold(int amount) { gold_ += std::max(0, amount); }
+
+int GameRuntime::devGrantLoot(int kind, int count) {
+    int granted = 0;
+    for (int i = 0; i < count && (int)inventory_.size() < DI_MAX_INVENTORY; ++i) {
+        loot::Item item = kind == 1 ? roller_.rollGem(level_)
+                        : kind == 2 ? roller_.rollRune(level_)
+                        : roller_.rollGear(level_);
+        inventory_.push_back(std::move(item));
+        ++granted;
+    }
+    return granted;
+}
+
+int GameRuntime::devGrantSocketable(const std::string& id, int count) {
+    const loot::GemDef* gem = loot::findGem(id);
+    const loot::RuneDef* rune = loot::findRune(id);
+    if (!gem && !rune) return 0;
+    int granted = 0;
+    for (int i = 0; i < count && (int)inventory_.size() < DI_MAX_INVENTORY; ++i) {
+        loot::Item item;
+        item.baseId = id;
+        item.kind = gem ? "gem" : "rune";
+        item.slot = "socket";
+        item.ilvl = level_;
+        item.rarity = loot::Rarity::Common;
+        item.name = gem ? gem->name : rune->name;
+        item.uid = id + "_dev_" + std::to_string((uint64_t)inventory_.size());
+        inventory_.push_back(std::move(item));
+        ++granted;
+    }
+    return granted;
+}
+
 void GameRuntime::devSetBossHealth(float fraction01) {
     if (bossIndex_ < 0 || (size_t)bossIndex_ >= enemies_.size()) return;
     Enemy& en = enemies_[(size_t)bossIndex_];
@@ -3450,7 +4970,8 @@ void GameRuntime::upsertRemotePlayer(uint64_t id, const char* name, int classId,
     for (auto& r : remotes_) {
         if (r.id != id) continue;
         r.pos = pos;
-        r.classId = std::max(0, std::min(4, classId));
+        const int classes = (int)progression::ClassRegistry::instance().all().size();
+        r.classId = std::max(0, std::min(std::max(0, classes - 1), classId));
         r.level = std::max(1, level);
         if (name && *name) {
             r.name = name;
@@ -3464,7 +4985,8 @@ void GameRuntime::upsertRemotePlayer(uint64_t id, const char* name, int classId,
     r.id = id;
     r.name = name ? name : "";
     if (r.name.size() > 23) r.name.resize(23);
-    r.classId = std::max(0, std::min(4, classId));
+    const int classes = (int)progression::ClassRegistry::instance().all().size();
+    r.classId = std::max(0, std::min(std::max(0, classes - 1), classId));
     r.level = std::max(1, level);
     r.pos = pos;
     r.renderPos = pos;
@@ -3536,6 +5058,23 @@ void GameRuntime::enterOpenWorld() {
     openWorldMode_ = true;
     hasNavGoal_ = false;
     navPath_.clear();
+    // The campaign instance does not follow the player outdoors: retire its
+    // enemies, boss, chests, portals, pickups and effects before streaming.
+    enemies_.clear();
+    boss_.reset();
+    bossIndex_ = -1;
+    chestProps_.clear();
+    portal_.alive = false;
+    spireExit_.alive = false;
+    pickups_.clear();
+    effects_.clear();
+    playerProj_.clear();
+    enemyProj_.clear();
+    worldSpawnedChunks_.clear();
+    worldPois_.clear();
+    gatherSpots_.clear();
+    gatherSiteIndices_.clear();
+    gatherSiteKey_ = -1;
     world_.update(0.f, 0.f);
     rebuildWorldGeometry();
     worldRevision_ = world_.streamRevision();
@@ -3550,6 +5089,235 @@ void GameRuntime::enterOpenWorld() {
         }
     }
     player_.setPosition(math::Vec3(sx, world_.heightAt(sx, sz), sz));
+    populateOpenWorld();
+}
+
+void GameRuntime::exitOpenWorld() {
+    if (!bootDone_) return;
+    openWorldMode_ = false;
+    worldPois_.clear();
+    worldSpawnedChunks_.clear();
+    gatherSpots_.clear();
+    gatherSiteIndices_.clear();
+    gatherSiteKey_ = -1;
+    generateLevel(region_, stage_, spireMode_);
+}
+
+// ===========================================================================
+// Open-world population (WS14)
+//
+// Chunks do not ship with entities. Each newly loaded chunk deterministically
+// seeds its own enemies, harvesting node and POI claims from the campaign seed
+// and its coordinates, so the outdoors is authored, reproducible and actually
+// populated rather than a counter.
+// ===========================================================================
+void GameRuntime::populateOpenWorld() {
+    if (!openWorldMode_ || !bootDone_) return;
+
+    const auto& allNodes = gathering::nodes();
+    auto unitOf = [](uint64_t v) {
+        return (float)((weatherMix(v) >> 11) * (1.0 / 9007199254740992.0));
+    };
+
+    for (const auto& entry : world_.loadedChunks()) {
+        const world::WorldChunk& ch = entry.second;
+        if (!worldSpawnedChunks_.insert({ ch.cx, ch.cy }).second) continue;
+
+        const uint64_t h = campaignSeed_ ^
+            ((uint64_t)(uint32_t)ch.cx * 0x9E3779B97F4A7C15ULL) ^
+            ((uint64_t)(uint32_t)ch.cy * 0xC2B2AE3D27D4EB4FULL);
+
+        // Enemies: one or two per dry chunk, on a standable point.
+        const int count = (ch.hasWater ? 0 : 1) + (int)(h % 2u);
+        for (int e = 0; e < count && (int)enemies_.size() < 48; ++e) {
+            const uint64_t eh = weatherMix(h + (uint64_t)e * 0x9E3779B1u);
+            const float x = ((float)ch.cx + 0.08f + 0.84f * unitOf(eh)) *
+                            world::OpenWorld::kChunkSize;
+            const float z = ((float)ch.cy + 0.08f + 0.84f * unitOf(eh >> 17)) *
+                            world::OpenWorld::kChunkSize;
+            if (!world_.standableAt(x, z)) continue;
+            const int arch = (int)((eh >> 33) % 4u);
+            spawnWorldEnemy(math::Vec3(x, world_.heightAt(x, z), z), arch,
+                            (eh % 23u) == 0u);
+        }
+
+        // Harvesting: a real node site with a regional authored resource.
+        if (!ch.hasWater && ((h >> 7) & 1u)) {
+            const uint64_t nh = weatherMix(h ^ 0xA5A5A5A5ULL);
+            const float x = ((float)ch.cx + 0.2f + 0.6f * unitOf(nh)) *
+                            world::OpenWorld::kChunkSize;
+            const float z = ((float)ch.cy + 0.2f + 0.6f * unitOf(nh >> 19)) *
+                            world::OpenWorld::kChunkSize;
+            if (world_.standableAt(x, z) && !allNodes.empty()) {
+                std::vector<int> regional;
+                for (int i = 0; i < (int)allNodes.size(); ++i)
+                    if (allNodes[(size_t)i].region == region_) regional.push_back(i);
+                if (regional.empty())
+                    for (int i = 0; i < (int)allNodes.size(); ++i) regional.push_back(i);
+                gatherSpots_.push_back(math::Vec3(x, world_.heightAt(x, z), z));
+                gatherSiteIndices_.push_back(
+                    regional[(size_t)((nh >> 5) % regional.size())]);
+            }
+        }
+
+        // Points of interest: the chunk's authored POIs become claimable state
+        // whose reward is persisted by stable key, not by vector position.
+        for (int pi = 0; pi < (int)ch.pois.size(); ++pi) {
+            const world::WorldPoi& poi = ch.pois[(size_t)pi];
+            WorldPoiState st;
+            st.pos = math::Vec3(poi.x, world_.heightAt(poi.x, poi.z), poi.z);
+            st.name = poi.name.empty() ? "Landmark" : poi.name;
+            st.cx = ch.cx;
+            st.cy = ch.cy;
+            st.index = pi;
+            st.key = std::to_string(ch.cx) + ":" + std::to_string(ch.cy) + ":" +
+                     std::to_string(pi);
+            st.claimed = openWorldClaims_.count(st.key) > 0;
+            if (st.claimed) world_.markPoiVisited(ch.cx, ch.cy, pi);
+            worldPois_.push_back(std::move(st));
+        }
+    }
+    // A dry starting island can roll few chunks; guarantee the first visit has
+    // something to fight and something to see.
+    if (enemies_.empty() && world_.standableAt(player_.position().x, player_.position().z)) {
+        const math::Vec3 p = player_.position();
+        for (int i = 0; i < 2; ++i) {
+            const float a = 6.28318f * (float)i / 2.f + 0.7f;
+            spawnWorldEnemy(math::Vec3(p.x + std::cos(a) * 7.f, p.y, p.z + std::sin(a) * 7.f),
+                            i % 4, false);
+        }
+    }
+}
+
+void GameRuntime::spawnWorldEnemy(const math::Vec3& pos, int arch, bool elite) {
+    const auto& all = archetypes();
+    if (all.empty()) return;
+    arch = std::max(0, std::min((int)all.size() - 1, arch));
+    const Archetype& A = all[(size_t)arch];
+    const RegionArt& R = artFor(region_);
+    const float lv = (float)std::max(1, level_);
+
+    Enemy en;
+    en.arch = arch;
+    en.e.typeId = R.mob[archetypeSkin(arch)];
+    en.e.position = pos;
+    en.e.position.y = 0.f;
+    en.e.stats.ranged = A.ranged;
+    en.e.stats.maxHp = 40.f * (1.f + 0.22f * (lv - 1.f)) * A.hpMul * affixHp_;
+    en.e.stats.hp = en.e.stats.maxHp;
+    en.e.stats.dmg = 6.f * (1.f + 0.15f * (lv - 1.f)) * A.dmgMul * affixDmg_;
+    en.e.stats.speed = A.speed * (1.f + lv * 0.01f);
+    en.e.stats.aggroRange = A.ranged ? 24.f : 18.f;
+    en.e.stats.attackRange = A.attackRange;
+    en.e.stats.attackCd = 1.2f;
+    en.e.stats.fireRate = A.ranged ? 1.7f : 1.0f;
+    en.e.stats.projSpeed = 25.f;
+    en.e.stats.state = combat::AIState::Idle;
+    en.e.fireTimer = rng_.rangeF(0.2f, 1.4f);
+    en.e.targetDir = math::Vec3(1, 0, 0);
+    for (int r = 0; r < 7; ++r) en.resist[r] = A.resist[r];
+    en.elite = elite;
+    if (elite) {
+        en.e.stats.maxHp *= 3.f;
+        en.e.stats.hp = en.e.stats.maxHp;
+        en.e.stats.dmg *= 1.6f;
+        en.e.stats.speed *= 1.1f;
+    }
+    en.xp = (10.f + lv * 5.f) * (elite ? 3.f : 1.f) * A.hpMul;
+    en.goldMin = 2.f + lv * 1.2f;
+    en.goldMax = 5.f + lv * 2.6f;
+    enemies_.push_back(en);
+}
+
+int GameRuntime::activeEnemyCount() const {
+    int n = 0;
+    for (const auto& en : enemies_)
+        if (en.corpseTimer <= 0.f && en.e.stats.state != combat::AIState::Dead) ++n;
+    return n;
+}
+
+bool GameRuntime::nearWorldPoi() const {
+    const math::Vec3 pp = player_.position();
+    for (const auto& poi : worldPois_) {
+        if (poi.claimed) continue;
+        if ((poi.pos - pp).length() < 4.f) return true;
+    }
+    return false;
+}
+
+bool GameRuntime::devTeleportToWorldNode(int site) {
+    if (site < 0 || site >= (int)gatherSpots_.size()) return false;
+    player_.setPosition(gatherSpots_[(size_t)site]);
+    return true;
+}
+
+bool GameRuntime::devTeleportToWorldPoi(int index) {
+    if (index < 0 || index >= (int)worldPois_.size()) return false;
+    player_.setPosition(worldPois_[(size_t)index].pos);
+    return true;
+}
+
+void GameRuntime::devSpawnTrainingDummy(float distance) {
+    const math::Vec3 aim = player_.aimDir();
+    math::Vec3 pos = player_.position() + aim * std::max(1.f, distance);
+    pos.y = 0.f;
+    spawnWorldEnemy(pos, 0, false);
+}
+
+bool GameRuntime::devAssignSkill(int slot, const std::string& id) {
+    if (slot < 0 || slot >= DI_MAX_ABILITIES) return false;
+    const auto* def = progression::SkillLibrary::instance().find(id);
+    if (!def || !progression::LoadoutManager::fitsSlot(*def, slot)) return false;
+    loadout_.active[(size_t)slot].skillId = id;
+    loadout_.active[(size_t)slot].rank = 0;
+    loadout_.active[(size_t)slot].cdTimer = 0.f;
+    abilityCdMax_[(size_t)slot] = def->cooldown;
+    abilityCd_[(size_t)slot] = 0.f;
+    resource_.current = resource_.maximum;
+    return true;
+}
+
+void GameRuntime::devClearEnemies() {
+    enemies_.clear();
+    boss_.reset();
+    bossIndex_ = -1;
+}
+
+void GameRuntime::devSetPlayerHealth(float fraction01) {
+    player_.stats().health = player_.stats().maxHealth *
+                             std::max(0.01f, std::min(1.f, fraction01));
+}
+
+float GameRuntime::devPlayerHealthFraction() const {
+    const float maxHealth = player_.stats().maxHealth;
+    return maxHealth > 0.f ? player_.stats().health / maxHealth : 0.f;
+}
+
+float GameRuntime::devNearestEnemyHealthFraction() const {
+    const math::Vec3 pp = player_.position();
+    const Enemy* best = nullptr;
+    float bestDist = 1e9f;
+    for (const auto& en : enemies_) {
+        if (en.corpseTimer > 0.f || en.e.stats.state == combat::AIState::Dead) continue;
+        const float d = (en.e.position - pp).lengthSq();
+        if (d < bestDist) { bestDist = d; best = &en; }
+    }
+    if (!best || best->e.stats.maxHp <= 0.f) return 0.f;
+    return best->e.stats.hp / best->e.stats.maxHp;
+}
+
+bool GameRuntime::devSetNearestEnemyHealth(float fraction01) {
+    const math::Vec3 pp = player_.position();
+    Enemy* best = nullptr;
+    float bestDist = 1e9f;
+    for (auto& en : enemies_) {
+        if (en.corpseTimer > 0.f || en.e.stats.state == combat::AIState::Dead) continue;
+        const float d = (en.e.position - pp).lengthSq();
+        if (d < bestDist) { bestDist = d; best = &en; }
+    }
+    if (!best) return false;
+    best->e.stats.hp = best->e.stats.maxHp * std::max(0.f, std::min(1.f, fraction01));
+    return true;
 }
 
 void GameRuntime::rebuildWorldGeometry() {
@@ -3611,6 +5379,21 @@ void GameRuntime::rebuildInstances() {
     instAdd_.clear();
 
     const RegionArt& R = artFor(region_);
+
+    // ---- cinematic boss arena props --------------------------------------
+    if (bossEncounter_) {
+        for (const auto& prop : bossEncounter_->props) {
+            const uint32_t col = withAlpha(rgb((uint8_t)std::min(255.f, prop.lightColor.x * 255.f),
+                                               (uint8_t)std::min(255.f, prop.lightColor.y * 255.f),
+                                               (uint8_t)std::min(255.f, prop.lightColor.z * 255.f)), 255);
+            auto& target = prop.isLightSource ? instAdd_ : instOpaque_;
+            target.push_back(mkInst(prop.position.x, prop.position.y, prop.position.z, prop.yaw,
+                                    prop.scale, prop.scale * 1.8f, prop.scale, col,
+                                    prop.isLightSource ? 1.2f : 0.f,
+                                    prop.isLightSource ? DI_MESH_CYLINDER : DI_MESH_BOX,
+                                    prop.isLightSource ? DI_FLAG_UNLIT : 0));
+        }
+    }
 
     // ---- fishing spots ----------------------------------------------------
     // Named water's-edge spots for the current level: a still blue pool with a
@@ -3988,6 +5771,8 @@ bool GameRuntime::fillHud(DIHud& out) const {
     out.level = level_;
     out.gold = gold_;
     out.skillPoints = skillPoints_;
+    out.paragonLevel = paragonLevel_;
+    out.paragonPoints = paragonPoints_;
     out.region = region_;
     out.unlockedRegions = unlockedRegions_;
     out.kills = kills_;
@@ -4167,20 +5952,51 @@ bool GameRuntime::inventoryItem(int index, DIItem& out) const {
     const loot::Item& it = inventory_[(size_t)index];
     std::memset(&out, 0, sizeof(out));
     copyStr(out.name, sizeof(out.name), it.name);
+    copyStr(out.baseId, sizeof(out.baseId), it.baseId);
     out.rarity = (int32_t)it.rarity;
     out.ilvl = it.ilvl;
     out.damage = it.damage;
-    out.equipped = (index == equippedIdx_) ? 1 : 0;
+    out.equipped = (index == equippedIdx_ ||
+                    std::find(gearEquipped_.begin(), gearEquipped_.end(), index) != gearEquipped_.end())
+                       ? 1 : 0;
     out.sockets = (int32_t)it.socketCount;
+    out.kind = it.kind == "weapon" ? 0 : it.kind == "armor" ? 1 : it.kind == "trinket" ? 2
+             : it.kind == "gem" ? 3 : it.kind == "rune" ? 4 : 5;
+    out.slot = -1;
+    for (int slot = 0; slot < GearSlotCount; ++slot)
+        if (equippedGearIndex(slot) == index) out.slot = slot;
+    out.socketFilled = 0;
+    for (const auto& id : it.sockets) if (!id.empty()) ++out.socketFilled;
+    copyStr(out.enchant, sizeof(out.enchant), it.enchantId);
+    for (int i = 0; i < 4; ++i) {
+        const std::string id = i < (int)it.sockets.size() ? it.sockets[(size_t)i] : std::string();
+        copyStr(out.socketed[i], sizeof(out.socketed[i]), id);
+    }
 
     std::string detail;
     for (const auto& a : it.affixes) {
         if (!detail.empty()) detail += ", ";
         detail += a.name;
     }
+    if (it.defense > 0.f) {
+        if (!detail.empty()) detail += " · ";
+        detail += std::to_string((int)std::lround(it.defense)) + " armour";
+    }
     if (it.socketCount > 0) {
         if (!detail.empty()) detail += " · ";
         detail += std::to_string(it.socketCount) + " socket" + (it.socketCount == 1 ? "" : "s");
+    }
+    std::string word;
+    (void)loot::itemStats(it, &word);
+    if (!word.empty()) {
+        if (!detail.empty()) detail += " · ";
+        detail += word;
+    }
+    if (!it.enchantId.empty()) {
+        if (const loot::EnchantDef* ench = loot::findEnchant(it.enchantId)) {
+            if (!detail.empty()) detail += " · ";
+            detail += ench->name + " " + std::to_string(it.enchantTier);
+        }
     }
     copyStr(out.detail, sizeof(out.detail), detail);
     return true;
@@ -4228,7 +6044,8 @@ bool GameRuntime::loadSave() {
     if (version < 3 || version > kVersion) return false;
 
     try {
-        classId_       = std::max(0, std::min(4, j.value("classId", 0)));
+        const int savedClassCount = (int)progression::ClassRegistry::instance().all().size();
+        classId_       = std::max(0, std::min(std::max(0, savedClassCount - 1), j.value("classId", 0)));
         campaignSeed_  = j.value("seed", (uint64_t)campaignSeed_);
         rng_.setState(j.value("rng", rng_.state()));
         world_.reset(campaignSeed_);
@@ -4238,6 +6055,17 @@ bool GameRuntime::loadSave() {
             // world simply starts from its persisted seed and current centre.
             (void)world_.fromJson(j["world"], worldError);
         }
+        // Outdoor POI claims are keyed by chunk/POI, so they survive streaming
+        // and paid landmarks never pay twice after a reload.
+        openWorldClaims_.clear();
+        if (const auto it = j.find("openWorldClaims");
+            it != j.end() && it->is_array()) {
+            for (const auto& value : *it)
+                if (value.is_string()) openWorldClaims_.insert(value.get<std::string>());
+        }
+        openWorldMode_ = false;
+        worldPois_.clear();
+        worldSpawnedChunks_.clear();
         region_        = std::max(0, std::min(4, j.value("region", 0)));
         stage_         = std::max(0, std::min(3, j.value("stage", 0)));
         unlockedRegions_ = std::max(1, std::min(5, j.value("unlocked", 1)));
@@ -4264,17 +6092,71 @@ bool GameRuntime::loadSave() {
             for (const auto& e : j["inventory"]) {
                 loot::Item it;
                 it.baseId = e.value("b", "pistol");
-                it.kind = "weapon";
+                it.kind = e.value("k", std::string("weapon"));
+                it.slot = e.value("s", it.kind == "weapon" ? std::string("weapon") : std::string());
                 it.rarity = (loot::Rarity)std::max(0, std::min(5, e.value("r", 0)));
                 it.ilvl = std::max(1, e.value("i", 1));
                 it.damage = (float)e.value("d", 10.0);
+                it.defense = (float)e.value("df", 0.0);
                 it.name = e.value("n", std::string("Item"));
-                it.socketCount = loot::socketsFor(it.rarity);
+                it.enchantId = e.value("e", std::string());
+                it.enchantTier = std::max(0, std::min(5, e.value("et", 0)));
+                if (it.isGear()) {
+                    it.socketCount = loot::socketsFor(it.rarity);
+                } else {
+                    it.socketCount = 0;
+                }
                 it.sockets.assign((size_t)it.socketCount, "");
-                inventory_.push_back(it);
+                if (e.contains("sk") && e["sk"].is_array()) {
+                    const auto& saved = e["sk"];
+                    for (int s = 0; s < it.socketCount && s < (int)saved.size(); ++s) {
+                        if (saved[(size_t)s].is_string())
+                            it.sockets[(size_t)s] = saved[(size_t)s].get<std::string>();
+                    }
+                }
+                inventory_.push_back(std::move(it));
             }
         }
         if (equippedIdx_ >= (int)inventory_.size()) equippedIdx_ = -1;
+
+        gearEquipped_.fill(-1);
+        if (j.contains("gear") && j["gear"].is_object()) {
+            const auto& gear = j["gear"];
+            equippedIdx_ = gear.value("weapon", equippedIdx_);
+            auto readSlot = [this](const nlohmann::json& block, const char* key) {
+                const int index = block.value(key, -1);
+                return (index >= 0 && index < (int)inventory_.size()) ? index : -1;
+            };
+            if (gear.contains("armor") && gear["armor"].is_object()) {
+                const auto& armor = gear["armor"];
+                gearEquipped_[SlotHead] = readSlot(armor, "head");
+                gearEquipped_[SlotChest] = readSlot(armor, "chest");
+                gearEquipped_[SlotLegs] = readSlot(armor, "legs");
+                gearEquipped_[SlotFeet] = readSlot(armor, "feet");
+            }
+            if (gear.contains("trinkets") && gear["trinkets"].is_object()) {
+                const auto& trinkets = gear["trinkets"];
+                gearEquipped_[SlotRing1] = readSlot(trinkets, "ring1");
+                gearEquipped_[SlotRing2] = readSlot(trinkets, "ring2");
+                gearEquipped_[SlotAmulet] = readSlot(trinkets, "amulet");
+            }
+        }
+        if (equippedIdx_ >= (int)inventory_.size()) equippedIdx_ = -1;
+
+        toolMods_.clear();
+        if (j.contains("toolMods") && j["toolMods"].is_object()) {
+            for (auto entry = j["toolMods"].begin(); entry != j["toolMods"].end(); ++entry) {
+                if (!entry.value().is_object()) continue;
+                ToolMod mod;
+                if (entry.value().contains("s") && entry.value()["s"].is_array()) {
+                    for (const auto& id : entry.value()["s"])
+                        if (id.is_string()) mod.sockets.push_back(id.get<std::string>());
+                }
+                mod.enchantId = entry.value().value("e", std::string());
+                mod.enchantTier = std::max(0, std::min(5, entry.value().value("et", 0)));
+                toolMods_[entry.key()] = std::move(mod);
+            }
+        }
 
         questRegion_ = -1;
         setupQuests(region_);
@@ -4368,6 +6250,58 @@ bool GameRuntime::loadSave() {
                 fishing_.deserialize(j["fishing"].dump());
             }
         }
+        hasSavedLoadout_ = false;
+        savedSkillIds_.fill(std::string());
+        savedSkillRanks_.fill(-1);
+        tamedAnimals_.clear();
+        chosenPerks_.clear();
+        if (j.contains("perks") && j["perks"].is_array()) {
+            for (const auto& value : j["perks"])
+                if (value.is_string() && progression::PerkLibrary::instance().find(value.get<std::string>()))
+                    chosenPerks_.push_back(value.get<std::string>());
+        }
+        if (j.contains("animals") && j["animals"].is_array()) {
+            for (const auto& value : j["animals"])
+                if (value.is_string() && animals::find(value.get<std::string>()))
+                    tamedAnimals_.push_back(value.get<std::string>());
+        }
+        paragonLevel_ = std::max(0, j.value("paragonLevel", 0));
+        paragonPoints_ = std::max(0, j.value("paragonPoints", 0));
+        paragonSpent_.clear();
+        paragonSockets_.clear();
+        if (j.contains("paragonSpent") && j["paragonSpent"].is_object()) {
+            for (auto it = j["paragonSpent"].begin(); it != j["paragonSpent"].end(); ++it) {
+                if (it.value().is_number_integer() && it.value().get<int>() > 0)
+                    paragonSpent_[it.key()] = it.value().get<int>();
+            }
+        }
+        if (j.contains("paragonSockets") && j["paragonSockets"].is_object()) {
+            for (auto it = j["paragonSockets"].begin(); it != j["paragonSockets"].end(); ++it) {
+                if (it.value().is_string()) paragonSockets_[it.key()] = it.value().get<std::string>();
+            }
+        }
+        refreshParagonStats();
+        if (j.contains("skillLoadout") && j["skillLoadout"].is_array()) {
+            const auto& rows = j["skillLoadout"];
+            for (int i = 0; i < 6 && i < (int)rows.size(); ++i) {
+                const auto& row = rows[(size_t)i];
+                if (!row.is_object()) continue;
+                savedSkillIds_[(size_t)i] = row.value("id", std::string());
+                savedSkillRanks_[(size_t)i] = row.value("rank", 0);
+            }
+            hasSavedLoadout_ = true;
+        }
+        duelResumePending_ = false;
+        if (j.contains("duel") && j["duel"].is_object()) {
+            const auto& d = j["duel"];
+            duelResumeOpponent_ = d.value("opponent", std::string());
+            duelResumePlayerWins_ = std::max(0, d.value("playerWins", 0));
+            duelResumeOpponentWins_ = std::max(0, d.value("opponentWins", 0));
+            duelResumeRound_ = std::max(1, d.value("round", 1));
+            duelResumePlayerHealth_ = (float)d.value("playerHealth", 1.0);
+            duelResumeOpponentHealth_ = (float)d.value("opponentHealth", 1.0);
+            duelResumePending_ = !duelResumeOpponent_.empty();
+        }
         return true;
     } catch (...) {
         return false;
@@ -4400,10 +6334,58 @@ std::string GameRuntime::buildSaveJson(bool pretty) const {
     j["audioMuted"] = audio_.muted();
 
     json inv = json::array();
-    for (const auto& it : inventory_)
-        inv.push_back({ { "b", it.baseId }, { "r", (int)it.rarity }, { "i", it.ilvl },
-                        { "d", it.damage }, { "n", it.name } });
+    for (const auto& it : inventory_) {
+        json row = { { "b", it.baseId }, { "r", (int)it.rarity }, { "i", it.ilvl },
+                     { "d", it.damage }, { "n", it.name }, { "k", it.kind },
+                     { "s", it.slot }, { "df", it.defense } };
+        if (it.socketCount > 0) row["sk"] = it.sockets;
+        if (!it.enchantId.empty()) {
+            row["e"] = it.enchantId;
+            row["et"] = it.enchantTier;
+        }
+        inv.push_back(std::move(row));
+    }
     j["inventory"] = inv;
+
+    json gear = json::object();
+    gear["weapon"] = equippedIdx_;
+    gear["armor"] = { { "head", gearEquipped_[SlotHead] },
+                       { "chest", gearEquipped_[SlotChest] },
+                       { "legs", gearEquipped_[SlotLegs] },
+                       { "feet", gearEquipped_[SlotFeet] } };
+    gear["trinkets"] = { { "ring1", gearEquipped_[SlotRing1] },
+                          { "ring2", gearEquipped_[SlotRing2] },
+                          { "amulet", gearEquipped_[SlotAmulet] } };
+    j["gear"] = gear;
+
+    json mods = json::object();
+    for (const auto& [key, mod] : toolMods_) {
+        json row = { { "s", mod.sockets } };
+        if (!mod.enchantId.empty()) {
+            row["e"] = mod.enchantId;
+            row["et"] = mod.enchantTier;
+        }
+        mods[key] = std::move(row);
+    }
+    j["toolMods"] = mods;
+
+    json skills = json::array();
+    for (const auto& active : loadout_.active) {
+        skills.push_back({ { "id", active.skillId }, { "rank", active.rank } });
+    }
+    j["skillLoadout"] = skills;
+
+    j["animals"] = tamedAnimals_;
+    j["perks"] = chosenPerks_;
+
+    j["paragonLevel"] = paragonLevel_;
+    j["paragonPoints"] = paragonPoints_;
+    json parSpent = json::object();
+    for (const auto& [id, points] : paragonSpent_) parSpent[id] = points;
+    j["paragonSpent"] = parSpent;
+    json parSockets = json::object();
+    for (const auto& [node, glyph] : paragonSockets_) parSockets[node] = glyph;
+    j["paragonSockets"] = parSockets;
 
     json qs = json::object();
     for (const auto& q : quests_)
@@ -4426,6 +6408,20 @@ std::string GameRuntime::buildSaveJson(bool pretty) const {
     j["compendium"] = compendium_.serialize();
     j["assets"] = { { "seed", (unsigned)assetSeed_ }, { "props", propCount() } };
     j["world"] = world_.toJson();
+    j["openWorldClaims"] = openWorldClaims_;
+    if (duelMode_) {
+        float opponentHealth = 1.f;
+        if (duelEnemyIndex_ >= 0 && (size_t)duelEnemyIndex_ < enemies_.size())
+            opponentHealth = enemies_[(size_t)duelEnemyIndex_].e.stats.hp;
+        j["duel"] = {
+            { "opponent", duelOpponentId_ },
+            { "playerWins", duelPlayerWins_ },
+            { "opponentWins", duelOpponentWins_ },
+            { "round", duelRound_ },
+            { "playerHealth", player_.stats().health },
+            { "opponentHealth", opponentHealth },
+        };
+    }
 
     return pretty ? j.dump(2) : j.dump();
 }

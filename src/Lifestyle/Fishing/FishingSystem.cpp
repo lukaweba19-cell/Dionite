@@ -84,6 +84,16 @@ const RodDef& FishingSystem::rod() const {
     return rods[(size_t)std::max(0, std::min((int)rods.size() - 1, rodIndex_))];
 }
 
+void FishingSystem::setRodBonus(float luck, float power, float line) {
+    rodLuckBonus_ = luck;
+    rodPowerBonus_ = power;
+    rodLineBonus_ = line;
+}
+
+float FishingSystem::rodLuck() const { return rod().luck + rodLuckBonus_; }
+float FishingSystem::rodPower() const { return rod().power + rodPowerBonus_; }
+float FishingSystem::rodLine() const { return rod().line + rodLineBonus_; }
+
 const BaitDef* FishingSystem::bait() const {
     const auto& baits = FishDatabase::instance().baits();
     if (baitIndex_ < 0 || baitIndex_ >= (int)baits.size()) return nullptr;
@@ -256,8 +266,8 @@ void FishingSystem::update(float dt, const Context& context) {
             if (!hooked_) { phase_ = Phase::Idle; break; }
             fightTime_ += dt;
             const float fishPower = hooked_->power;
-            const float line = equipped.line;
-            const float reelPower = (equipped.power + context.powerBonus) * 0.55f;
+            const float line = rodLine();
+            const float reelPower = (rodPower() + context.powerBonus) * 0.55f;
             const float staminaFactor = 0.45f + stamina_ * 0.75f;
 
             if (reeling_) {
@@ -294,10 +304,9 @@ void FishingSystem::update(float dt, const Context& context) {
 const FishSpecies* FishingSystem::chooseSpecies(const Context& context) const {
     if (candidates_.empty()) return nullptr;
 
-    const RodDef& equipped = rod();
     const BaitDef* currentBait = bait();
     const int baitFamily = currentBait ? currentBait->familyBias : -1;
-    const float rarityLuck = equipped.luck + context.luckBonus + aquariumLuck()
+    const float rarityLuck = rodLuck() + context.luckBonus + aquariumLuck()
                            + (currentBait ? currentBait->rarityBonus : 0.f);
 
     // Pick a fish, then apply a luck re-roll: stronger rods and baits bias the
@@ -384,6 +393,8 @@ bool FishingSystem::resolve(bool keep, int* outGold) {
     if (phase_ != Phase::Landed || !hooked_) return false;
 
     const FishSpecies& species = *hooked_;
+    lastDropId_ = species.dropId;
+    lastDropCount_ = std::max(0, species.dropCount);
     const float weightFactor = species.minWeight > 0.f
         ? hookedWeight_ / std::max(0.01f, species.minWeight) : 1.f;
     int gold = (int)((float)species.basePrice * (0.7f + weightFactor * 0.5f));

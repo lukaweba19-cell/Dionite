@@ -27,6 +27,7 @@ $CXX -std=c++17 -O1 -g -Wall -Wextra -Werror \
     -Isrc -Isrc/external tests/content_verify.cpp src/Core/Content/ContentDb.cpp \
     src/Combat/Weapons/WeaponBase.cpp \
     src/Combat/Charms/CharmLibrary.cpp \
+    src/Loot/Items/ItemMods.cpp \
     -o build/dionite_content_verify
 build/dionite_content_verify
 

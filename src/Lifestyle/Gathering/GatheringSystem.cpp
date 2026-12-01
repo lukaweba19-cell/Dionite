@@ -107,12 +107,14 @@ bool GatheringSystem::begin(int nodeIndex, const Context& context) {
         return false;
     }
 
+    const ToolBonus& bonus = toolBonus(equipped_);
     activeNode_ = nodeIndex;
     phase_ = Phase::Gathering;
     outcome_ = Outcome::None;
     timer_ = 0.f;
     progress_ = 0.f;
-    duration_ = std::max(0.35f, node.gatherTime / std::max(0.5f, tool->speed));
+    duration_ = std::max(0.35f, node.gatherTime /
+                        std::max(0.5f, tool->speed * (1.f + bonus.speedPct)));
     rng_ = 0x9E3779B9u ^ (uint32_t)(nodeIndex * 2654435761u) ^ (uint32_t)(state.gathered * 131u);
     status_ = std::string("Gathering ") + node.name + "…";
     return true;
@@ -178,7 +180,8 @@ Outcome GatheringSystem::resolve(const Context& context) {
     rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5;
     const float roll = (float)(rng_ % 1000u) / 1000.f;
 
-    int units = node.baseYield + (def ? def->yieldBonus : 0);
+    const ToolBonus& toolBon = toolBonus(equipped_);
+    int units = node.baseYield + (def ? def->yieldBonus : 0) + toolBon.yieldBonus;
     if (context.yieldMultiplier > 1.f || !context.favoredResourceId.empty()) {
         float mult = context.yieldMultiplier;
         if (!context.favoredResourceId.empty() && node.id == context.favoredResourceId) {
@@ -195,7 +198,7 @@ Outcome GatheringSystem::resolve(const Context& context) {
     if (!node.rareId.empty() && def) {
         rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5;
         const float rareRoll = (float)(rng_ % 1000u) / 1000.f;
-        if (rareRoll < def->rareChance) {
+        if (rareRoll < def->rareChance + toolBon.rarePct) {
             addStack(node.rareId, 1);
             rare = true;
         }
@@ -236,6 +239,17 @@ int GatheringSystem::toolDurability(int toolDefIndex) const {
         if (owned.def == toolDefIndex) return owned.durability;
     }
     return 0;
+}
+
+void GatheringSystem::setToolBonus(int toolDefIndex, const ToolBonus& bonus) {
+    if (toolDefIndex < 0) return;
+    toolBonuses_[toolDefIndex] = bonus;
+}
+
+const ToolBonus& GatheringSystem::toolBonus(int toolDefIndex) const {
+    static const ToolBonus none;
+    const auto it = toolBonuses_.find(toolDefIndex);
+    return it == toolBonuses_.end() ? none : it->second;
 }
 
 const ToolDef* GatheringSystem::equippedDef() const {

@@ -24,11 +24,13 @@
 #include "World/DungeonGenerator/DungeonGenerator.h"
 #include "World/DungeonGenerator/DungeonMeshBuilder.h"
 #include "World/DungeonGenerator/NavGrid.h"
+#include "World/DungeonGenerator/CampaignLayouts.h"
 #include "World/OpenWorld/OpenWorld.h"
 #include "Combat/Weapons/WeaponBase.h"
 #include "Combat/Projectiles/Projectile.h"
 #include "Combat/AI/EnemyAI.h"
 #include "Combat/AI/BossAI.h"
+#include "Combat/AI/BossEncounter.h"
 #include "Combat/Effects/StatusEffect.h"
 #include "Combat/Feedback/FeedbackSystem.h"
 #include "Loot/Items/ItemBase.h"
@@ -38,6 +40,7 @@
 #include "Lifestyle/Fishing/FishingSystem.h"
 #include "Lifestyle/Pets/PetSystem.h"
 #include "Lifestyle/Hunting/HuntingSystem.h"
+#include "Lifestyle/Animals/AnimalDatabase.h"
 #include "Lifestyle/Gathering/GatheringSystem.h"
 #include "Lifestyle/Building/BuildingSystem.h"
 #include "Lifestyle/Vehicles/TravelSystem.h"
@@ -54,6 +57,11 @@
 #include "Progression/Levels/LevelSystem.h"
 #include "Progression/Classes/ClassRegistry.h"
 #include "Progression/Skills/LoadoutManager.h"
+#include "Progression/Paragon/ParagonSystem.h"
+#include "Progression/Perks/PerkLibrary.h"
+#include <set>
+#include <unordered_map>
+#include <utility>
 
 #include <memory>
 #include <string>
@@ -98,6 +106,38 @@ public:
     void equipItem(int index);
     void saveNow();
 
+    // -- Itemisation: armour, trinkets, sockets, runes, enchanting ----------
+    enum GearSlot : int {
+        SlotWeapon = 0, SlotHead, SlotChest, SlotLegs, SlotFeet,
+        SlotRing1, SlotRing2, SlotAmulet, GearSlotCount
+    };
+    /// Inventory index equipped in `slot`, or -1.
+    int  equippedGearIndex(int slot) const;
+    int  itemSocketCount(int itemIndex) const;
+    std::string itemSocketId(int itemIndex, int socketIndex) const;
+    /// Socket the gem/rune at `gemIndex` into `itemIndex`'s socket.
+    bool socketGem(int itemIndex, int socketIndex, int gemIndex);
+    bool unsocketGem(int itemIndex, int socketIndex);
+    /// Apply (or upgrade) the enchantment at `enchantIndex` on an item.
+    bool enchantItem(int itemIndex, int enchantIndex);
+    /// Fuse three identical loose gems into one of the next tier.
+    bool fuseGems(int gemIndex);
+    /// Socket/enchant the currently equipped gathering tool or fishing rod.
+    bool socketTool(int gemIndex, int socketIndex);
+    bool unsocketTool(int socketIndex);
+    bool enchantTool(int enchantIndex);
+    int  toolSocketCount() const;
+    std::string toolSocketId(int socketIndex) const;
+    /// The same operations for the equipped fishing rod.
+    bool socketRod(int gemIndex, int socketIndex);
+    bool unsocketRod(int socketIndex);
+    bool enchantRod(int enchantIndex);
+    int  rodSocketCount() const;
+    std::string rodSocketId(int socketIndex) const;
+    /// Aggregate defence from worn armour (flat, before level scaling).
+    float gearDefense() const { return gearDefense_; }
+    float gearStatValue(const std::string& stat) const;
+
     // -- Fishing ------------------------------------------------------------
     // Hold to charge a cast, release to cast; hook during the bite window;
     // hold to reel; then keep the catch or sell it. Fishing suspends combat
@@ -123,6 +163,8 @@ public:
     // -- Hunting ------------------------------------------------------------
     bool huntingBegin(int quarryIndex, int approach);
     bool huntingStrike();
+    bool animalTame(int speciesIndex);
+    int  tamedAnimalCount() const { return (int)tamedAnimals_.size(); }
     int  huntingSellTrophies();
     int  huntingSellMaterials();
     bool nearHuntingTracks() const;
@@ -160,14 +202,40 @@ public:
     /// Leave the dungeon instance and walk the streamed surface. The campaign
     /// remains available through the normal boot/travel paths.
     void enterOpenWorld();
+    void exitOpenWorld();
     bool openWorldMode() const { return openWorldMode_; }
     int  worldMeshCount() const { return (int)worldGeom_.size(); }
     int  worldWaterCount() const { return (int)worldWater_.size(); }
+    /// Open-world content actually present in the running simulation.
+    int  worldPoiCount() const { return (int)worldPois_.size(); }
+    int  worldClaimCount() const { return (int)openWorldClaims_.size(); }
+    int  worldNodeCount() const { return (int)gatherSpots_.size(); }
+    int  activeEnemyCount() const;
+    int  livePlayerProjectiles() const { return playerProj_.activeCount(); }
+    bool nearWorldPoi() const;
+    /// Places the player at a spawned open-world POI (verifier seam).
+    bool devTeleportToWorldPoi(int index);
+    bool devTeleportToWorldNode(int site);
+    /// Spawns one ordinary enemy at a distance from the player (verifier seam).
+    void devSpawnTrainingDummy(float distance);
+    /// Verifier seams for exercising each authored skill verb in isolation.
+    bool  devAssignSkill(int slot, const std::string& id);
+    void  devClearEnemies();
+    void  devSetPlayerHealth(float fraction01);
+    float devPlayerHealthFraction() const;
+    float devDamageMultiplier() const { return playerDamageMult(); }
+    float devNearestEnemyHealthFraction() const;
+    bool  devSetNearestEnemyHealth(float fraction01);
     int  currentWeather() const { return currentWeather_; }
     const std::vector<DIInstance>& worldWaterInstances() const { return worldWater_; }
     const std::vector<DIInstance>& worldSurfaceInstances() const { return worldGeom_; }
     /// Feet height in open-world mode (otherwise the dungeon floor).
     float playerY() const { return player_.position().y; }
+
+    /// Authored layout backing the current area (stable id, never an index).
+    const std::string& currentLayoutId() const { return currentLayoutId_; }
+    int  dungeonRoomCount() const { return (int)dungeon_.rooms.size(); }
+    int  dungeonTileCount() const { return (int)dungeon_.tiles.size(); }
 
     int  regionCount() const { return 5; }
     std::string regionName(int index) const;
@@ -275,8 +343,26 @@ public:
     // console). They only *set a condition*: every reward, quest, loot roll,
     // portal and region transition still runs through the normal code path.
     void devUnlockAllRegions();
+    void devGrantXp(int amount);
+    void devAddGold(int amount);
     void devSetBossHealth(float fraction01);
+    void devSetDuelOpponentHealth(float fraction01);
+    void devDamageDuelPlayer(float amount);
+    /// Put rolled gear (kind 0), gems (1) or runes (2) straight into the
+    /// inventory through the live loot roller. Returns how many were granted.
+    int  devGrantLoot(int kind, int count);
+    /// Put `count` copies of an authored gem/rune id into the inventory.
+    int  devGrantSocketable(const std::string& id, int count);
     math::Vec3 devPortalPosition() const { return portal_.pos; }
+
+    // -- Duels --------------------------------------------------------------
+    bool startDuel(int opponentIndex);
+    void leaveDuel();
+    bool duelActive() const { return duelMode_; }
+    int  duelPlayerWins() const { return duelPlayerWins_; }
+    int  duelOpponentWins() const { return duelOpponentWins_; }
+    int  duelRound() const { return duelRound_; }
+    int  duelOpponentCount() const;
 
     // -- Snapshots ----------------------------------------------------------
     bool fillCamera(DICamera& out) const;
@@ -328,6 +414,8 @@ private:
         float radius = 0.f;
         float damage = 0.f;
         bool  hitsPlayer = false;
+        bool  hitsEnemies = false;
+        combat::DamageType damageType = combat::DamageType::Physical;
         bool  fired = false;
     };
     struct Portal {
@@ -335,6 +423,19 @@ private:
         int kind = 0;              // 0 = exit/next stage, 1 = spire exit
         bool alive = false;
     };
+    struct WorldPoiState {
+        math::Vec3 pos;
+        std::string name;
+        std::string key;
+        int cx = 0, cy = 0, index = 0;
+        bool claimed = false;
+    };
+    std::vector<WorldPoiState> worldPois_;
+    std::set<std::string> openWorldClaims_;
+    std::set<std::pair<int, int>> worldSpawnedChunks_;
+    std::string currentLayoutId_;
+    float skillBuffTimer_ = 0.f;
+    float skillBuffPct_ = 0.f;
 
     void stepFixed(float dt);
     void generateLevel(int region, int stage, bool spire);
@@ -343,6 +444,15 @@ private:
     void setupBoss(const world::Dungeon& d, int region, int floorNo);
     void setupQuests(int region);
     void buildLoadout();
+    void applySavedLoadout();
+    bool rankSkill(int slot);
+    void respecSkills();
+    bool paragonSpend(int nodeIndex);
+    void paragonRespec();
+    bool paragonSocket(int nodeIndex);
+    void refreshParagonStats();
+    int perkSlots() const;
+    bool choosePerk(int index);
     void rebuildInstances();
     void rebuildWorldGeometry();
 
@@ -351,6 +461,12 @@ private:
     void updateCombat(float dt);
     void updateEnemies(float dtGame);
     void updateBoss(float dtGame);
+    void beginDuel(int opponentIndex, bool resumed);
+    void spawnDuelOpponent();
+    void resetDuelRound();
+    void resolveDuelRound(bool playerWon);
+    void endDuel(bool won);
+    bool restoreDuelFromSave();
     void updateProjectiles(float dtGame);
     void updatePickups(float dt);
     void updateEffects(float dt);
@@ -363,6 +479,22 @@ private:
     void rebuildHuntingTracks();
     void rebuildGatherSites();
     void applyPermanentBonuses();
+    void refreshGearBonuses();
+    void applyGearStatsToWeapon();
+    void populateOpenWorld();
+    void spawnWorldEnemy(const math::Vec3& pos, int arch, bool elite);
+    void removeInventoryItem(int index);
+    bool socketLifestyle(const std::string& key, const char* kind, int gemIndex,
+                         int socketIndex, const char* label);
+    bool unsocketLifestyle(const std::string& key, const char* label, int socketIndex);
+    bool enchantLifestyle(const std::string& key, int enchantIndex, const char* label);
+    std::string equippedToolKey() const;
+    struct ToolMod {
+        std::vector<std::string> sockets;
+        std::string enchantId;
+        int enchantTier = 0;
+    };
+    ToolMod& toolModFor(const std::string& key);
     int  regionFaction() const;
     gathering::Context gatheringContext() const;
     hunting::Context huntingContext() const;
@@ -453,6 +585,16 @@ private:
     player::AbilityRegistry soulAbilities_;
     progression::PlayerLoadout loadout_{progression::ClassId::Crusader};
     progression::LoadoutManager loadoutMgr_;
+    std::array<std::string, 6> savedSkillIds_{};
+    std::array<int, 6> savedSkillRanks_ = {-1, -1, -1, -1, -1, -1};
+    bool hasSavedLoadout_ = false;
+    int paragonLevel_ = 0;
+    int paragonPoints_ = 0;
+    std::unordered_map<std::string, int> paragonSpent_;
+    std::unordered_map<std::string, std::string> paragonSockets_;
+    std::unordered_map<std::string, float> paragonStats_;
+    std::vector<std::string> tamedAnimals_;
+    std::vector<std::string> chosenPerks_;
     progression::ResourceState resource_;
     progression::LevelSystem levelSys_;
     const progression::ClassDefinition* classDef_ = nullptr;
@@ -483,11 +625,44 @@ private:
     Portal portal_;               // main exit/advance portal (boss pad)
     Portal spireExit_;            // spire return portal (spawn room)
     std::unique_ptr<combat::BossInstance> boss_;
+    const combat::BossEncounter* bossEncounter_ = nullptr;
+    combat::BossEncounterDriver bossEncounterDriver_;
     math::Random rng_{0xBEEF};
+
+    // Duel to the death: a best-of-three against an authored duelist. The
+    // normal level is snapshotted and restored afterwards, so a duel never
+    // consumes campaign enemies, boss state or rewards.
+    bool  duelMode_ = false;
+    int   duelOpponentIndex_ = -1;
+    int   duelEnemyIndex_ = -1;
+    int   duelPlayerWins_ = 0;
+    int   duelOpponentWins_ = 0;
+    int   duelRound_ = 1;
+    std::string duelOpponentId_;
+    std::vector<Enemy> duelSavedEnemies_;
+    std::unique_ptr<combat::BossInstance> duelSavedBoss_;
+    int   duelSavedBossIndex_ = -1;
+    math::Vec3 duelStartPos_;
+    math::Vec3 duelOpponentStartPos_;
+    float duelSavedHealth_ = 0.f;
+    bool  duelResumePending_ = false;
+    std::string duelResumeOpponent_;
+    int   duelResumePlayerWins_ = 0;
+    int   duelResumeOpponentWins_ = 0;
+    int   duelResumeRound_ = 1;
+    float duelResumePlayerHealth_ = 0.f;
+    float duelResumeOpponentHealth_ = 0.f;
 
     // inventory / equipment
     std::vector<loot::Item> inventory_;
-    int equippedIdx_ = -1;
+    int equippedIdx_ = -1;                 // weapon slot (legacy save key)
+    std::array<int, GearSlotCount> gearEquipped_ = {
+        -1, -1, -1, -1, -1, -1, -1, -1
+    };
+    std::unordered_map<std::string, ToolMod> toolMods_;
+    loot::StatMap gearStats_;
+    float gearDefense_ = 0.f;
+    std::string gearRuneword_;
 
     // timers / transient state
     float potionCd_ = 0.f;

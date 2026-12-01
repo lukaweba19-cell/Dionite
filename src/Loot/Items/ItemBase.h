@@ -1,9 +1,16 @@
 // ============================================================================
 // Dionite — Loot: base item definitions and rarity rolling
+//
+// An Item is a rolled instance of authored gear: a weapon, an armour piece, a
+// trinket, or a loose gem/rune waiting to be socketed. Weapons carry damage;
+// armour carries defence; trinkets carry a stat. Every kind can carry affixes,
+// sockets and one enchantment, and `itemStats` folds all of that into the same
+// stat map the runtime applies to the player.
 // ============================================================================
 #pragma once
 #include "Core/Math/Random.h"
 #include "Core/Content/CatalogData.h"
+#include "Loot/Items/ItemMods.h"
 #include <string>
 #include <vector>
 
@@ -49,13 +56,20 @@ struct Item {
     std::string uid;
     std::string baseId;
     std::string name;
-    std::string kind; // "weapon", "armor", "trinket"
-    Rarity rarity;
+    std::string kind; // "weapon", "armor", "trinket", "gem", "rune"
+    std::string slot; // "weapon","head","chest","legs","feet","ring","amulet"
+    Rarity rarity = Rarity::Common;
     float damage = 0.f;
+    float defense = 0.f;
     int ilvl = 1;
     std::vector<Affix> affixes;
-    std::vector<std::string> sockets; // ids of socketed gems/runes, in order; empty string for empty
+    std::vector<std::string> sockets; // gem/rune ids in order; "" = empty socket
     int socketCount = 0;
+    std::string enchantId;
+    int enchantTier = 0;
+
+    bool isGear() const { return kind == "weapon" || kind == "armor" || kind == "trinket"; }
+    bool isSocketable() const { return kind == "gem" || kind == "rune"; }
 };
 
 struct RarityRollRule {
@@ -74,6 +88,10 @@ inline const std::vector<RarityRollRule>& rarityRollRules() {
     return rules;
 }
 
+/// Every stat an item contributes: affixes, socketed gems/runes (including a
+/// completed runeword) and its enchantment.
+StatMap itemStats(const Item& item, std::string* outWord = nullptr);
+
 class LootRoller {
 public:
     LootRoller(uint64_t seed) : rng_(seed) {}
@@ -91,8 +109,17 @@ public:
     }
 
     Item rollWeapon(int level, float luck = 0.f);
+    Item rollArmor(int level, float luck = 0.f);
+    Item rollTrinket(int level, float luck = 0.f);
+    /// A loose gem or rune, weighted by player level (better tiers later).
+    Item rollGem(int level, float luck = 0.f);
+    Item rollRune(int level, float luck = 0.f);
+    /// Any gear piece: weapons 55%, armour 30%, trinkets 15%.
+    Item rollGear(int level, float luck = 0.f);
 
 private:
+    void rollAffixes(Item& item, int level, const char* pool);
+    void finishName(Item& item);
     math::Random rng_;
 };
 

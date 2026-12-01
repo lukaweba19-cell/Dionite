@@ -10,6 +10,9 @@
 #include <string>
 #include <vector>
 #include <functional>
+#include <set>
+#include <unordered_map>
+#include <utility>
 
 namespace dionite::combat {
 
@@ -63,6 +66,46 @@ struct BossEncounter {
     bool        zoneWideAnnouncement = false;
     std::function<void()> onDefeat;
 };
+
+// Boot validation for the cinematic encounter pack. The runtime library is a
+// read-only view; this function is the named gate that stops boot on malformed
+// rows instead of silently dropping a cinematic.
+inline bool validateBossEncounterContent(std::string& error) {
+    error.clear();
+    const auto& rows = core::catalogueArray("bossEncounters");
+    if (rows.empty()) { error = "bossEncounters: expected a non-empty array"; return false; }
+    std::set<std::string> ids;
+    for (const auto& row : rows) {
+        if (!row.is_object()) { error = "bossEncounters: row is not an object"; return false; }
+        const std::string id = row.value("id", std::string());
+        const std::string name = row.value("name", std::string());
+        const std::string biome = row.value("biomeId", std::string());
+        if (id.empty() || name.empty() || biome.empty()) {
+            error = "bossEncounters: a row has no id, name or biomeId";
+            return false;
+        }
+        if (!ids.insert(id).second) { error = "bossEncounters: duplicate id '" + id + "'"; return false; }
+        for (const char* key : { "phase1", "phase2" }) {
+            const auto it = row.find(key);
+            if (it == row.end() || !it->is_array() || it->empty()) {
+                error = "bossEncounters: '" + id + "' has no " + key + " mechanics";
+                return false;
+            }
+            for (const auto& m : *it) {
+                if (!m.is_object() || m.value("id", std::string()).empty() ||
+                    m.value("name", std::string()).empty()) {
+                    error = "bossEncounters: '" + id + "' has a mechanic without id/name";
+                    return false;
+                }
+                if (m.value("radius", 0.f) <= 0.f || m.value("damage", -1.f) < 0.f) {
+                    error = "bossEncounters: '" + id + "' mechanic has invalid radius/damage";
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
 
 class BossEncounterLibrary {
 public:

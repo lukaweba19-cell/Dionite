@@ -1235,6 +1235,60 @@ int32_t dionite_inventory_item(int32_t index, DIItem* out) noexcept {
     return g_rt->inventoryItem((int)index, *out) ? 1 : 0;
 }
 
+// -- Sockets, gems, runes and enchanting -------------------------------------
+
+int32_t dionite_socket_gem(int32_t itemIndex, int32_t socketIndex, int32_t gemIndex) noexcept {
+    return (g_rt && g_rt->socketGem((int)itemIndex, (int)socketIndex, (int)gemIndex)) ? 1 : 0;
+}
+
+int32_t dionite_unsocket_gem(int32_t itemIndex, int32_t socketIndex) noexcept {
+    return (g_rt && g_rt->unsocketGem((int)itemIndex, (int)socketIndex)) ? 1 : 0;
+}
+
+int32_t dionite_enchant_item(int32_t itemIndex, int32_t enchantIndex) noexcept {
+    return (g_rt && g_rt->enchantItem((int)itemIndex, (int)enchantIndex)) ? 1 : 0;
+}
+
+int32_t dionite_fuse_gems(int32_t gemIndex) noexcept {
+    return (g_rt && g_rt->fuseGems((int)gemIndex)) ? 1 : 0;
+}
+
+int32_t dionite_enchant_count(void) noexcept {
+    return (int32_t)dionite::loot::enchantDefs().size();
+}
+
+int32_t dionite_tool_socket_count(void) noexcept {
+    return g_rt ? g_rt->toolSocketCount() : 0;
+}
+
+int32_t dionite_tool_socket(int32_t socketIndex, int32_t gemIndex) noexcept {
+    return (g_rt && g_rt->socketTool((int)gemIndex, (int)socketIndex)) ? 1 : 0;
+}
+
+int32_t dionite_tool_unsocket(int32_t socketIndex) noexcept {
+    return (g_rt && g_rt->unsocketTool((int)socketIndex)) ? 1 : 0;
+}
+
+int32_t dionite_tool_enchant(int32_t enchantIndex) noexcept {
+    return (g_rt && g_rt->enchantTool((int)enchantIndex)) ? 1 : 0;
+}
+
+int32_t dionite_rod_socket_count(void) noexcept {
+    return g_rt ? g_rt->rodSocketCount() : 0;
+}
+
+int32_t dionite_rod_socket(int32_t socketIndex, int32_t gemIndex) noexcept {
+    return (g_rt && g_rt->socketRod((int)gemIndex, (int)socketIndex)) ? 1 : 0;
+}
+
+int32_t dionite_rod_unsocket(int32_t socketIndex) noexcept {
+    return (g_rt && g_rt->unsocketRod((int)socketIndex)) ? 1 : 0;
+}
+
+int32_t dionite_rod_enchant(int32_t enchantIndex) noexcept {
+    return (g_rt && g_rt->enchantRod((int)enchantIndex)) ? 1 : 0;
+}
+
 // -- Status ------------------------------------------------------------------
 
 int32_t dionite_skill_points(void) noexcept { return g_rt ? g_rt->skillPoints() : 0; }

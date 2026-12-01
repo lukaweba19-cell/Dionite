@@ -281,6 +281,25 @@ int32_t  dionite_audio_recipe(int32_t soundId, DIRecipe* out) DI_NOEXCEPT;
 int32_t dionite_inventory_count(void) DI_NOEXCEPT;
 int32_t dionite_inventory_item(int32_t index, DIItem* out) DI_NOEXCEPT;
 
+// -- Sockets, gems, runes and enchanting -------------------------------------
+// Every call returns 1 on success. The item index always refers to the
+// inventory row reported by dionite_inventory_item.
+int32_t dionite_socket_gem(int32_t itemIndex, int32_t socketIndex, int32_t gemIndex) DI_NOEXCEPT;
+int32_t dionite_unsocket_gem(int32_t itemIndex, int32_t socketIndex) DI_NOEXCEPT;
+int32_t dionite_enchant_item(int32_t itemIndex, int32_t enchantIndex) DI_NOEXCEPT;
+int32_t dionite_fuse_gems(int32_t gemIndex) DI_NOEXCEPT;
+int32_t dionite_enchant_count(void) DI_NOEXCEPT;
+// Equipped gathering tool.
+int32_t dionite_tool_socket_count(void) DI_NOEXCEPT;
+int32_t dionite_tool_socket(int32_t socketIndex, int32_t gemIndex) DI_NOEXCEPT;
+int32_t dionite_tool_unsocket(int32_t socketIndex) DI_NOEXCEPT;
+int32_t dionite_tool_enchant(int32_t enchantIndex) DI_NOEXCEPT;
+// Equipped fishing rod.
+int32_t dionite_rod_socket_count(void) DI_NOEXCEPT;
+int32_t dionite_rod_socket(int32_t socketIndex, int32_t gemIndex) DI_NOEXCEPT;
+int32_t dionite_rod_unsocket(int32_t socketIndex) DI_NOEXCEPT;
+int32_t dionite_rod_enchant(int32_t enchantIndex) DI_NOEXCEPT;
+
 // -- Status ------------------------------------------------------------------
 
 int32_t dionite_skill_points(void) DI_NOEXCEPT;

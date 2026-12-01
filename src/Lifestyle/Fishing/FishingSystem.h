@@ -90,6 +90,14 @@ public:
     bool baitUnlocked(int index) const;
     const RodDef& rod() const;
     const BaitDef* bait() const;
+    /// Gems, runes and enchantments socketed into the equipped rod.
+    void setRodBonus(float luck, float power, float line);
+    float rodLuck() const;
+    float rodPower() const;
+    float rodLine() const;
+    /// Crafting material from the fish that was just resolved, if any.
+    const std::string& lastDropId() const { return lastDropId_; }
+    int lastDropCount() const { return lastDropCount_; }
 
     const std::vector<CatchRecord>& log() const { return log_; }
     int logCount() const { return (int)log_.size(); }
@@ -126,6 +134,12 @@ private:
     std::vector<const FishSpecies*> candidates_;
     bool nearWater_ = false;
     std::string status_;
+
+    float rodLuckBonus_ = 0.f;
+    float rodPowerBonus_ = 0.f;
+    float rodLineBonus_ = 0.f;
+    std::string lastDropId_;
+    int lastDropCount_ = 0;
 
     int rodIndex_ = 0;
     int baitIndex_ = 0;
