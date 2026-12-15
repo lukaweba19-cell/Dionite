@@ -777,10 +777,9 @@ final class AudioEngine {
             r.noiseMix = 0.3
             return r
         case .castHoly:
-            var r = Recipe(wave: .sine, freq: 880, freqEnd: 1320,
-                           dur: 0.5, gain: 0.5, attack: 0.01,
-                           lfoRate: 5, lfoDepth: 0.02)
-            return r
+            return Recipe(wave: .sine, freq: 880, freqEnd: 1320,
+                          dur: 0.5, gain: 0.5, attack: 0.01,
+                          lfoRate: 5, lfoDepth: 0.02)
         case .castShadow:
             var r = Recipe(wave: .saw, freq: 240, freqEnd: 90,
                            dur: 0.5, gain: 0.5, attack: 0.02,
@@ -793,10 +792,9 @@ final class AudioEngine {
             r.lp = 4800
             return r
         case .heal:
-            var r = Recipe(wave: .sine, freq: 660, freqEnd: 990,
-                           dur: 0.5, gain: 0.45, attack: 0.02,
-                           lfoRate: 4.5, lfoDepth: 0.02)
-            return r
+            return Recipe(wave: .sine, freq: 660, freqEnd: 990,
+                          dur: 0.5, gain: 0.45, attack: 0.02,
+                          lfoRate: 4.5, lfoDepth: 0.02)
         case .ultimate:
             var r = Recipe(wave: .saw, freq: 110, freqEnd: 440,
                            dur: 1.2, gain: 0.75, attack: 0.02,
@@ -846,10 +844,9 @@ final class AudioEngine {
             r.lp = 1200
             return r
         case .shrine:
-            var r = Recipe(wave: .sine, freq: 440, freqEnd: 554,
-                           dur: 0.9, gain: 0.4, attack: 0.06,
-                           lfoRate: 3.5, lfoDepth: 0.02)
-            return r
+            return Recipe(wave: .sine, freq: 440, freqEnd: 554,
+                          dur: 0.9, gain: 0.4, attack: 0.06,
+                          lfoRate: 3.5, lfoDepth: 0.02)
         case .levelUp:
             var r = Recipe(wave: .triangle, freq: 440, freqEnd: 1320,
                            dur: 0.9, gain: 0.6, attack: 0.005,

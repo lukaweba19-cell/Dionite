@@ -270,8 +270,7 @@ final class TravelSheet: UIView {
     }
 
     private func cStringOptional<T>(_ value: T) -> String {
-        var copy = value
-        return cString(copy, capacity: 32)
+        cString(value, capacity: 32)
     }
 
     @objc private func buyTapped(_ sender: UIButton) {

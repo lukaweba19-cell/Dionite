@@ -101,7 +101,7 @@ enum MeshFactory {
         return (vertices, indices)
     }
 
-    static func quad() -> MeshData {
+    fileprivate static func quad() -> MeshData {
         let vertices: [Float] = [
             -0.5, 0, -0.5, 0, 1, 0, 0, 0,
              0.5, 0, -0.5, 0, 1, 0, 1, 0,
@@ -112,7 +112,7 @@ enum MeshFactory {
         return (vertices, indices)
     }
 
-    static func box() -> MeshData {
+    fileprivate static func box() -> MeshData {
         var vertices: [Float] = []
         var indices: [UInt16] = []
         // (four corners counter-clockwise, normal)
@@ -142,7 +142,7 @@ enum MeshFactory {
         return (vertices, indices)
     }
 
-    static func sphere() -> MeshData {
+    fileprivate static func sphere() -> MeshData {
         let radius: Float = 0.5
         let rings = 12
         let segments = 16
@@ -154,7 +154,7 @@ enum MeshFactory {
         return lathe(profile, segments: segments)
     }
 
-    static func capsule() -> MeshData {
+    fileprivate static func capsule() -> MeshData {
         let radius: Float = 0.35
         let caps = 5
         let segments = 16
@@ -173,7 +173,7 @@ enum MeshFactory {
         return lathe(profile, segments: segments)
     }
 
-    static func cone() -> MeshData {
+    fileprivate static func cone() -> MeshData {
         let length: Float = (1.0 + 0.25).squareRoot()
         let nRadius = 1.0 / length
         let nY = 0.5 / length
@@ -182,7 +182,7 @@ enum MeshFactory {
         return merge([side, base])
     }
 
-    static func cylinder() -> MeshData {
+    fileprivate static func cylinder() -> MeshData {
         let side: MeshData = lathe([(0.5, 0, 1, 0), (0.5, 1, 1, 0)], segments: 16)
         let top = disc(centerY: 1, radius: 0.5, normalY: 1, segments: 16)
         let bottom = disc(centerY: 0, radius: 0.5, normalY: -1, segments: 16)
@@ -243,7 +243,7 @@ final class GameRenderer {
             (.sourceAlpha, .one, false)                   // additive
         ]
         for mode in blendModes {
-            let attachment = pipelineDescriptor.colorAttachments[0]
+            guard let attachment = pipelineDescriptor.colorAttachments[0] else { return nil }
             attachment.isBlendingEnabled = true
             attachment.rgbBlendSourceFactor = mode.src
             attachment.rgbBlendDestinationFactor = mode.dst
