@@ -64,7 +64,7 @@ final class GameService {
     private(set) var session: Session?
     /// True after the player chose to skip sign-in. Persisted so later launches
     /// go straight to the local save instead of showing the account gate again.
-    private(set) var isOfflineMode: Bool
+    private(set) var isOfflineMode = false
     var isSignedIn: Bool { session != nil }
 
     private static let offlineKey = "dionite.offlineMode"
