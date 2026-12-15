@@ -246,7 +246,7 @@ final class HuntJournal: UIView {
         button.setTitleColor(Theme.void, for: .normal)
         button.backgroundColor = colour
         button.layer.cornerRadius = 4
-        button.tag = index
+        button.tag = Int(index)
         button.autoresizingMask = [.flexibleLeftMargin]
         return button
     }
@@ -254,12 +254,12 @@ final class HuntJournal: UIView {
     // MARK: Actions
 
     @objc private func trackTapped(_ sender: UIButton) {
-        bridge.huntBegin(sender.tag, ambush: false)
+        bridge.huntBegin(Int32(sender.tag), ambush: false)
         reload()
     }
 
     @objc private func ambushTapped(_ sender: UIButton) {
-        bridge.huntBegin(sender.tag, ambush: true)
+        bridge.huntBegin(Int32(sender.tag), ambush: true)
         reload()
     }
 

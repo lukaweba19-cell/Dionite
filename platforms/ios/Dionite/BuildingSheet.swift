@@ -239,7 +239,7 @@ final class BuildingSheet: UIView {
         place.setTitleColor(Theme.void, for: .normal)
         place.backgroundColor = Theme.goldBright
         place.layer.cornerRadius = 4
-        place.tag = index
+        place.tag = Int(index)
         place.frame = CGRect(x: row.bounds.width - 92, y: 22, width: 84, height: 32)
         place.autoresizingMask = [.flexibleLeftMargin]
         place.addTarget(self, action: #selector(placeTapped(_:)), for: .touchUpInside)
@@ -276,7 +276,7 @@ final class BuildingSheet: UIView {
     // MARK: Actions
 
     @objc private func placeTapped(_ sender: UIButton) {
-        bridge.buildPlace(sender.tag)
+        bridge.buildPlace(Int32(sender.tag))
         reload()
     }
 

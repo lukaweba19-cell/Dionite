@@ -294,7 +294,7 @@ final class GatheringSheet: UIView {
         button.setTitleColor(Theme.void, for: .normal)
         button.backgroundColor = colour
         button.layer.cornerRadius = 4
-        button.tag = index
+        button.tag = Int(index)
         button.autoresizingMask = [.flexibleLeftMargin]
         button.addTarget(self, action: action, for: .touchUpInside)
         return button
@@ -339,22 +339,22 @@ final class GatheringSheet: UIView {
     // MARK: Actions
 
     @objc private func gatherTapped(_ sender: UIButton) {
-        bridge.gatherBegin(sender.tag)
+        bridge.gatherBegin(Int32(sender.tag))
         reload()
     }
 
     @objc private func buyTapped(_ sender: UIButton) {
-        bridge.gatherBuyTool(sender.tag)
+        bridge.gatherBuyTool(Int32(sender.tag))
         reload()
     }
 
     @objc private func equipTapped(_ sender: UIButton) {
-        bridge.gatherEquipTool(sender.tag)
+        bridge.gatherEquipTool(Int32(sender.tag))
         reload()
     }
 
     @objc private func repairTapped(_ sender: UIButton) {
-        bridge.gatherRepairTool(sender.tag)
+        bridge.gatherRepairTool(Int32(sender.tag))
         reload()
     }
 

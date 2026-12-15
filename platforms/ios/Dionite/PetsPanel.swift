@@ -148,7 +148,7 @@ final class PetsPanel: UIView {
         action.autoresizingMask = [.flexibleLeftMargin]
         action.titleLabel?.font = Theme.display(12)
         action.layer.cornerRadius = 5
-        action.tag = species
+        action.tag = Int(species)
 
         if info.owned != 0 {
             action.setTitle(info.summoned != 0 ? "DISMISS" : "SUMMON", for: .normal)
@@ -165,7 +165,7 @@ final class PetsPanel: UIView {
             feed.layer.borderWidth = 1
             feed.layer.borderColor = Theme.gold.withAlphaComponent(0.6).cgColor
             feed.layer.cornerRadius = 4
-            feed.tag = species
+            feed.tag = Int(species)
             feed.addTarget(self, action: #selector(feedTapped(_:)), for: .touchUpInside)
             row.addSubview(feed)
         } else {
@@ -180,9 +180,9 @@ final class PetsPanel: UIView {
 
     // MARK: Actions
 
-    @objc private func adoptTapped(_ sender: UIButton) { bridge.petAdopt(sender.tag); reload() }
-    @objc private func summonTapped(_ sender: UIButton) { bridge.petToggle(sender.tag); reload() }
-    @objc private func feedTapped(_ sender: UIButton) { bridge.petFeed(sender.tag); reload() }
+    @objc private func adoptTapped(_ sender: UIButton) { bridge.petAdopt(Int32(sender.tag)); reload() }
+    @objc private func summonTapped(_ sender: UIButton) { bridge.petToggle(Int32(sender.tag)); reload() }
+    @objc private func feedTapped(_ sender: UIButton) { bridge.petFeed(Int32(sender.tag)); reload() }
 
     @objc private func closeTapped() {
         UIView.animate(withDuration: 0.15, animations: { self.alpha = 0 }) { _ in

@@ -179,7 +179,7 @@ final class TravelSheet: UIView {
         let action = UIButton(type: .system)
         action.titleLabel?.font = Theme.display(11)
         action.layer.cornerRadius = 4
-        action.tag = index
+        action.tag = Int(index)
         action.frame = CGRect(x: row.bounds.width - 96, y: 20, width: 88, height: 32)
         action.autoresizingMask = [.flexibleLeftMargin]
         if info.owned != 0 {
@@ -228,7 +228,7 @@ final class TravelSheet: UIView {
         action.setTitleColor(Theme.void, for: .normal)
         action.backgroundColor = Theme.goldBright
         action.layer.cornerRadius = 4
-        action.tag = region
+        action.tag = Int(region)
         action.frame = CGRect(x: row.bounds.width - 96, y: 6, width: 88, height: 30)
         action.autoresizingMask = [.flexibleLeftMargin]
         let canTravel = unlocked && !current
@@ -275,17 +275,17 @@ final class TravelSheet: UIView {
     }
 
     @objc private func buyTapped(_ sender: UIButton) {
-        bridge.vehicleAcquire(sender.tag)
+        bridge.vehicleAcquire(Int32(sender.tag))
         reload()
     }
 
     @objc private func selectTapped(_ sender: UIButton) {
-        bridge.vehicleSelect(sender.tag)
+        bridge.vehicleSelect(Int32(sender.tag))
         reload()
     }
 
     @objc private func travelTapped(_ sender: UIButton) {
-        bridge.travelBegin(sender.tag)
+        bridge.travelBegin(Int32(sender.tag))
         reload()
     }
 
