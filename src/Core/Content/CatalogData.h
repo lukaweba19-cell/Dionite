@@ -1,9 +1,14 @@
 // ============================================================================
 // Dionite — Shared catalogue document.
 //
-// `assets/data/catalogues.json` is validated by ContentDb at boot (the
-// manifest declares every array below). Registries read their rows from this
-// one document instead of carrying private compiled tables.
+// `catalogues.json` is validated by ContentDb at boot (the manifest declares
+// every array below). Registries read their rows from this document instead
+// of carrying private compiled tables.
+//
+// Every loader resolves its file against `contentRoot()`. GameRuntime::boot
+// points that root at the boot `contentDir`, so a host that runs outside the
+// repository root (the iOS app bundle) reads the same files the manifest
+// validator just checked.
 // ============================================================================
 #pragma once
 
@@ -12,24 +17,44 @@
 #include <fstream>
 #include <string>
 #include <unordered_map>
+#include <utility>
 
 namespace dionite::core {
 
-inline const nlohmann::json& catalogues() {
-    static const nlohmann::json doc = [] {
-        std::ifstream in("assets/data/catalogues.json", std::ios::binary);
-        nlohmann::json value = nlohmann::json::object();
-        if (in) {
-            try {
-                in >> value;
-            } catch (const std::exception&) {
-                value = nlohmann::json::object();
-            }
-        }
-        return value;
-    }();
-    return doc;
+/// Directory holding the validated content packs. Defaults to the repository
+/// layout so tools and tests can read packs without booting a runtime.
+inline std::string& contentRootStorage() {
+    static std::string root = "assets/data";
+    return root;
 }
+
+inline const std::string& contentRoot() { return contentRootStorage(); }
+
+inline void setContentRoot(const std::string& dir) {
+    contentRootStorage() = dir.empty() ? std::string("assets/data") : dir;
+}
+
+/// Reads one pack file relative to the active content root and caches it by
+/// full path. Keying the cache by path means switching roots never serves a
+/// document parsed from the previous directory.
+inline const nlohmann::json& packDocument(const char* file) {
+    static std::unordered_map<std::string, nlohmann::json> cache;
+    const std::string path = contentRoot() + "/" + file;
+    const auto found = cache.find(path);
+    if (found != cache.end()) return found->second;
+    nlohmann::json value = nlohmann::json::object();
+    std::ifstream in(path, std::ios::binary);
+    if (in) {
+        try {
+            in >> value;
+        } catch (const std::exception&) {
+            value = nlohmann::json::object();
+        }
+    }
+    return cache.emplace(path, std::move(value)).first->second;
+}
+
+inline const nlohmann::json& catalogues() { return packDocument("catalogues.json"); }
 
 inline const nlohmann::json& catalogueArray(const char* key) {
     static const nlohmann::json empty = nlohmann::json::array();
@@ -40,21 +65,7 @@ inline const nlohmann::json& catalogueArray(const char* key) {
 
 /// Loot tables are a separate validated pack, shared by the shooter loot
 /// roller and the content database.
-inline const nlohmann::json& lootTables() {
-    static const nlohmann::json doc = [] {
-        std::ifstream in("assets/data/loot_tables.json", std::ios::binary);
-        nlohmann::json value = nlohmann::json::object();
-        if (in) {
-            try {
-                in >> value;
-            } catch (const std::exception&) {
-                value = nlohmann::json::object();
-            }
-        }
-        return value;
-    }();
-    return doc;
-}
+inline const nlohmann::json& lootTables() { return packDocument("loot_tables.json"); }
 
 inline const nlohmann::json& lootArray(const char* key) {
     static const nlohmann::json empty = nlohmann::json::array();
@@ -66,21 +77,7 @@ inline const nlohmann::json& lootArray(const char* key) {
 /// `items.json` is the validated pack for armour, trinkets, gems, runes,
 /// runewords and enchantments. It is declared in the content manifest, so a
 /// malformed pack fails boot before any registry reads it.
-inline const nlohmann::json& itemPack() {
-    static const nlohmann::json doc = [] {
-        std::ifstream in("assets/data/items.json", std::ios::binary);
-        nlohmann::json value = nlohmann::json::object();
-        if (in) {
-            try {
-                in >> value;
-            } catch (const std::exception&) {
-                value = nlohmann::json::object();
-            }
-        }
-        return value;
-    }();
-    return doc;
-}
+inline const nlohmann::json& itemPack() { return packDocument("items.json"); }
 
 inline const nlohmann::json& itemArray(const char* key) {
     static const nlohmann::json empty = nlohmann::json::array();
@@ -92,22 +89,7 @@ inline const nlohmann::json& itemArray(const char* key) {
 /// Reads a small, separately authored content pack by file name. Used for the
 /// skill-behaviour and campaign-layout registries so neither rewrites the large
 /// catalogue document. The manifest still validates each declared array.
-inline const nlohmann::json& contentPack(const char* file) {
-    static std::unordered_map<std::string, nlohmann::json> cache;
-    const std::string key(file);
-    const auto found = cache.find(key);
-    if (found != cache.end()) return found->second;
-    std::ifstream in(std::string("assets/data/") + file, std::ios::binary);
-    nlohmann::json value = nlohmann::json::object();
-    if (in) {
-        try {
-            in >> value;
-        } catch (const std::exception&) {
-            value = nlohmann::json::object();
-        }
-    }
-    return cache.emplace(key, std::move(value)).first->second;
-}
+inline const nlohmann::json& contentPack(const char* file) { return packDocument(file); }
 
 inline const nlohmann::json& packArray(const char* file, const char* key) {
     static const nlohmann::json empty = nlohmann::json::array();

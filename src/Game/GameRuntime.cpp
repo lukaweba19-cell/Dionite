@@ -545,6 +545,11 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
     saveDir_ = saveDir;
     saveSlot_ = std::max(0, std::min(kSaveSlots - 1, slot));
 
+    // Catalogue registries read their packs through CatalogData; point that
+    // reader at the same directory as the manifest validator. Hosts outside
+    // the repository root (the iOS app bundle) pass an absolute path here.
+    core::setContentRoot(contentDir);
+
     // Content is authoritative. A missing or invalid pack stops the boot with
     // a named error instead of falling back to a hardcoded catalogue.
     std::string contentError;

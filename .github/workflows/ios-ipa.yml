@@ -1,0 +1,105 @@
+# ============================================================================
+# Dionite — iOS unsigned IPA workflow.
+#
+# Runs on a GitHub-hosted macOS runner with Xcode + XcodeGen, builds the
+# Release device app with signing disabled, verifies the bundled content packs
+# are inside the .app, and uploads dist/Dionite.ipa as an artifact.
+#
+# The runner probe job records which macOS hosted images this repository can
+# use; the build job uses the working macOS label.
+# ============================================================================
+name: iOS IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: Runner probe (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-13, macos-14, macos-15, macos-latest]
+    steps:
+      - name: Show host details
+        run: |
+          set -eu
+          uname -a
+          sw_vers
+          xcodebuild -version
+
+  ipa:
+    name: Build unsigned Dionite.ipa
+    runs-on: macos-13
+    timeout-minutes: 60
+    needs: probe
+    if: always() && !cancelled()
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          set -eu
+          xcode-select -p
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: |
+          set -eu
+          command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen --version
+
+      - name: Build unsigned IPA
+        run: sh ./scripts/ci/ios.sh
+
+      - name: Report Xcode diagnostics
+        if: failure()
+        run: |
+          set -eu
+          python3 scripts/ci/xcode_diagnostics.py build/xcodegen.log build/xcodebuild.log || true
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-logs
+          path: |
+            build/xcodebuild.log
+            build/xcodegen.log
+          if-no-files-found: ignore
+
+      - name: Upload Dionite.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dionite-ipa
+          path: |
+            dist/Dionite.ipa
+            dist/symbols/**
+          if-no-files-found: error
+
+      - name: Verify packaged IPA
+        run: |
+          set -eu
+          test -f dist/Dionite.ipa
+          unzip -l dist/Dionite.ipa | grep -q 'Payload/Dionite.app/Dionite'
+          unzip -l dist/Dionite.ipa | grep -q 'Payload/Dionite.app/assets/data/manifest.json'
+          unzip -l dist/Dionite.ipa | tee dist/ipa-listing.txt | tail -25
+          ls -lh dist/Dionite.ipa
+
+      - name: SwiftLint (strict)
+        run: |
+          set -eu
+          command -v swiftlint >/dev/null 2>&1 || brew install swiftlint
+          swiftlint lint --strict

@@ -3,18 +3,24 @@
 # Dionite — build an unsigned .ipa with no certificates or provisioning.
 #
 # Generates the Xcode project with XcodeGen (unless SKIP_GENERATE=1, used when
-# CI has already generated and validated it), builds for device, and packages
-# the .app into dist/Dionite.ipa with a Payload/ folder.
+# CI has already generated and validated it), builds for device, checks the app
+# bundle contents, and packages the .app into dist/Dionite.ipa with a Payload/
+# folder.
 # ============================================================================
 set -eu
 cd "$(dirname "$0")/.."
 
-if [ "${SKIP_GENERATE:-0}" != "1" ]; then
-    xcodegen generate
-fi
-
 mkdir -p build dist
 LOG=build/xcodebuild.log
+XGEN_LOG=build/xcodegen.log
+
+if [ "${SKIP_GENERATE:-0}" != "1" ]; then
+    if ! xcodegen generate > "$XGEN_LOG" 2>&1; then
+        echo "xcodegen failed; output:"
+        cat "$XGEN_LOG"
+        exit 1
+    fi
+fi
 
 echo "Building Dionite (Release, iphoneos)..."
 if ! xcodebuild \
@@ -22,6 +28,7 @@ if ! xcodebuild \
         -scheme Dionite \
         -configuration Release \
         -sdk iphoneos \
+        -destination 'generic/platform=iOS' \
         -derivedDataPath build \
         CODE_SIGNING_ALLOWED=NO \
         CODE_SIGNING_REQUIRED=NO \
@@ -37,6 +44,19 @@ APP="build/Build/Products/Release-iphoneos/Dionite.app"
 if [ ! -d "$APP" ]; then
     echo "xcodebuild succeeded but $APP is missing; last log lines:"
     tail -n 80 "$LOG"
+    exit 1
+fi
+
+# The runtime boots from <bundle>/assets/data; fail the build if the resource
+# phase did not copy the validated packs as a directory into the app bundle.
+if [ ! -f "$APP/assets/data/manifest.json" ]; then
+    echo "error: $APP/assets/data/manifest.json is missing after the build"
+    echo "bundle top level:"
+    ls -la "$APP" || true
+    exit 1
+fi
+if [ ! -f "$APP/Dionite" ] && [ ! -x "$APP/Dionite" ]; then
+    echo "error: $APP/Dionite executable is missing after the build"
     exit 1
 fi
 

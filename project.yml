@@ -54,7 +54,10 @@ targets:
       # `makePathRelative`'s parent-chain walk spins forever, hanging
       # `xcodegen generate` at "Generating project..." (CI stack sample
       # 2026-10-06 pointed exactly at SourceGenerator.makePathRelative).
+      # Folder reference: copies assets/ into the app bundle as assets/data/*.json,
+      # which is the path DioniteBridge.swift passes as the boot contentDir.
       - path: assets
+        type: folder
         buildPhase: resources
     settings:
       base:
