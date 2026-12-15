@@ -180,7 +180,7 @@ final class AbilitySlotView: UIView {
         nameLabel.frame = surface.bounds.insetBy(dx: 3, dy: 10)
         cooldownLabel.frame = CGRect(x: 0, y: bounds.midY - 9, width: bounds.width, height: 18)
         let fraction = max(0, min(1, wipeFraction))
-        wipe.frame = CGRect(x: 0, y: 0, width: bounds.width, height: bounds.height * fraction)
+        wipe.frame = CGRect(x: 0, y: 0, width: bounds.width, height: bounds.height * CGFloat(fraction))
     }
 
     private var wipeFraction: Float = 0
@@ -573,7 +573,7 @@ final class HUDView: UIView {
         classLabel.frame = CGRect(x: 78, y: 12, width: 210, height: 24)
         goldLabel.frame = CGRect(x: 78, y: 38, width: 210, height: 18)
         xpTrack.frame = CGRect(x: 78, y: 60, width: 210, height: 5)
-        xpFill.frame = CGRect(x: 0, y: 0, width: xpTrack.bounds.width * xpFraction, height: 5)
+        xpFill.frame = CGRect(x: 0, y: 0, width: xpTrack.bounds.width * CGFloat(xpFraction), height: 5)
 
         let bossWidth = min(520, width * 0.46)
         bossCard.frame = CGRect(x: midX - bossWidth / 2, y: 8, width: bossWidth, height: 44)
@@ -919,8 +919,10 @@ final class HUDView: UIView {
             label.textColor = number.crit != 0 ? Theme.xp : Theme.textPrimary
             label.font = Theme.mono(number.crit != 0 ? 19 : 15)
             label.alpha = CGFloat(max(0, 1 - progress))
-            let originX = (ndcX * 0.5 + 0.5) * size.width
-            let originY = (1 - (ndcY * 0.5 + 0.5)) * size.height
+            let screenX = CGFloat(ndcX * 0.5 + 0.5)
+            let screenY = CGFloat(ndcY * 0.5 + 0.5)
+            let originX = screenX * size.width
+            let originY = (1 - screenY) * size.height
             label.frame = CGRect(x: originX - 44, y: originY - 16 - rise,
                                  width: 88, height: 24)
         }

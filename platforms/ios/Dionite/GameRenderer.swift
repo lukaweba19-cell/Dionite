@@ -245,10 +245,10 @@ final class GameRenderer {
         for mode in blendModes {
             guard let attachment = pipelineDescriptor.colorAttachments[0] else { return nil }
             attachment.isBlendingEnabled = true
-            attachment.rgbBlendSourceFactor = mode.src
-            attachment.rgbBlendDestinationFactor = mode.dst
-            attachment.alphaBlendSourceFactor = mode.src
-            attachment.alphaBlendDestinationFactor = mode.dst
+            attachment.sourceRGBBlendFactor = mode.src
+            attachment.destinationRGBBlendFactor = mode.dst
+            attachment.sourceAlphaBlendFactor = mode.src
+            attachment.destinationAlphaBlendFactor = mode.dst
             do {
                 built.append(try device.makeRenderPipelineState(descriptor: pipelineDescriptor))
             } catch {
