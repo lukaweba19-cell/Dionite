@@ -27,7 +27,7 @@ Artifacts: `build/bench/core.json`, `build/bench/api.json` (benchmark), and
 `dist/dionite-core-*.tar.gz` + `dist/manifest.json` (smoke).
 
 The `iOS IPA` workflow (`.github/workflows/ios-ipa.yml`) runs `sh scripts/ci/ios.sh`
-on a `macos-13` runner: it installs XcodeGen, generates `Dionite.xcodeproj`,
+on a `macos-15-intel` runner: it installs XcodeGen, generates `Dionite.xcodeproj`,
 builds the signed-off Release device app, checks that the app bundle contains
 `assets/data/manifest.json` and the executable, packages `dist/Dionite.ipa`,
 uploads it as the `Dionite-ipa` artifact, verifies the zip listing, and runs
@@ -114,9 +114,10 @@ These are the only outstanding items; none of them has a stubbed runtime path.
 - **iOS / Xcode build and SwiftLint** — `scripts/ci/ios.sh` exits 3 with the
   exact blocker on Linux (`uname -s` is not Darwin; `xcodebuild`/`xcodegen`
   missing). The `iOS IPA` workflow (`.github/workflows/ios-ipa.yml`) runs the
-  same script on a `macos-13` hosted runner; it was pushed and queued, but this
-  GitHub environment never allocated a macOS runner, so the job stayed queued
-  instead of building. Unblock: run the workflow where a macOS runner is
+  same script on a `macos-15-intel` hosted runner; it was pushed and queued,
+  but this GitHub environment never allocated a macOS runner (standard labels
+  stayed queued and larger labels failed the account billing check), so the job
+  stayed queued instead of building. Unblock: run the workflow where a macOS runner is
   available.
 - **Unsigned IPA** — `scripts/package_ipa.sh` builds `dist/Dionite.ipa` with
   `xcodebuild` and the Xcode SDK and verifies `assets/data/manifest.json` inside

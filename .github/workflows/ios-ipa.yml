@@ -37,7 +37,7 @@ concurrency:
 jobs:
   ipa:
     name: Build unsigned Dionite.ipa
-    runs-on: macos-13
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
