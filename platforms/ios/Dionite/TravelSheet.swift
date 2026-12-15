@@ -143,6 +143,10 @@ final class TravelSheet: UIView {
         rows.append((label, 18))
     }
 
+    private func add(row: UIView, height: CGFloat) {
+        rows.append((row, height))
+    }
+
     private func makeVehicleRow(index: Int32, info: DIVehicleInfo) -> UIView {
         let row = UIView()
         row.backgroundColor = Theme.void.withAlphaComponent(0.55)
