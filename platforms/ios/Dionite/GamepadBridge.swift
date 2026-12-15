@@ -15,9 +15,11 @@
 import Foundation
 import GameController
 
-final class GamepadBridge {
+final class GamepadBridge: NSObject {
     static let shared = GamepadBridge()
-    private init() {}
+    private override init() {
+        super.init()
+    }
 
     private var controller: GCController?
 

@@ -98,6 +98,9 @@ final class DioniteBridge {
     func tick(delta: Float) { dionite_tick(delta) }
     func resize(width: Int32, height: Int32) { dionite_resize(width, height) }
     func setPaused(_ paused: Bool) { dionite_set_paused(paused ? 1 : 0) }
+    /// App-lifecycle pause/resume used when the app leaves or returns to the foreground.
+    func pause() { setPaused(true) }
+    func resume() { setPaused(false) }
     func saveNow() { dionite_save() }
 
     var isRunning: Bool { dionite_is_running() != 0 }

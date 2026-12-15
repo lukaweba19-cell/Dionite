@@ -3,7 +3,9 @@
 #
 # Each stage is also a script under scripts/ci/, so the exact commands CI runs
 # can be executed locally. A failure names its stage: lint, core, content,
-# integrity, content-volume, docs-counts, abi, sanitize, server, benchmark, smoke or ios.
+# integrity, content-volume, docs-counts, abi, sanitize, server, benchmark or
+# smoke. The unsigned iOS IPA builds in its own workflow (ios-ipa.yml) on a
+# macOS runner.
 # ============================================================================
 name: CI
 
@@ -144,36 +146,3 @@ jobs:
             dist/manifest.json
           if-no-files-found: error
 
-  ios:
-    name: iOS unsigned IPA (macOS/Xcode)
-    runs-on: macos-14
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - name: SwiftLint (strict)
-        run: |
-          set -eu
-          command -v swiftlint >/dev/null 2>&1 || brew install swiftlint
-          swiftlint lint --strict
-      - name: Install XcodeGen
-        run: |
-          set -eu
-          command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
-          xcodegen --version
-      - name: Build unsigned IPA
-        run: sh ./scripts/ci/ios.sh
-      - name: Upload xcodebuild log (on failure)
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: xcodebuild-log
-          path: build/xcodebuild.log
-          if-no-files-found: ignore
-      - name: Upload Dionite.ipa
-        uses: actions/upload-artifact@v4
-        with:
-          name: Dionite-ipa
-          path: |
-            dist/Dionite.ipa
-            dist/symbols/**
-          if-no-files-found: error
