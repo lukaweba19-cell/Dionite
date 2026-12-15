@@ -119,7 +119,7 @@ final class PetsPanel: UIView {
         let name = UILabel(frame: CGRect(x: 12, y: 7, width: row.bounds.width - 220, height: 20))
         name.font = Theme.display(15)
         name.textColor = Theme.rarity(info.rarity)
-        name.text = cString(&info.name, capacity: 32)
+        name.text = cString(info.name, capacity: 32)
         name.autoresizingMask = [.flexibleWidth]
         row.addSubview(name)
 
@@ -127,8 +127,8 @@ final class PetsPanel: UIView {
         detail.font = Theme.body(11)
         detail.textColor = Theme.textSecondary
         detail.autoresizingMask = [.flexibleWidth]
-        let family = cString(&info.family, capacity: 20)
-        let role = cString(&info.role, capacity: 16)
+        let family = cString(info.family, capacity: 20)
+        let role = cString(info.role, capacity: 16)
         if info.owned != 0 {
             detail.text = "\(family) · \(role) · Lv \(info.petLevel) · bond \(info.bond)%"
         } else {
@@ -139,7 +139,7 @@ final class PetsPanel: UIView {
         let trait = UILabel(frame: CGRect(x: 12, y: 44, width: 340, height: 16))
         trait.font = Theme.body(10)
         trait.textColor = Theme.textMuted
-        trait.text = cString(&info.trait, capacity: 96)
+        trait.text = cString(info.trait, capacity: 96)
         trait.autoresizingMask = [.flexibleWidth]
         row.addSubview(trait)
 
@@ -190,8 +190,9 @@ final class PetsPanel: UIView {
         }
     }
 
-    private func cString<T>(_ value: inout T, capacity: Int) -> String {
-        withUnsafePointer(to: &value) { pointer in
+    private func cString<T>(_ value: T, capacity: Int) -> String {
+        var copy = value
+        return withUnsafePointer(to: &copy) { pointer in
             pointer.withMemoryRebound(to: CChar.self, capacity: capacity) { chars in
                 String(cString: chars)
             }

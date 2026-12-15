@@ -184,7 +184,7 @@ final class BuildingSheet: UIView {
         let name = UILabel(frame: CGRect(x: 10, y: 6, width: 240, height: 18))
         name.font = Theme.display(13)
         name.textColor = Theme.textPrimary
-        name.text = cString(&info.name, capacity: 32)
+        name.text = cString(info.name, capacity: 32)
         row.addSubview(name)
 
         let detail = UILabel(frame: CGRect(x: 10, y: 24, width: 320, height: 16))
@@ -208,14 +208,14 @@ final class BuildingSheet: UIView {
         let name = UILabel(frame: CGRect(x: 10, y: 6, width: 260, height: 18))
         name.font = Theme.display(14)
         name.textColor = Theme.goldBright
-        name.text = cString(&info.name, capacity: 32)
+        name.text = cString(info.name, capacity: 32)
         row.addSubview(name)
 
         let category = UILabel(frame: CGRect(x: 10, y: 25, width: 300, height: 14))
         category.font = Theme.body(10)
         category.textColor = Theme.textMuted
         let buildSeconds = max(1, info.buildMs / 1000)
-        category.text = "\(cString(&info.category, capacity: 16)) · Lv \(info.levelReq)"
+        category.text = "\(cString(info.category, capacity: 16)) · Lv \(info.levelReq)"
             + " · \(buildSeconds)s build"
             + (info.region >= 0 ? " · region \(info.region)" : "")
             + " · \(info.placedHere)/\(info.maxPerLevel) here"
@@ -224,13 +224,13 @@ final class BuildingSheet: UIView {
         let perk = UILabel(frame: CGRect(x: 10, y: 40, width: 340, height: 14))
         perk.font = Theme.body(10)
         perk.textColor = Theme.textSecondary
-        perk.text = cString(&info.perk, capacity: 96)
+        perk.text = cString(info.perk, capacity: 96)
         row.addSubview(perk)
 
         let cost = UILabel(frame: CGRect(x: 10, y: 56, width: 380, height: 14))
         cost.font = Theme.body(10)
         cost.textColor = Theme.gold.withAlphaComponent(0.9)
-        cost.text = cString(&info.costText, capacity: 128)
+        cost.text = cString(info.costText, capacity: 128)
         row.addSubview(cost)
 
         let place = UIButton(type: .system)
@@ -292,8 +292,9 @@ final class BuildingSheet: UIView {
         }
     }
 
-    private func cString<T>(_ value: inout T, capacity: Int) -> String {
-        withUnsafePointer(to: &value) { pointer in
+    private func cString<T>(_ value: T, capacity: Int) -> String {
+        var copy = value
+        return withUnsafePointer(to: &copy) { pointer in
             pointer.withMemoryRebound(to: CChar.self, capacity: capacity) { chars in
                 String(cString: chars)
             }

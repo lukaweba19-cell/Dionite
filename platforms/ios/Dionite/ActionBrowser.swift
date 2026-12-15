@@ -140,23 +140,23 @@ private final class ActionRow: UIView {
 
         nameLabel.font = Theme.display(14)
         nameLabel.textColor = info.enabled != 0 ? Theme.textPrimary : Theme.textMuted
-        nameLabel.text = cString(&self.info.name, capacity: 40)
+        nameLabel.text = cString(self.info.name, capacity: 40)
         addSubview(nameLabel)
 
         categoryLabel.font = Theme.mono(10)
         categoryLabel.textColor = Theme.gold
-        categoryLabel.text = cString(&self.info.category, capacity: 20).uppercased()
+        categoryLabel.text = cString(self.info.category, capacity: 20).uppercased()
         addSubview(categoryLabel)
 
         descriptionLabel.font = Theme.body(11)
         descriptionLabel.textColor = Theme.textSecondary
         descriptionLabel.numberOfLines = 2
-        descriptionLabel.text = cString(&self.info.description, capacity: 128)
+        descriptionLabel.text = cString(self.info.description, capacity: 128)
         addSubview(descriptionLabel)
 
         reasonLabel.font = Theme.body(10)
         reasonLabel.textColor = Theme.danger
-        reasonLabel.text = cString(&self.info.reason, capacity: 96)
+        reasonLabel.text = cString(self.info.reason, capacity: 96)
         addSubview(reasonLabel)
 
         invokeButton.setTitle("RUN", for: .normal)
@@ -215,8 +215,9 @@ private final class ActionRow: UIView {
         targetLabel.text = "TARGET \(target)"
     }
 
-    private func cString<T>(_ value: inout T, capacity: Int) -> String {
-        withUnsafePointer(to: &value) { pointer in
+    private func cString<T>(_ value: T, capacity: Int) -> String {
+        var copy = value
+        return withUnsafePointer(to: &copy) { pointer in
             pointer.withMemoryRebound(to: CChar.self, capacity: capacity) { chars in
                 String(cString: chars)
             }

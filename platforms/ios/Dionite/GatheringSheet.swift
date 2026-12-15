@@ -192,19 +192,19 @@ final class GatheringSheet: UIView {
         let name = UILabel(frame: CGRect(x: 10, y: 6, width: 260, height: 18))
         name.font = Theme.display(14)
         name.textColor = Theme.rarity(info.rarity)
-        name.text = cString(&info.name, capacity: 32)
+        name.text = cString(info.name, capacity: 32)
         row.addSubview(name)
 
         let detail = UILabel(frame: CGRect(x: 10, y: 26, width: 300, height: 16))
         detail.font = Theme.body(10)
         detail.textColor = Theme.textSecondary
-        var text = "\(cString(&info.category, capacity: 16)) · needs \(cString(&info.toolFamily, capacity: 16)) T\(info.requiredTier)"
+        var text = "\(cString(info.category, capacity: 16)) · needs \(cString(info.toolFamily, capacity: 16)) T\(info.requiredTier)"
         if info.charges > 0 {
             text += " · \(info.charges)/\(info.maxCharges) charges"
         } else {
             text += " · regrowing"
         }
-        if info.rareName.0 != 0 { text += " · rare: \(cString(&info.rareName, capacity: 32))" }
+        if info.rareName.0 != 0 { text += " · rare: \(cString(info.rareName, capacity: 32))" }
         detail.text = text
         row.addSubview(detail)
 
@@ -224,13 +224,13 @@ final class GatheringSheet: UIView {
         let name = UILabel(frame: CGRect(x: 10, y: 6, width: 220, height: 18))
         name.font = Theme.display(13)
         name.textColor = tool.equipped != 0 ? Theme.goldBright : Theme.textPrimary
-        name.text = cString(&tool.name, capacity: 32)
+        name.text = cString(tool.name, capacity: 32)
         row.addSubview(name)
 
         let detail = UILabel(frame: CGRect(x: 10, y: 26, width: 260, height: 16))
         detail.font = Theme.body(10)
         detail.textColor = Theme.textSecondary
-        detail.text = "\(cString(&tool.family, capacity: 20)) · T\(tool.tier) · Lv \(tool.levelReq)"
+        detail.text = "\(cString(tool.family, capacity: 20)) · T\(tool.tier) · Lv \(tool.levelReq)"
             + (tool.owned != 0 ? " · \(tool.durability)/\(tool.maxDurability)" : " · \(tool.price)g")
         row.addSubview(detail)
 
@@ -266,7 +266,7 @@ final class GatheringSheet: UIView {
         let name = UILabel(frame: CGRect(x: 8, y: 8, width: 260, height: 18))
         name.font = Theme.body(12)
         name.textColor = Theme.rarity(info.rarity)
-        name.text = cString(&info.name, capacity: 32)
+        name.text = cString(info.name, capacity: 32)
         row.addSubview(name)
 
         let count = UILabel(frame: CGRect(x: 280, y: 8, width: 120, height: 18))
@@ -370,8 +370,9 @@ final class GatheringSheet: UIView {
         }
     }
 
-    private func cString<T>(_ value: inout T, capacity: Int) -> String {
-        withUnsafePointer(to: &value) { pointer in
+    private func cString<T>(_ value: T, capacity: Int) -> String {
+        var copy = value
+        return withUnsafePointer(to: &copy) { pointer in
             pointer.withMemoryRebound(to: CChar.self, capacity: capacity) { chars in
                 String(cString: chars)
             }

@@ -195,22 +195,22 @@ final class HuntJournal: UIView {
         let name = UILabel(frame: CGRect(x: 12, y: 6, width: 260, height: 20))
         name.font = Theme.display(15)
         name.textColor = Theme.rarity(info.rarity)
-        name.text = cString(&info.name, capacity: 32)
+        name.text = cString(info.name, capacity: 32)
         row.addSubview(name)
 
         let detail = UILabel(frame: CGRect(x: 12, y: 26, width: 300, height: 16))
         detail.font = Theme.body(11)
         detail.textColor = Theme.textSecondary
-        detail.text = "\(cString(&info.family, capacity: 20)) · \(cString(&info.habitat, capacity: 24))"
-            + " · \(cString(&info.behaviour, capacity: 20)) · Lv \(info.levelReq)"
+        detail.text = "\(cString(info.family, capacity: 20)) · \(cString(info.habitat, capacity: 24))"
+            + " · \(cString(info.behaviour, capacity: 20)) · Lv \(info.levelReq)"
         row.addSubview(detail)
 
         let progress = UILabel(frame: CGRect(x: 12, y: 44, width: 300, height: 16))
         progress.font = Theme.body(10)
         progress.textColor = Theme.textMuted
         progress.text = "Seen \(info.discovered) · Attempts \(info.attempts) · Defeats \(info.defeats)"
-            + "  —  \(cString(&info.trophyName, capacity: 32)) (\(info.trophyValue)g)"
-            + " · \(cString(&info.materialName, capacity: 32)) x\(info.materialCount)"
+            + "  —  \(cString(info.trophyName, capacity: 32)) (\(info.trophyValue)g)"
+            + " · \(cString(info.materialName, capacity: 32)) x\(info.materialCount)"
         row.addSubview(progress)
 
         let held = UILabel(frame: CGRect(x: 12, y: 62, width: 300, height: 16))
@@ -280,8 +280,9 @@ final class HuntJournal: UIView {
         }
     }
 
-    private func cString<T>(_ value: inout T, capacity: Int) -> String {
-        withUnsafePointer(to: &value) { pointer in
+    private func cString<T>(_ value: T, capacity: Int) -> String {
+        var copy = value
+        return withUnsafePointer(to: &copy) { pointer in
             pointer.withMemoryRebound(to: CChar.self, capacity: capacity) { chars in
                 String(cString: chars)
             }

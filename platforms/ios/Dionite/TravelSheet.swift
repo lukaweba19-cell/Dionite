@@ -154,20 +154,20 @@ final class TravelSheet: UIView {
         let name = UILabel(frame: CGRect(x: 10, y: 6, width: 260, height: 18))
         name.font = Theme.display(14)
         name.textColor = info.owned != 0 ? Theme.goldBright : Theme.textPrimary
-        name.text = cString(&info.name, capacity: 32)
+        name.text = cString(info.name, capacity: 32)
         row.addSubview(name)
 
         let detail = UILabel(frame: CGRect(x: 10, y: 24, width: 300, height: 14))
         detail.font = Theme.body(10)
         detail.textColor = Theme.textMuted
-        detail.text = "\(cString(&info.category, capacity: 16)) · Lv \(info.levelReq)"
+        detail.text = "\(cString(info.category, capacity: 16)) · Lv \(info.levelReq)"
             + (info.region >= 0 ? " · sold in region \(info.region)" : "")
         row.addSubview(detail)
 
         let effect = UILabel(frame: CGRect(x: 10, y: 38, width: 380, height: 14))
         effect.font = Theme.body(10)
         effect.textColor = Theme.textSecondary
-        effect.text = cString(&info.description, capacity: 112)
+        effect.text = cString(info.description, capacity: 112)
         row.addSubview(effect)
 
         let cost = UILabel(frame: CGRect(x: 10, y: 54, width: 200, height: 14))
@@ -271,7 +271,7 @@ final class TravelSheet: UIView {
 
     private func cStringOptional<T>(_ value: T) -> String {
         var copy = value
-        return cString(&copy, capacity: 32)
+        return cString(copy, capacity: 32)
     }
 
     @objc private func buyTapped(_ sender: UIButton) {
@@ -296,8 +296,9 @@ final class TravelSheet: UIView {
         }
     }
 
-    private func cString<T>(_ value: inout T, capacity: Int) -> String {
-        withUnsafePointer(to: &value) { pointer in
+    private func cString<T>(_ value: T, capacity: Int) -> String {
+        var copy = value
+        return withUnsafePointer(to: &copy) { pointer in
             pointer.withMemoryRebound(to: CChar.self, capacity: capacity) { chars in
                 String(cString: chars)
             }
