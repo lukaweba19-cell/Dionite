@@ -22,6 +22,7 @@ on:
       - "assets/**"
       - "project.yml"
       - "scripts/package_ipa.sh"
+      - "scripts/generate_app_icon.py"
       - "scripts/ci/ios.sh"
       - "scripts/ci/xcode_diagnostics.py"
       - ".github/workflows/ios-ipa.yml"
@@ -96,6 +97,9 @@ jobs:
           test -f dist/Dionite.ipa
           unzip -l dist/Dionite.ipa | grep -q 'Payload/Dionite.app/Dionite'
           unzip -l dist/Dionite.ipa | grep -q 'Payload/Dionite.app/assets/data/manifest.json'
+          unzip -l dist/Dionite.ipa | grep -q 'Payload/Dionite.app/Assets.car'
+          unzip -p dist/Dionite.ipa Payload/Dionite.app/Info.plist > dist/ipa-info.plist
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' dist/ipa-info.plist | grep -qx 'AppIcon'
           unzip -l dist/Dionite.ipa | tee dist/ipa-listing.txt | tail -25
           ls -lh dist/Dionite.ipa
 

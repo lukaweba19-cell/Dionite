@@ -1,10 +1,10 @@
 // ============================================================================
-// Dionite — In-game menu overlay (Pack / Realms / Spire / Audio).
+// Dionite — In-game menu overlay (Pack / Realms / Spire / Audio / Account).
 //
 // Presenting the "there is more to do here" surfaces in one place keeps
 // the touch HUD uncluttered while still exposing inventory management, fast
 // travel across unlocked biomes, the Infinity Spire endgame with world
-// rankings, and the audio mixer.
+// rankings, the audio mixer, and the offline/online account state.
 // ============================================================================
 import UIKit
 
@@ -15,18 +15,19 @@ final class GameMenuView: UIView {
     var onStartSpire: (() -> Void)?
     var onExitSpire: (() -> Void)?
     var onSave: (() -> Void)?
+    var onSignIn: (() -> Void)?
 
     private let dim = UIView()
     private let panel = UIView()
     private let titleLabel = UILabel()
     private let closeButton = UIButton(type: .system)
     private let tabBar = UIStackView()
-    private let tabButtons: [UIButton] = (0..<4).map { _ in UIButton(type: .system) }
+    private let tabButtons: [UIButton] = (0..<5).map { _ in UIButton(type: .system) }
     private let scrollView = UIScrollView()
     private let content = UIStackView()
     private var activeTab = 0
 
-    private let tabTitles = ["PACK", "REALMS", "SPIRE", "AUDIO"]
+    private let tabTitles = ["PACK", "REALMS", "SPIRE", "AUDIO", "ACCOUNT"]
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -113,6 +114,7 @@ final class GameMenuView: UIView {
         case 1: buildRealms(hud: hud)
         case 2: buildSpire(hud: hud, best: spireBest)
         case 3: buildAudio()
+        case 4: buildAccount()
         default: buildPack()
         }
     }
@@ -174,16 +176,21 @@ final class GameMenuView: UIView {
         content.addArrangedSubview(button)
 
         content.addArrangedSubview(caption("— WORLD RANKINGS —"))
-        if let rows = GameService.shared.cachedLeaderboard, !rows.isEmpty {
-            for (index, entry) in Array(rows.prefix(8)).enumerated() {
-                content.addArrangedSubview(caption(rankingLine(index: index, entry: entry)))
-            }
-        } else if let error = GameService.shared.leaderboardError {
-            content.addArrangedSubview(caption(error))
+        if GameService.shared.isOfflineMode {
+            content.addArrangedSubview(caption("World rankings need an online account. "
+                                                + "Sign in from the ACCOUNT tab to view them."))
         } else {
-            content.addArrangedSubview(caption("Top runs across every player on the server."))
+            if let rows = GameService.shared.cachedLeaderboard, !rows.isEmpty {
+                for (index, entry) in Array(rows.prefix(8)).enumerated() {
+                    content.addArrangedSubview(caption(rankingLine(index: index, entry: entry)))
+                }
+            } else if let error = GameService.shared.leaderboardError {
+                content.addArrangedSubview(caption(error))
+            } else {
+                content.addArrangedSubview(caption("Top runs across every player on the server."))
+            }
+            content.addArrangedSubview(rankButton())
         }
-        content.addArrangedSubview(rankButton())
     }
 
     private func rankingLine(index: Int, entry: GameService.LeaderboardEntry) -> String {
@@ -237,6 +244,28 @@ final class GameMenuView: UIView {
         content.addArrangedSubview(caption("Music and ambience follow the fight: hub, explore, "
                                             + "combat, boss, spire and death each carry their "
                                             + "own generated score."))
+    }
+
+    private func buildAccount() {
+        if let session = GameService.shared.session {
+            let display = session.name.isEmpty ? session.email : session.name
+            content.addArrangedSubview(caption("ONLINE ACCOUNT"))
+            content.addArrangedSubview(caption("Signed in as \(display) (\(session.email))."))
+            content.addArrangedSubview(caption("Cloud saves and spire rankings are active."))
+            return
+        }
+        content.addArrangedSubview(caption("OFFLINE MODE"))
+        content.addArrangedSubview(caption("You are playing offline. No account is needed, "
+                                            + "and all progress stays on this device."))
+        let button = UIButton(type: .system)
+        button.setTitle("SIGN IN / CREATE ACCOUNT", for: .normal)
+        button.titleLabel?.font = Theme.display(15)
+        button.setTitleColor(Theme.void, for: .normal)
+        button.backgroundColor = Theme.goldBright
+        Theme.decorate(button, cornerRadius: 6)
+        button.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        button.addTarget(self, action: #selector(signInTapped), for: .touchUpInside)
+        content.addArrangedSubview(button)
     }
 
     private func sliderRow(label: String, value: Float, tag: Int) -> UIStackView {
@@ -309,6 +338,7 @@ final class GameMenuView: UIView {
             self.reload(hud: self.currentHud, spireBest: self.currentSpireBest)
         }
     }
+    @objc private func signInTapped() { onSignIn?() }
 
     private var currentHud = DIHud()
     private var currentSpireBest: Int32 = 0

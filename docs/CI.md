@@ -30,7 +30,8 @@ The `iOS IPA` workflow (`.github/workflows/ios-ipa.yml`) runs `sh scripts/ci/ios
 on a `macos-15-intel` runner: it downloads the official XcodeGen 2.49.1 and
 SwiftLint 0.65.1 release archives, generates `Dionite.xcodeproj`, builds the
 unsigned Release device app (`CODE_SIGNING_ALLOWED=NO`), checks that the app
-bundle contains `assets/data/manifest.json` and the executable, packages
+bundle contains `assets/data/manifest.json`, the executable, the compiled
+`Assets.car` and `CFBundleIconName=AppIcon` in `Info.plist`, packages
 `dist/Dionite.ipa`, uploads it as the `Dionite-ipa` artifact, verifies the zip
 listing, and runs `swiftlint lint --strict`. Compiler diagnostics are posted as
 workflow annotations by `scripts/ci/xcode_diagnostics.py` when a build fails.
@@ -132,9 +133,13 @@ These are the only outstanding items; none of them has a stubbed runtime path.
   docs-counts, abi, sanitize, server, benchmark, smoke) went green on the
   latest pushed commit. The iOS IPA job is separate and also green on GitHub
   (see above).
-- **iOS presentation assets** — app icon, `PrivacyInfo.xcprivacy`, localisation
-  and accessibility verification need the iOS asset/xcodebuild pipeline. They
-  are deliberately listed as blocked, not authored as placeholders.
+- **iOS presentation assets** — the app icon is authored: `scripts/generate_app_icon.py`
+  renders the opaque 1024×1024 RGB PNG in
+  `platforms/ios/Dionite/Assets.xcassets/AppIcon.appiconset`, `project.yml` sets
+  `ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon`, and the IPA workflow checks that
+  `Assets.car` and the `CFBundleIconName` key ship in the bundle. `PrivacyInfo.xcprivacy`,
+  localisation and accessibility verification still need the iOS host pipeline and
+  remain listed as blocked, not authored as placeholders.
 
 ## Hardening found while wiring CI
 

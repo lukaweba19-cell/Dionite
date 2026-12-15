@@ -105,6 +105,8 @@ final class GameViewController: UIViewController, MTKViewDelegate {
             Task { [weak self] in
                 await self?.restoreCloudThenContinue()
             }
+        } else if GameService.shared.isOfflineMode {
+            continueWithLocalSave()
         } else {
             showAuth()
         }
@@ -152,10 +154,20 @@ final class GameViewController: UIViewController, MTKViewDelegate {
             self.authView?.removeFromSuperview()
             self.authView = nil
             if signedIn {
-                self.showLoading(text: "Restoring your save…")
-                Task { [weak self] in
-                    await self?.restoreCloudThenContinue()
+                if self.booted {
+                    // Signed in from the in-game menu. Keep this run alive and
+                    // start syncing the live local save to the new account.
+                    self.bridge.saveNow()
+                    GameService.shared.pushCurrentSave()
+                    self.closeMenu()
+                } else {
+                    self.showLoading(text: "Restoring your save…")
+                    Task { [weak self] in
+                        await self?.restoreCloudThenContinue()
+                    }
                 }
+            } else if self.booted {
+                self.closeMenu()
             } else {
                 self.continueWithLocalSave()
             }
@@ -328,6 +340,12 @@ final class GameViewController: UIViewController, MTKViewDelegate {
             self?.closeMenu()
         }
         menu.onSave = { [weak self] in self?.bridge.saveNow() }
+        menu.onSignIn = { [weak self] in
+            guard let self = self else { return }
+            self.menu.isHidden = true
+            self.bridge.setPaused(true)
+            self.showAuth()
+        }
     }
 
     private func closeMenu() {
@@ -628,11 +646,11 @@ final class ClassSelectView: UIView {
 
 // MARK: - Auth view
 
-/// Sign-in / registration gate shown when no session exists yet. The game
-/// stays fully playable offline, but an account is what makes saves follow
-/// the player across devices once the Dionite server is deployed. The server
-/// URL is editable here so the build can point at localhost, a LAN box or a
-/// deployed host without recompiling.
+/// Sign-in / registration gate shown when no session exists yet. Choosing
+/// Play Offline skips the account, persists that choice and boots straight
+/// into the local save; an account is only needed for cloud sync and world
+/// rankings. The server URL is editable here so the build can point at
+/// localhost, a LAN box or a deployed host without recompiling.
 final class AuthView: UIView, UITextFieldDelegate {
     var onDone: ((Bool) -> Void)?
 
@@ -642,6 +660,8 @@ final class AuthView: UIView, UITextFieldDelegate {
     private let passwordField = UITextField()
     private let nameField = UITextField()
     private let serverField = UITextField()
+    private let serverLabel = UILabel()
+    private let scrollView = UIScrollView()
     private let primaryButton = UIButton(type: .system)
     private let switchButton = UIButton(type: .system)
     private let offlineButton = UIButton(type: .system)
@@ -653,19 +673,25 @@ final class AuthView: UIView, UITextFieldDelegate {
         super.init(frame: frame)
         backgroundColor = Theme.void
 
+        scrollView.showsVerticalScrollIndicator = false
+        scrollView.alwaysBounceVertical = false
+        scrollView.keyboardDismissMode = .interactive
+        scrollView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        addSubview(scrollView)
+
         titleLabel.text = "SHATTERED WILDS"
         titleLabel.font = Theme.display(30)
         titleLabel.textColor = Theme.goldBright
         titleLabel.textAlignment = .center
-        addSubview(titleLabel)
+        scrollView.addSubview(titleLabel)
 
-        blurbLabel.text = "Sign in so your heroes, saves and rankings follow you "
-            + "across every device."
+        blurbLabel.text = "Sign in to sync your heroes, saves and rankings across devices. "
+            + "Or play offline with no account — your progress stays on this device."
         blurbLabel.font = Theme.body(15)
         blurbLabel.textColor = Theme.textSecondary
         blurbLabel.textAlignment = .center
         blurbLabel.numberOfLines = 0
-        addSubview(blurbLabel)
+        scrollView.addSubview(blurbLabel)
 
         configure(field: emailField, placeholder: "email@address")
         emailField.keyboardType = .emailAddress
@@ -687,6 +713,11 @@ final class AuthView: UIView, UITextFieldDelegate {
         serverField.autocorrectionType = .no
         serverField.returnKeyType = .done
 
+        serverLabel.text = "SERVER URL (ONLINE PLAY)"
+        serverLabel.font = Theme.display(11)
+        serverLabel.textColor = Theme.textMuted
+        serverLabel.textAlignment = .left
+
         emailField.delegate = self
         passwordField.delegate = self
         nameField.delegate = self
@@ -701,59 +732,135 @@ final class AuthView: UIView, UITextFieldDelegate {
         switchButton.setTitle("NEW HERE?  CREATE AN ACCOUNT", for: .normal)
         switchButton.addTarget(self, action: #selector(switchTapped), for: .touchUpInside)
 
-        style(button: offlineButton, color: Theme.panel)
-        offlineButton.setTitleColor(Theme.textSecondary, for: .normal)
-        offlineButton.setTitle("PLAY OFFLINE", for: .normal)
+        style(button: offlineButton, color: Theme.stone)
+        offlineButton.setTitleColor(Theme.goldBright, for: .normal)
+        offlineButton.setTitle("PLAY OFFLINE — NO ACCOUNT NEEDED", for: .normal)
         offlineButton.addTarget(self, action: #selector(offlineTapped), for: .touchUpInside)
 
         statusLabel.font = Theme.body(14)
         statusLabel.textColor = Theme.danger
         statusLabel.textAlignment = .center
         statusLabel.numberOfLines = 0
-        addSubview(statusLabel)
+        scrollView.addSubview(statusLabel)
 
         let controls: [UIView] = [emailField, passwordField, nameField, serverField,
-                                  primaryButton, switchButton, offlineButton]
+                                  serverLabel, primaryButton, switchButton, offlineButton]
         for control in controls {
             control.autoresizingMask = []
-            addSubview(control)
+            scrollView.addSubview(control)
         }
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(dismissKeyboard))
         tap.cancelsTouchesInView = false
         addGestureRecognizer(tap)
+
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(keyboardChanged(_:)),
+                                               name: UIResponder.keyboardWillChangeFrameNotification,
+                                               object: nil)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
-        let width = min(620, bounds.width - 60)
-        let x = (bounds.width - width) / 2
-        var y = bounds.height * 0.10
-        titleLabel.frame = CGRect(x: x, y: y, width: width, height: 44)
-        y += 46
-        blurbLabel.frame = CGRect(x: x, y: y, width: width, height: 44)
-        y += 64
+        scrollView.frame = bounds
 
-        let fieldH: CGFloat = 46
-        let gap: CGFloat = 12
-        emailField.frame = CGRect(x: x, y: y, width: width, height: fieldH)
-        y += fieldH + gap
-        passwordField.frame = CGRect(x: x, y: y, width: width, height: fieldH)
-        y += fieldH + gap
-        nameField.frame = CGRect(x: x, y: y, width: width, height: fieldH)
-        if nameField.isHidden { y += gap } else { y += fieldH + gap }
-        primaryButton.frame = CGRect(x: x, y: y, width: width, height: 50)
-        y += 50 + gap
-        switchButton.frame = CGRect(x: x, y: y, width: width, height: 40)
-        y += 40 + gap
-        offlineButton.frame = CGRect(x: x, y: y, width: width, height: 44)
-        y += 44 + 8
-        statusLabel.frame = CGRect(x: x, y: y, width: width, height: 36)
+        let insets = safeAreaInsets
+        let left = max(24, insets.left + 16)
+        let right = max(24, insets.right + 16)
+        let top = max(12, insets.top + 8)
+        let bottom = max(12, insets.bottom + 8)
+        let usable = max(280, bounds.width - left - right)
+        let compact = bounds.height < 440
 
-        let serverY = bounds.height - 52
-        serverField.frame = CGRect(x: x, y: serverY, width: width, height: 40)
+        let fieldHeight: CGFloat = compact ? 40 : 46
+        let fieldGap: CGFloat = compact ? 7 : 10
+        let buttonGap: CGFloat = compact ? 8 : 10
+        let primaryHeight: CGFloat = compact ? 42 : 48
+        let switchHeight: CGFloat = compact ? 34 : 38
+        let offlineHeight: CGFloat = compact ? 42 : 46
+        let statusHeight: CGFloat = compact ? 34 : 40
+        let serverHeight: CGFloat = compact ? 34 : 40
+        let titleHeight: CGFloat = compact ? 34 : 46
+        let blurbHeight: CGFloat = compact ? 72 : 90
+
+        if usable >= 560 {
+            // Landscape phones are short: title/lore left, form right.
+            let columnGap: CGFloat = 28
+            let leftWidth = floor(usable * 0.36)
+            let rightAvailable = usable - leftWidth - columnGap
+            let formWidth = min(420, rightAvailable)
+            let formX = left + leftWidth + columnGap + (rightAvailable - formWidth) / 2
+
+            var leftY = top + (compact ? 0 : 14)
+            titleLabel.frame = CGRect(x: left, y: leftY, width: leftWidth, height: titleHeight)
+            leftY += titleHeight + 4
+            blurbLabel.frame = CGRect(x: left, y: leftY, width: leftWidth, height: blurbHeight)
+            leftY += blurbHeight
+
+            let serverY = max(leftY + 16, bounds.height - bottom - serverHeight)
+            serverLabel.frame = CGRect(x: left, y: serverY - 16, width: leftWidth, height: 14)
+            serverField.frame = CGRect(x: left, y: serverY, width: leftWidth, height: serverHeight)
+
+            var y = top
+            emailField.frame = CGRect(x: formX, y: y, width: formWidth, height: fieldHeight)
+            y += fieldHeight + fieldGap
+            passwordField.frame = CGRect(x: formX, y: y, width: formWidth, height: fieldHeight)
+            y += fieldHeight + fieldGap
+            if nameField.isHidden {
+                nameField.frame = .zero
+            } else {
+                nameField.frame = CGRect(x: formX, y: y, width: formWidth, height: fieldHeight)
+                y += fieldHeight + fieldGap
+            }
+            primaryButton.frame = CGRect(x: formX, y: y, width: formWidth, height: primaryHeight)
+            y += primaryHeight + buttonGap
+            switchButton.frame = CGRect(x: formX, y: y, width: formWidth, height: switchHeight)
+            y += switchHeight + buttonGap
+            offlineButton.frame = CGRect(x: formX, y: y, width: formWidth, height: offlineHeight)
+            y += offlineHeight + 6
+            statusLabel.frame = CGRect(x: formX, y: y, width: formWidth, height: statusHeight)
+            y += statusHeight + bottom
+
+            let contentHeight = max(bounds.height, max(y, serverY + serverHeight + bottom))
+            scrollView.contentSize = CGSize(width: bounds.width, height: contentHeight)
+        } else {
+            let formWidth = min(420, usable)
+            let formX = (bounds.width - formWidth) / 2
+            var y = top
+            titleLabel.frame = CGRect(x: formX, y: y, width: formWidth, height: titleHeight)
+            y += titleHeight + 2
+            blurbLabel.frame = CGRect(x: formX, y: y, width: formWidth, height: blurbHeight)
+            y += blurbHeight + 8
+            emailField.frame = CGRect(x: formX, y: y, width: formWidth, height: fieldHeight)
+            y += fieldHeight + fieldGap
+            passwordField.frame = CGRect(x: formX, y: y, width: formWidth, height: fieldHeight)
+            y += fieldHeight + fieldGap
+            if nameField.isHidden {
+                nameField.frame = .zero
+            } else {
+                nameField.frame = CGRect(x: formX, y: y, width: formWidth, height: fieldHeight)
+                y += fieldHeight + fieldGap
+            }
+            primaryButton.frame = CGRect(x: formX, y: y, width: formWidth, height: primaryHeight)
+            y += primaryHeight + buttonGap
+            switchButton.frame = CGRect(x: formX, y: y, width: formWidth, height: switchHeight)
+            y += switchHeight + buttonGap
+            offlineButton.frame = CGRect(x: formX, y: y, width: formWidth, height: offlineHeight)
+            y += offlineHeight + 6
+            statusLabel.frame = CGRect(x: formX, y: y, width: formWidth, height: statusHeight)
+            y += statusHeight + 10
+            serverLabel.frame = CGRect(x: formX, y: y, width: formWidth, height: 14)
+            y += 16
+            serverField.frame = CGRect(x: formX, y: y, width: formWidth, height: serverHeight)
+            y += serverHeight + bottom
+            scrollView.contentSize = CGSize(width: bounds.width, height: max(bounds.height, y))
+        }
     }
 
     // MARK: Styling
@@ -839,12 +946,27 @@ final class AuthView: UIView, UITextFieldDelegate {
 
     @objc private func offlineTapped() {
         GameService.shared.setServerURL(serverField.text ?? "")
+        GameService.shared.enterOfflineMode()
         endEditing(true)
         onDone?(false)
     }
 
     @objc private func dismissKeyboard() {
         endEditing(true)
+    }
+
+    @objc private func keyboardChanged(_ note: Notification) {
+        guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+        else { return }
+        let overlap = max(0, bounds.maxY - convert(frame, from: nil).minY)
+        scrollView.contentInset.bottom = overlap
+        scrollView.verticalScrollIndicatorInsets.bottom = overlap
+        guard overlap > 0 else { return }
+        let fields = [emailField, passwordField, nameField, serverField]
+        if let active = fields.first(where: { $0.isFirstResponder }) {
+            let rect = active.convert(active.bounds, to: scrollView).insetBy(dx: 0, dy: -14)
+            scrollView.scrollRectToVisible(rect, animated: true)
+        }
     }
 
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {

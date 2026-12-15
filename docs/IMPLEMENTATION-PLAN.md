@@ -142,7 +142,7 @@ of it is stubbed in the runtime.
 |---|---|---|
 | Metal shader compile / GPU regression | No GPU device on this Linux host; the shaders compile in the Xcode build but cannot be executed here. | Run the offscreen render regression on a Metal device. |
 | Remote GitHub CI | `.github/workflows/ci.yml` and `.github/workflows/ios-ipa.yml` both run green on GitHub. | Nothing. |
-| iOS presentation assets | App icon, `PrivacyInfo.xcprivacy`, localisation and accessibility verification all require the iOS host/asset catalogue pipeline. | Author and verify in the iOS job; deliberately left unauthored rather than stubbed. |
+| iOS presentation assets | `PrivacyInfo.xcprivacy`, localisation and accessibility verification still need the iOS host pipeline. The app icon is authored (`scripts/generate_app_icon.py` → `Assets.xcassets/AppIcon.appiconset`) and checked by `scripts/package_ipa.sh` plus the IPA workflow. | Run the remaining presentation checks on the iOS host. |
 
 ## WS14 — Skill verbs, open-world population and campaign layouts
 

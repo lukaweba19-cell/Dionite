@@ -60,6 +60,17 @@ if [ ! -f "$APP/Dionite" ] && [ ! -x "$APP/Dionite" ]; then
     exit 1
 fi
 
+# Every install must carry the compiled app icon and advertise it in Info.plist.
+if [ ! -f "$APP/Assets.car" ]; then
+    echo "error: $APP/Assets.car is missing after the build (app icon not compiled)"
+    exit 1
+fi
+ICON_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIconName" "$APP/Info.plist" 2>/dev/null || true)
+if [ "$ICON_NAME" != "AppIcon" ]; then
+    echo "error: $APP/Info.plist CFBundleIconName is '$ICON_NAME' (expected AppIcon)"
+    exit 1
+fi
+
 rm -rf dist/Payload dist/symbols
 mkdir -p dist/Payload dist/symbols
 cp -R "$APP" dist/Payload/

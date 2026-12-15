@@ -62,13 +62,20 @@ final class GameService {
     var leaderboardError: String?
 
     private(set) var session: Session?
+    /// True after the player chose to skip sign-in. Persisted so later launches
+    /// go straight to the local save instead of showing the account gate again.
+    private(set) var isOfflineMode: Bool
     var isSignedIn: Bool { session != nil }
+
+    private static let offlineKey = "dionite.offlineMode"
 
     private init() {
         if let data = keychainRead(),
            let saved = try? JSONDecoder().decode(Session.self, from: data) {
             session = saved
         }
+        isOfflineMode = session == nil
+            && UserDefaults.standard.bool(forKey: Self.offlineKey)
     }
 
     // MARK: - Server URL
@@ -126,9 +133,20 @@ final class GameService {
         return current
     }
 
+    /// Switch to local-only play. No account or server is needed; every save
+    /// stays in the app's documents directory on this device.
+    func enterOfflineMode() {
+        session = nil
+        keychainDelete()
+        isOfflineMode = true
+        UserDefaults.standard.set(true, forKey: Self.offlineKey)
+    }
+
     func logout() {
         session = nil
         keychainDelete()
+        isOfflineMode = false
+        UserDefaults.standard.removeObject(forKey: Self.offlineKey)
     }
 
     private func accept(_ obj: [String: Any]) throws -> Session {
@@ -140,6 +158,8 @@ final class GameService {
                                refreshToken: Self.text(obj, "refresh_token"))
         guard !resolved.accessToken.isEmpty else { throw ServiceError.malformed }
         session = resolved
+        isOfflineMode = false
+        UserDefaults.standard.removeObject(forKey: Self.offlineKey)
         persistSession()
         return resolved
     }
