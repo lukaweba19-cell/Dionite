@@ -2,6 +2,9 @@
 
 CI is `.github/workflows/ci.yml`. Every job runs one script in `scripts/ci/`,
 so the same commands are reproducible locally. A failing job names its stage.
+The unsigned iOS IPA builds in its own workflow, `.github/workflows/ios-ipa.yml`,
+on a macOS runner.
+
 
 | Stage | Command | Runner | What it proves |
 |---|---|---|---|
@@ -16,14 +19,20 @@ so the same commands are reproducible locally. A failing job names its stage.
 | `server` | `sh scripts/ci/server.sh` | ubuntu-latest | API suite runs all migrations and routes against embedded PostgreSQL |
 | `benchmark` | `sh scripts/ci/bench.sh` | ubuntu-latest | Core throughput + API latency meet recorded thresholds |
 | `smoke` | `sh scripts/ci/smoke.sh` | ubuntu-latest | Host package builds, manifest is valid, unpacked verifier passes |
-| `ios` | `sh scripts/ci/ios.sh` | macos-14 | SwiftLint, XcodeGen project, unsigned device build + IPA |
 
 The `integrity`, `content-volume` and `docs-counts` stages are the WS12 gates,
 wired into `ci.yml` and runnable individually.
 
 Artifacts: `build/bench/core.json`, `build/bench/api.json` (benchmark), and
-`dist/dionite-core-*.tar.gz` + `dist/manifest.json` (smoke). The `ios` job
-uploads `dist/Dionite.ipa` and `dist/symbols/**`.
+`dist/dionite-core-*.tar.gz` + `dist/manifest.json` (smoke).
+
+The `iOS IPA` workflow (`.github/workflows/ios-ipa.yml`) runs `sh scripts/ci/ios.sh`
+on a `macos-13` runner: it installs XcodeGen, generates `Dionite.xcodeproj`,
+builds the signed-off Release device app, checks that the app bundle contains
+`assets/data/manifest.json` and the executable, packages `dist/Dionite.ipa`,
+uploads it as the `Dionite-ipa` artifact, verifies the zip listing, and runs
+`swiftlint lint --strict`. Compiler diagnostics are posted as workflow
+annotations by `scripts/ci/xcode_diagnostics.py` when a build fails.
 
 ## Verification status
 
@@ -43,7 +52,7 @@ was verified on this host on 2026-11-26:
 | `server` | 9/9 tests |
 | `benchmark` | core thresholds pass; API p50 1.64 ms / p95 2.71 ms |
 | `smoke` | packaged host verifier 651/0, `SMOKE OK` |
-| `ios` | Blocked by environment: needs macOS, Xcode and a push |
+| iOS IPA workflow | Added and pushed (`.github/workflows/ios-ipa.yml`); the macOS job stays queued because this environment allocates no macOS runner. Unblock: a runner with macOS + Xcode picks the job up and uploads `Dionite-ipa`. |
 
 ### WS14 closure: gap → proving checks
 
@@ -68,7 +77,7 @@ sh scripts/ci/sanitize.sh
 sh scripts/ci/server.sh
 sh scripts/ci/bench.sh
 sh scripts/ci/smoke.sh
-sh scripts/ci/ios.sh   # exit 3: requires macOS + Xcode
+sh scripts/ci/ios.sh   # exit 3 on Linux; runs in the iOS IPA workflow on macOS
 ```
 
 ## Long-running gates on this host
@@ -103,17 +112,23 @@ documents for the same rows.
 These are the only outstanding items; none of them has a stubbed runtime path.
 
 - **iOS / Xcode build and SwiftLint** — `scripts/ci/ios.sh` exits 3 with the
-  exact blocker (`uname -s` is not Darwin; `xcodebuild`/`xcodegen` missing).
-  Unblock: run the `ios` job on macOS with Xcode installed.
-- **Unsigned IPA** — `scripts/package_ipa.sh` needs `xcodebuild` and the Xcode
-  SDK to archive and export. Unblock: produce `dist/Dionite.ipa` in the macOS
-  job.
+  exact blocker on Linux (`uname -s` is not Darwin; `xcodebuild`/`xcodegen`
+  missing). The `iOS IPA` workflow (`.github/workflows/ios-ipa.yml`) runs the
+  same script on a `macos-13` hosted runner; it was pushed and queued, but this
+  GitHub environment never allocated a macOS runner, so the job stayed queued
+  instead of building. Unblock: run the workflow where a macOS runner is
+  available.
+- **Unsigned IPA** — `scripts/package_ipa.sh` builds `dist/Dionite.ipa` with
+  `xcodebuild` and the Xcode SDK and verifies `assets/data/manifest.json` inside
+  the app bundle. The first `Dionite-ipa` artifact needs that macOS job to run.
 - **Metal shader compile / offscreen GPU regression** — needs Xcode's Metal
   toolchain and a Metal device. The C++ side (uniforms, instance data, post-FX
   profiles) compiles; GPU execution is unverified here.
-- **Remote GitHub CI** — `.github/workflows/ci.yml` has never run on GitHub;
-  only its local equivalents run on this host. Unblock: push and run the
-  workflow.
+- **Remote GitHub CI (Linux stages)** — `.github/workflows/ci.yml` runs on
+  GitHub from every push; the Linux stages (lint, core, content, integrity,
+  content-volume, docs-counts, abi, sanitize, server, benchmark, smoke) went
+  green on the latest pushed commit. The macOS IPA job is the only stage with
+  no runner (see above).
 - **iOS presentation assets** — app icon, `PrivacyInfo.xcprivacy`, localisation
   and accessibility verification need the iOS asset/xcodebuild pipeline. They
   are deliberately listed as blocked, not authored as placeholders.

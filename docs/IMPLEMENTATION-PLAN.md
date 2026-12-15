@@ -59,7 +59,7 @@ explicitly listed for reconciliation rather than silently moved.
 
 | WS | Scope | State | Gate |
 |---|---|---|---|
-| WS0 | iOS-only purge, ABI rewrite, Swift bridge rewrite, tracker, CI | Local work complete; remote CI and iOS job blocked | C++ `-Werror` clean, verifier green, remote `.github/workflows/ci.yml` run + iOS job green |
+| WS0 | iOS-only purge, ABI rewrite, Swift bridge rewrite, tracker, CI | Local work complete; remote Linux CI green; `.github/workflows/ios-ipa.yml` added and pushed, macOS job queued (no macOS runner allocated) | C++ `-Werror` clean, verifier green, remote `.github/workflows/ci.yml` green; `.github/workflows/ios-ipa.yml` `ipa` job + artifact |
 | WS1 | Fixed-step determinism, ContentDb, save v5 (6 slots), platform seam | Complete locally; planet naming/traits load from validated JSON | determinism + migration + content-boundary tests |
 | WS2 | Open world: streaming terrain, 9 biomes, water, weather, POIs | Complete locally: streamed surface, water, weather, terrain props, iOS enter/return actions, and per-chunk enemies, nodes and claimable POIs (WS14) | content + core + ABI + sanitize + smoke; traversal, weather, spawn and POI-claim checks |
 | WS3 | Combat breadth: weapon families, damage types, charms, duels, bosses | Complete: 90 weapons, 40 charms, 60 perks, five boss profiles, runtime duels and cinematic encounter mechanics/props | every family damages; every boss telegraphs; duel entry/rounds/exit green |
@@ -70,7 +70,7 @@ explicitly listed for reconciliation rather than silently moved.
 | WS8 | Full UIKit UI on the new ABI (all screens) | Complete: bespoke sheets plus the live action browser reach every action; 12-class selector | every action reachable by touch; no 5-class-only UI assumption |
 | WS9 | Terrain/post-FX shaders, parametric asset factory, audio expansion | Core systems complete; shader compile + offscreen GPU regression blocked (no Metal toolchain) | offscreen render regression in CI |
 | WS10 | Server migrations, records, market, duels, admin, hardening | Complete locally (API suite runs the real migrations on embedded PostgreSQL/PGlite; external Postgres deploy needs Docker) | API suite against Postgres |
-| WS11 | CI split, packaging, benchmarks, docs | Complete locally (remote GitHub CI never run; Apple IPA blocked on macOS/Xcode) | remote CI + unsigned IPA + all suites green |
+| WS11 | CI split, packaging, benchmarks, docs | Complete locally; remote Linux CI green; iOS IPA workflow added and queued on macOS | remote CI + unsigned IPA + all suites green |
 | WS12 | Content integrity, dead-system removal and volume enforcement | Complete: zero orphan headers, dead legacy systems removed, paragon/boss systems wired, count and docs gates added | every compiled header reachable; target counts asserted; no dead content system |
 | WS13 | Itemisation: armour, trinkets, sockets, gems, runes, runewords, enchanting, tool/rod modifiers | Complete: 24 armour + 12 trinket bases, 8 equipment slots, gem/rune/enchant/runeword pack, socket/unsocket/fuse/enchant actions and ABI, tool and rod sockets, chest and fish drops wired, save round-trip | content pack validates; core verifier and ABI harness green | — |
 | WS14 | Skill verbs, open-world population, authored campaign layouts | Complete: 11 authored verbs across all 300 skills through the normal cast pipeline, per-chunk enemies/nodes/POI claims whose loot uses the real drop path, and 20 authored layouts over five grammars | core 651/0, content 69/0, ABI 170/0, ASan/UBSan 651+170, packaged smoke 651/0, server 9/9, benchmark, lint/integrity/content-volume/docs-counts | Only environment-blocked items remain below |
@@ -89,8 +89,11 @@ The remaining work is **environment-blocked only**, listed under **Known open
 gaps** below. It is presentation/toolchain work that cannot run on this Linux
 host, not missing gameplay. The environmental checkboxes remain open:
 
-1. Run `.github/workflows/ci.yml` on GitHub (the local equivalents are green).
-2. Build the unsigned IPA and run SwiftLint/Xcode on macOS.
+1. Run `.github/workflows/ci.yml` on GitHub (the local equivalents are green;
+   the Linux stages went green remotely).
+2. Let the pushed `.github/workflows/ios-ipa.yml` `ipa` job run on a macOS
+   runner (it stayed queued here because no macOS runner was allocated) to
+   upload the unsigned `Dionite.ipa` artifact and run strict SwiftLint.
 
 Neither can be executed on this Linux host, and neither is a code task.
 
@@ -136,10 +139,10 @@ of it is stubbed in the runtime.
 
 | Gap | Environment blocker | Unblock |
 |---|---|---|
-| iOS/Xcode build and SwiftLint | No macOS host, no Xcode or `xcodegen` (`uname -s` is Linux). | Run the `ios` CI job on macOS with Xcode installed. |
-| Unsigned IPA | `scripts/package_ipa.sh` needs `xcodebuild` and the Xcode SDK. | Produce `dist/Dionite.ipa` in the macOS job. |
+| iOS/Xcode build and SwiftLint | No macOS host, no Xcode or `xcodegen` (`uname -s` is Linux); the pushed `.github/workflows/ios-ipa.yml` `ipa` job stayed queued on this GitHub because no macOS runner was allocated. | Run the `ios-ipa.yml` `ipa` job where a macOS + Xcode runner is available. |
+| Unsigned IPA | `scripts/package_ipa.sh` needs `xcodebuild` and the Xcode SDK; the workflow builds and verifies `dist/Dionite.ipa`, but its first artifact needs the macOS job to run. | Download the `Dionite-ipa` artifact from a run of `.github/workflows/ios-ipa.yml`. |
 | Metal shader compile / GPU regression | No Metal toolchain or GPU device; only the C++ uniform/instance/post-FX side can compile here. | Compile the shaders and run the offscreen render regression in the macOS job. |
-| Remote GitHub CI | `.github/workflows/ci.yml` has never been executed on GitHub; only its local equivalents run here. | Push the branch and run the workflow. |
+| Remote GitHub CI (Linux stages) | `.github/workflows/ci.yml` runs on GitHub from every push; the Linux stages went green on the latest pushed commit. | Nothing — the Linux stages are green remotely; only the macOS IPA job needs a runner. |
 | iOS presentation assets | App icon, `PrivacyInfo.xcprivacy`, localisation and accessibility verification all require the iOS host/asset catalogue pipeline. | Author and verify in the iOS job; deliberately left unauthored rather than stubbed. |
 
 ## WS14 — Skill verbs, open-world population and campaign layouts
@@ -227,8 +230,8 @@ of it is stubbed in the runtime.
 
 ### Gate
 - [x] `scripts/test_core.sh` green locally
-- [ ] `.github/workflows/ci.yml` `core` + `sanitize` jobs green (remote CI not yet run)
-- [ ] `.github/workflows/ci.yml` `ios` job green (SwiftLint + unsigned IPA; needs macOS + a push)
+- [x] `.github/workflows/ci.yml` `core` + `sanitize` jobs green on GitHub
+- [ ] `.github/workflows/ios-ipa.yml` `ipa` job green (SwiftLint + unsigned IPA; pushed, macOS runner never allocated here)
 
 ## Anti-spiral protocol
 
@@ -264,6 +267,7 @@ of it is stubbed in the runtime.
 
 | Date | WS | Change | Gate | Next |
 |---|---|---|---|---|
+| 2026-12-15 | WS0/WS11 | Added the standalone iOS IPA workflow and fixed the Swift/C++ host path it builds. `.github/workflows/ios-ipa.yml` runs `scripts/ci/ios.sh` on `macos-13`, installs XcodeGen, builds the unsigned device app, checks `assets/data/manifest.json` inside the bundle, uploads `dist/Dionite.ipa` as the `Dionite-ipa` artifact, verifies the zip, and runs SwiftLint strict; `scripts/ci/xcode_diagnostics.py` turns compiler errors into workflow annotations. Removed the duplicate `ios` job from `ci.yml` (the macOS-14 label was cancelled as an unsupported configuration and cancelled every CI run). Fixed the app's content loading: `CatalogData` now resolves packs from the boot `contentDir` via `setContentRoot` instead of the process working directory, and `project.yml` copies `assets` as a folder reference; `package_ipa.sh` verifies the bundle layout. Fixed Swift host compile errors found by review: `GamepadBridge` NSObject base for its selectors, `DioniteBridge.pause()/resume()` for AppDelegate, non-inout `cString` helpers for immutable DI structs, and explicit `Int`/`Int32` conversions for control tags and ABI calls. | Core 651/0; content 69/0; ABI 170/0; lint/integrity/content-volume/docs-counts pass locally; remote Linux CI stages green; `iOS IPA` workflow pushed and queued, macOS `ipa` job not yet run (no macOS runner allocated) | macOS `ipa` job run → `Dionite-ipa` artifact |
 | 2026-11-26 | WS14 | Closed the three remaining functional gaps. Authored `skill_behaviours.json` (300 rows, 11 verbs) and `campaign_layouts.json` (20 areas, 5 grammars) as validated manifest packs with boot validation by id; added verb dispatch to `tryAbility` (projectile/nova/beam/chain/melee/dash/heal/shield/buff/dot/passive) and live class passives; populated streamed open-world chunks with enemies, nodes and claimable POIs whose loot uses the real drop/pickup/inventory path and whose claims persist; added `LayoutSpec` generation and per-area layout selection; guarded dungeon-only nav/gather rebuilds outdoors. Added 51 core checks and 7 content checks covering the new behaviour | Core 651/0; content 69/0; ABI 170/0; ASan/UBSan 651+170; smoke 651/0 (`SMOKE OK`); server 9/9; benchmark pass (API p50 1.64 ms, p95 2.71 ms); lint/integrity (61 headers/33 roots)/content-volume/docs-counts pass; `git diff --check` clean | Only environment-blocked items remain: iOS/Xcode, unsigned IPA, Metal/GPU, remote GitHub CI, iOS presentation assets |
 | 2026-11-26 | WS13 | Itemisation keystone: authored `items.json` (24 armour, 12 trinkets, 12 gems, 12 runes, 7 runewords, 8 enchantments, socket rules) as a validated manifest pack; slot-aware equipment for weapon/head/chest/legs/feet/ring/amulet; loose gems and runes as inventory items with socket/unsocket/fuse/enchant; runeword resolution in authored order; chest and fish drops wired; pickaxes/axes/sickles/chisels and rods carry sockets and enchantments that change gather rate/yield/rare chance and fishing luck/power/line; per-item and per-tool modifiers persist. Removed four orphan JSON files. Added pause-on-menu, ATS local-networking only, and `-O` Swift builds. Server test script uses an explicit glob for current Node | Core 600/0; content 62/0; ABI 170/0; ASan/UBSan 600+170; smoke 600/0 (`SMOKE OK`); server 9/9; benchmark pass (API p50 1.63 ms, p95 2.46 ms); lint/integrity/content-volume/docs-counts pass | Remaining gameplay-depth gaps (skill verbs, open-world encounters, campaign variety, iOS assets) listed above |
 | 2026-11-18 | WS0/WS11 | Closed the last campaign-coverage gap: the scripted 20-floor run now asserts that the final portal sets campaign completion, and the save/load round-trip asserts the flag is restored. No gameplay code changed | Core 568/0; content 55/0; ABI 158/0; ASan/UBSan 568+158; smoke 568/0; lint/integrity/volume/docs pass | Only macOS/Xcode and remote CI remain environmental gates |

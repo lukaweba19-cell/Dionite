@@ -324,9 +324,11 @@ final class GatheringSheet: UIView {
             statusBar.isHidden = true
         default:
             if bridge.gatherNearNode {
-                statusLabel.text = tool == nil
-                    ? "You need a gathering tool"
-                    : "At a resource site — gather what your \(tool!.family) allows"
+                if let tool = tool {
+                    statusLabel.text = "At a resource site — gather what your \(cString(tool.family, capacity: 20)) allows"
+                } else {
+                    statusLabel.text = "You need a gathering tool"
+                }
             } else {
                 statusLabel.text = "Find a resource site in the world"
             }
