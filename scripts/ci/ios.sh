@@ -5,7 +5,7 @@
 # This gate is deliberately explicit: it builds the IPA only where the Apple
 # toolchain exists, and otherwise fails with the exact blocker instead of
 # pretending a non-Apple host produced it. Unblock by running on macOS with
-# Xcode + XcodeGen (CI's ios job uses a macos-14 runner).
+# Xcode + XcodeGen (the `iOS IPA` workflow runs this on a `macos-15-intel` runner).
 # ============================================================================
 set -eu
 cd "$(dirname "$0")/../.."
@@ -13,7 +13,7 @@ cd "$(dirname "$0")/../.."
 if [ "$(uname -s)" != "Darwin" ]; then
     echo "BLOCKED: unsigned IPA requires macOS (host is $(uname -s))."
     echo "BLOCKED: missing tool: xcodebuild/Xcode; project generation also needs xcodegen."
-    echo "BLOCKED: unblock by running this stage on macOS (CI job 'ios', runs-on: macos-14)."
+    echo "BLOCKED: unblock by running this stage on macOS (workflow 'iOS IPA', runs-on: macos-15-intel)."
     exit 3
 fi
 

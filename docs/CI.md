@@ -27,12 +27,16 @@ Artifacts: `build/bench/core.json`, `build/bench/api.json` (benchmark), and
 `dist/dionite-core-*.tar.gz` + `dist/manifest.json` (smoke).
 
 The `iOS IPA` workflow (`.github/workflows/ios-ipa.yml`) runs `sh scripts/ci/ios.sh`
-on a `macos-15-intel` runner: it installs XcodeGen, generates `Dionite.xcodeproj`,
-builds the signed-off Release device app, checks that the app bundle contains
-`assets/data/manifest.json` and the executable, packages `dist/Dionite.ipa`,
-uploads it as the `Dionite-ipa` artifact, verifies the zip listing, and runs
-`swiftlint lint --strict`. Compiler diagnostics are posted as workflow
-annotations by `scripts/ci/xcode_diagnostics.py` when a build fails.
+on a `macos-15-intel` runner: it downloads the official XcodeGen 2.49.1 and
+SwiftLint 0.65.1 release archives, generates `Dionite.xcodeproj`, builds the
+unsigned Release device app (`CODE_SIGNING_ALLOWED=NO`), checks that the app
+bundle contains `assets/data/manifest.json` and the executable, packages
+`dist/Dionite.ipa`, uploads it as the `Dionite-ipa` artifact, verifies the zip
+listing, and runs `swiftlint lint --strict`. Compiler diagnostics are posted as
+workflow annotations by `scripts/ci/xcode_diagnostics.py` when a build fails.
+Run `49635002516` on commit `838ddee` passed every step: the build took 4m 57s,
+`Verify packaged IPA` OK, `SwiftLint (strict)` OK, and the uploaded
+`Dionite-ipa` artifact is 7.85 MB (sha256 `0b6ea752…`).
 
 ## Verification status
 
@@ -52,7 +56,7 @@ was verified on this host on 2026-11-26:
 | `server` | 9/9 tests |
 | `benchmark` | core thresholds pass; API p50 1.64 ms / p95 2.71 ms |
 | `smoke` | packaged host verifier 651/0, `SMOKE OK` |
-| iOS IPA workflow | Added and pushed (`.github/workflows/ios-ipa.yml`); the macOS job stays queued because this environment allocates no macOS runner. Unblock: a runner with macOS + Xcode picks the job up and uploads `Dionite-ipa`. |
+| iOS IPA workflow | Green on GitHub (`49635002516`, commit `838ddee`): build 4m 57s, `Verify packaged IPA` OK, `SwiftLint (strict)` OK; `Dionite-ipa` artifact 7.85 MB |
 
 ### WS14 closure: gap → proving checks
 
@@ -111,25 +115,23 @@ documents for the same rows.
 
 These are the only outstanding items; none of them has a stubbed runtime path.
 
-- **iOS / Xcode build and SwiftLint** — `scripts/ci/ios.sh` exits 3 with the
-  exact blocker on Linux (`uname -s` is not Darwin; `xcodebuild`/`xcodegen`
-  missing). The `iOS IPA` workflow (`.github/workflows/ios-ipa.yml`) runs the
-  same script on a `macos-15-intel` hosted runner; it was pushed and queued,
-  but this GitHub environment never allocated a macOS runner (standard labels
-  stayed queued and larger labels failed the account billing check), so the job
-  stayed queued instead of building. Unblock: run the workflow where a macOS runner is
-  available.
-- **Unsigned IPA** — `scripts/package_ipa.sh` builds `dist/Dionite.ipa` with
-  `xcodebuild` and the Xcode SDK and verifies `assets/data/manifest.json` inside
-  the app bundle. The first `Dionite-ipa` artifact needs that macOS job to run.
-- **Metal shader compile / offscreen GPU regression** — needs Xcode's Metal
-  toolchain and a Metal device. The C++ side (uniforms, instance data, post-FX
-  profiles) compiles; GPU execution is unverified here.
-- **Remote GitHub CI (Linux stages)** — `.github/workflows/ci.yml` runs on
-  GitHub from every push; the Linux stages (lint, core, content, integrity,
-  content-volume, docs-counts, abi, sanitize, server, benchmark, smoke) went
-  green on the latest pushed commit. The macOS IPA job is the only stage with
-  no runner (see above).
+- **iOS / Xcode build and SwiftLint** — resolved on GitHub. `scripts/ci/ios.sh`
+  still exits 3 on Linux (`uname -s` is not Darwin; `xcodebuild`/`xcodegen`
+  missing), but the `iOS IPA` workflow (`.github/workflows/ios-ipa.yml`) runs it
+  on a `macos-15-intel` runner; run `49635002516` on commit `838ddee` built the
+  app and passed `SwiftLint (strict)`.
+- **Unsigned IPA** — resolved on GitHub. `scripts/package_ipa.sh` built and
+  verified `dist/Dionite.ipa` with its bundled `assets/data/manifest.json`; run
+  `49635002516` uploaded it as the `Dionite-ipa` artifact (7.85 MB).
+- **Metal shader compile / offscreen GPU regression** — the Xcode build compiles
+  the shaders, but running them needs a Metal GPU device that this Linux host
+  does not have. The C++ side (uniforms, instance data, post-FX profiles)
+  compiles; on-device rendering is unverified here.
+- **Remote GitHub CI** — `.github/workflows/ci.yml` runs on GitHub from every
+  push; the Linux stages (lint, core, content, integrity, content-volume,
+  docs-counts, abi, sanitize, server, benchmark, smoke) went green on the
+  latest pushed commit. The iOS IPA job is separate and also green on GitHub
+  (see above).
 - **iOS presentation assets** — app icon, `PrivacyInfo.xcprivacy`, localisation
   and accessibility verification need the iOS asset/xcodebuild pipeline. They
   are deliberately listed as blocked, not authored as placeholders.
