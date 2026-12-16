@@ -77,7 +77,7 @@ float weather01(uint64_t v) {
 DIInstance mkInst(float x, float y, float z, float rotY,
                   float sx, float sy, float sz,
                   uint32_t rgba, float emissive, uint32_t mesh, uint32_t flags,
-                  float phase = 0.f) {
+                  float phase = 0.f, uint32_t tex = 0u) {
     DIInstance in{};
     in.x = x; in.y = y; in.z = z;
     in.rotY = rotY;
@@ -87,7 +87,81 @@ DIInstance mkInst(float x, float y, float z, float rotY,
     in.mesh = mesh;
     in.flags = flags;
     in.phase = phase;
+    in.pad0 = tex;
     return in;
+}
+
+// -- Individually authored art atlas (assets/art, bound by GameRenderer) -----
+// 0..4 ground textures, 5 wall stone, 6..17 hero sprites (ClassId order),
+// 18..21 enemy sprites (grunt/brute/archer/stalker), 22..26 boss sprites
+// (verdant/ashen/drowned/frozen/sky), 27..40 prop sprites
+// (pine/boulder/crystal/glowcap/pillar/obelisk/chest/brazier/crate/ruin_wall/
+// portal_arch/shrine/banner/gold_coin).
+constexpr uint32_t kTexGroundVerdant = 0u;
+constexpr uint32_t kTexWallStone = 5u;
+constexpr uint32_t kTexHeroFirst = 6u;
+constexpr uint32_t kTexEnemyFirst = 18u;
+constexpr uint32_t kTexBossFirst = 22u;
+constexpr uint32_t kTexPine = 27u;
+constexpr uint32_t kTexBoulder = 28u;
+constexpr uint32_t kTexCrystal = 29u;
+constexpr uint32_t kTexGlowcap = 30u;
+constexpr uint32_t kTexPillar = 31u;
+constexpr uint32_t kTexObelisk = 32u;
+constexpr uint32_t kTexChest = 33u;
+constexpr uint32_t kTexBrazier = 34u;
+constexpr uint32_t kTexCrate = 35u;
+constexpr uint32_t kTexRuinWall = 36u;
+constexpr uint32_t kTexPortalArch = 37u;
+constexpr uint32_t kTexShrine = 38u;
+constexpr uint32_t kTexBanner = 39u;
+constexpr uint32_t kTexGoldCoin = 40u;
+
+uint32_t groundTexForRegion(int region) {
+    return kTexGroundVerdant + (uint32_t)std::max(0, std::min(4, region));
+}
+
+uint32_t groundTexForBiome(const std::string& biomeId) {
+    if (biomeId == "ashen_wastes" || biomeId == "shattered_isles") return 1u;
+    if (biomeId == "sunken_crypts" || biomeId == "misty_marshes" ||
+        biomeId == "crystal_caverns") return 2u;
+    if (biomeId == "frozen_spire") return 3u;
+    if (biomeId == "sky_citadel") return 4u;
+    return kTexGroundVerdant;
+}
+
+uint32_t heroSpriteTex(int classId) {
+    return kTexHeroFirst + (uint32_t)std::max(0, std::min(11, classId));
+}
+
+uint32_t enemySpriteTex(int arch) {
+    return kTexEnemyFirst + (uint32_t)std::max(0, std::min(3, arch));
+}
+
+uint32_t bossSpriteTex(int region) {
+    return kTexBossFirst + (uint32_t)std::max(0, std::min(4, region));
+}
+
+uint32_t propSpriteTex(assets::PropKind kind) {
+    switch (kind) {
+    case assets::PropKind::Pine:           return kTexPine;
+    case assets::PropKind::Boulder:        return kTexBoulder;
+    case assets::PropKind::CrystalCluster: return kTexCrystal;
+    case assets::PropKind::Glowcap:        return kTexGlowcap;
+    case assets::PropKind::Pillar:         return kTexPillar;
+    case assets::PropKind::Obelisk:        return kTexObelisk;
+    case assets::PropKind::Crate:          return kTexCrate;
+    case assets::PropKind::RuinWall:       return kTexRuinWall;
+    case assets::PropKind::Count:          break;
+    }
+    return kTexBoulder;
+}
+
+DIInstance mkSoftShadow(float x, float y, float z, float width, float depth,
+                        uint8_t alpha = 110) {
+    return mkInst(x, y, z, 0.f, width, 1.f, depth,
+                  withAlpha(rgb(0, 0, 0), alpha), 0.f,
+                  DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC);
 }
 
 // ---------------------------------------------------------------------------
@@ -1223,11 +1297,13 @@ void GameRuntime::buildLevelGeometry(const world::Dungeon& d, const std::string&
             const float jitter = 0.94f + ((h >> 5) & 15) / 150.f;
 
             if (isFloorTile(t)) {
-                uint32_t c = ((x + y) & 1) ? R.floorA : R.floorB;
                 levelGeom_.push_back(mkInst(wx, 0.f, wz, 0.f,
                                             kTile, 1.f, kTile,
-                                            shade(c, jitter), 0.f,
-                                            DI_MESH_QUAD, 0, ((h >> 9) & 63) * 0.1f));
+                                            shade(0xFFFFFFFFu, jitter), 0.f,
+                                            DI_MESH_QUAD,
+                                            DI_FLAG_TEXTURED | DI_FLAG_GROUND_UV,
+                                            ((h >> 9) & 63) * 0.1f,
+                                            groundTexForRegion(region_)));
                 if (t == world::Tile::BossPad) {
                     levelGeomAdd_.push_back(mkInst(wx, 0.04f, wz, 0.f,
                                                    kTile * 1.05f, 1.f, kTile * 1.05f,
@@ -1245,8 +1321,9 @@ void GameRuntime::buildLevelGeometry(const world::Dungeon& d, const std::string&
             if (t == world::Tile::Wall) {
                 levelGeom_.push_back(mkInst(wx, 0.f, wz, 0.f,
                                             kTile, kWallH, kTile,
-                                            shade(R.wall, jitter), 0.f,
-                                            DI_MESH_BOX, 0));
+                                            shade(0xFFFFFFFFu, jitter), 0.f,
+                                            DI_MESH_BOX, DI_FLAG_TEXTURED, 0.f,
+                                            kTexWallStone));
                 levelGeom_.push_back(mkInst(wx, kWallH, wz, 0.f,
                                             kTile * 1.05f, 0.16f, kTile * 1.05f,
                                             shade(R.trim, jitter), 0.04f,
@@ -1276,19 +1353,25 @@ void GameRuntime::buildLevelGeometry(const world::Dungeon& d, const std::string&
         const float px1 = ((float)(r.x + r.w) - inset) * kTile;
         const float pz1 = ((float)(r.y + r.h) - inset) * kTile;
 
+        const float pillarH = std::max(2.0f, kWallH * 0.9f);
+        const float pillarW = pillarH * (2.f / 3.f);
         for (const auto& c : { math::Vec3(px0, 0.f, pz0), math::Vec3(px1, 0.f, pz1) }) {
             levelGeom_.push_back(mkInst(c.x, 0.f, c.z, 0.f,
-                                        0.85f, kWallH * 0.8f, 0.85f,
-                                        R.trim, 0.f, DI_MESH_BOX, 0));
-            levelGeom_.push_back(mkInst(c.x, kWallH * 0.8f, c.z, 0.f,
-                                        1.1f, 0.2f, 1.1f,
-                                        R.trim, 0.05f, DI_MESH_BOX, 0));
+                                        pillarW, pillarH, 1.f,
+                                        0xFFFFFFFFu, 0.f, DI_MESH_SPRITE,
+                                        DI_FLAG_TEXTURED | DI_FLAG_SPRITE, 0.f,
+                                        kTexPillar));
+            levelGeomTrans_.push_back(mkSoftShadow(c.x, 0.025f, c.z,
+                                                   pillarW * 0.9f, pillarW * 0.7f, 95));
         }
-        // brazier light (additive)
+        // brazier (sprite + additive light)
         const math::Vec3 bz((px0 + px1) * 0.5f, 0.f, pz0);
         levelGeom_.push_back(mkInst(bz.x, 0.f, bz.z, 0.f,
-                                    0.7f, 0.9f, 0.7f, rgb(64, 52, 44), 0.f,
-                                    DI_MESH_CYLINDER, 0));
+                                    0.84f, 1.26f, 1.f, 0xFFFFFFFFu, 0.16f,
+                                    DI_MESH_SPRITE,
+                                    DI_FLAG_TEXTURED | DI_FLAG_SPRITE, 0.f,
+                                    kTexBrazier));
+        levelGeomTrans_.push_back(mkSoftShadow(bz.x, 0.025f, bz.z, 0.95f, 0.72f, 100));
         levelGeomAdd_.push_back(mkInst(bz.x, 1.0f, bz.z, 0.f,
                                        1.9f, 1.9f, 1.9f, withAlpha(R.accent, 170), 2.2f,
                                        DI_MESH_SPHERE, DI_FLAG_UNLIT | DI_FLAG_BILLBOARD, 0.7f));
@@ -1310,22 +1393,34 @@ void GameRuntime::buildLevelGeometry(const world::Dungeon& d, const std::string&
         const uint32_t col = rgb((uint8_t)std::lround(mat.albedo.x * 255.f),
                                  (uint8_t)std::lround(mat.albedo.y * 255.f),
                                  (uint8_t)std::lround(mat.albedo.z * 255.f));
-        float sx = p.scale, sy = p.scale, sz = p.scale;
+        float height = p.scale;
+        float aspect = 2.f / 3.f; // width / height of the painted sprite
         switch (p.kind) {
-        case assets::PropKind::Pine:      sy = p.scale * 2.6f; break;
-        case assets::PropKind::Boulder:   sy = p.scale * 0.8f; break;
-        case assets::PropKind::Obelisk:   sy = p.scale * 1.5f; break;
-        case assets::PropKind::CrystalCluster: sy = p.scale * 1.2f; break;
-        case assets::PropKind::Pillar:    sy = p.scale * 1.1f; break;
+        case assets::PropKind::Pine:           height = p.scale * 2.9f; aspect = 2.f / 3.f; break;
+        case assets::PropKind::Boulder:        height = p.scale * 0.85f; aspect = 1.f; break;
+        case assets::PropKind::Obelisk:        height = p.scale * 2.0f; aspect = 2.f / 3.f; break;
+        case assets::PropKind::CrystalCluster: height = p.scale * 1.1f; aspect = 1.f; break;
+        case assets::PropKind::Pillar:         height = p.scale * 1.8f; aspect = 2.f / 3.f; break;
+        case assets::PropKind::Glowcap:        height = p.scale * 0.65f; aspect = 1.f; break;
+        case assets::PropKind::Crate:          height = p.scale * 0.85f; aspect = 1.f; break;
+        case assets::PropKind::RuinWall:       height = p.scale * 1.9f; aspect = 2.f / 3.f; break;
         default: break;
         }
-        const uint32_t proxy = (uint32_t)assets::propDefs()[(int)p.kind].proxy;
+        const float width = height * aspect;
         const float wx = ((float)tx + 0.5f) * kTile;
         const float wz = ((float)ty + 0.5f) * kTile;
-        levelGeom_.push_back(mkInst(wx, 0.f, wz, p.rotY, sx, sy, sz,
-                                    col, 0.f, proxy, 0, p.rotY * 0.25f));
+        const uint32_t tex = propSpriteTex(p.kind);
+        const float variation = 0.93f + 0.07f * (float)((p.seed >> 8) & 7) / 7.f;
+        levelGeom_.push_back(mkInst(wx, 0.f, wz, p.rotY,
+                                    width, height, 1.f,
+                                    shade(0xFFFFFFFFu, variation),
+                                    mat.emissive * 0.30f, DI_MESH_SPRITE,
+                                    DI_FLAG_TEXTURED | DI_FLAG_SPRITE,
+                                    p.rotY * 0.25f, tex));
+        levelGeomTrans_.push_back(mkSoftShadow(wx, 0.025f, wz,
+                                               width * 0.82f, width * 0.58f, 85));
         if (mat.emissive > 0.f) {
-            levelGeomAdd_.push_back(mkInst(wx, sy * 0.55f, wz, p.rotY,
+            levelGeomAdd_.push_back(mkInst(wx, height * 0.55f, wz, p.rotY,
                                            p.scale * 0.9f, p.scale * 0.9f, p.scale * 0.9f,
                                            withAlpha(rgb((uint8_t)(mat.emissiveColor.x * 255.f),
                                                          (uint8_t)(mat.emissiveColor.y * 255.f),
@@ -5353,10 +5448,13 @@ void GameRuntime::rebuildWorldGeometry() {
                                  world::OpenWorld::kChunkSize;
                 const float h = world_.heightAt(wx, wz);
                 const float lift = std::max(0.f, std::min(0.45f, (h - 1.f) * 0.04f));
+                (void)surface;
                 worldGeom_.push_back(mkInst(wx, h, wz, 0.f,
                                             cell + 0.06f, 1.f, cell + 0.06f,
-                                            shade(surface, 0.82f + lift), 0.f,
-                                            DI_MESH_QUAD, 0));
+                                            shade(0xFFFFFFFFu, 0.84f + lift * 0.4f), 0.f,
+                                            DI_MESH_QUAD,
+                                            DI_FLAG_TEXTURED | DI_FLAG_GROUND_UV,
+                                            0.f, groundTexForBiome(biome.id)));
             }
         }
         if (ch.hasWater) {
@@ -5481,30 +5579,26 @@ void GameRuntime::rebuildInstances() {
         const float yaw = (dir.length() > 1e-3f) ? std::atan2(dir.x, dir.z) : 0.f;
         const int skin = archetypeSkin(en.arch);
 
-        uint32_t col = boss ? R.accent : shade(R.enemyColor[skin], en.elite ? 1.18f : 1.f);
-        if (en.hitFlash > 0.f) col = shade(col, 1.f + en.hitFlash * 3.5f);
-
+        (void)skin;
         const float s = boss ? 1.f : archetypes()[(size_t)std::max(0, std::min(3, en.arch))].size;
         const float bodyH = boss ? 3.4f : (1.10f * s * (en.elite ? 1.3f : 1.f));
-        const float bodyW = boss ? 2.1f : (0.85f * s * (en.elite ? 1.25f : 1.f));
+        const float spriteH = boss ? 5.4f : bodyH * 1.55f;
+        const float spriteW = spriteH * (2.f / 3.f);
+        const float baseY = std::max(0.f, en.e.position.y);
+        uint32_t tint = 0xFFFFFFFFu;
+        if (en.hitFlash > 0.f) tint = shade(tint, 1.f + en.hitFlash * 2.2f);
+        if (en.elite) tint = rgb(255, 238, 205);
+        const uint32_t spriteTex = boss ? bossSpriteTex(region_) : enemySpriteTex(en.arch);
 
-        instOpaque_.push_back(mkInst(en.e.position.x, 0.f, en.e.position.z, yaw,
-                                     bodyW, bodyH, bodyW, col,
-                                     boss ? 0.35f : 0.05f, DI_MESH_CAPSULE, 0,
-                                     time_ * 3.f));
-        // head
-        instOpaque_.push_back(mkInst(en.e.position.x, bodyH * 0.92f, en.e.position.z, yaw,
-                                     bodyW * 0.72f, bodyW * 0.72f, bodyW * 0.72f,
-                                     shade(col, 1.12f), boss ? 0.5f : 0.08f,
-                                     DI_MESH_SPHERE, 0, time_ * 3.f));
+        instOpaque_.push_back(mkInst(en.e.position.x, baseY, en.e.position.z, yaw,
+                                     spriteW, spriteH, 1.f, tint,
+                                     boss ? 0.10f : 0.04f, DI_MESH_SPRITE,
+                                     DI_FLAG_TEXTURED | DI_FLAG_SPRITE,
+                                     time_ * 3.f, spriteTex));
+        instTrans_.push_back(mkSoftShadow(en.e.position.x, baseY + 0.028f, en.e.position.z,
+                                          spriteW * 0.72f, spriteW * 0.52f,
+                                          boss ? 145 : 105));
         if (boss) {
-            for (int k = -1; k <= 1; k += 2) {
-                instOpaque_.push_back(
-                    mkInst(en.e.position.x + std::cos(yaw) * 0.9f * (float)k, bodyH,
-                           en.e.position.z - std::sin(yaw) * 0.9f * (float)k, yaw,
-                           0.5f, 1.3f, 0.5f, shade(R.accent, 1.25f), 0.6f,
-                           DI_MESH_CONE, 0, time_ * 3.f));
-            }
             instAdd_.push_back(mkInst(en.e.position.x, 0.05f, en.e.position.z, 0.f,
                                       6.5f, 1.f, 6.5f, withAlpha(R.accent, 90), 1.4f,
                                       DI_MESH_QUAD, DI_FLAG_UNLIT, time_ * 2.f));
@@ -5539,46 +5633,53 @@ void GameRuntime::rebuildInstances() {
                                   2.6f, 1.f, 2.6f,
                                   withAlpha(cls, ultBuffTimer_ > 0.f ? 170 : 90), 1.5f,
                                   DI_MESH_QUAD, DI_FLAG_UNLIT, time_ * 2.f));
-        instOpaque_.push_back(mkInst(pp.x, 0.f, pp.z, yaw,
-                                     0.9f, 1.15f, 0.9f, cls, 0.12f,
-                                     DI_MESH_CAPSULE, 0, time_ * 2.f));
-        instOpaque_.push_back(mkInst(pp.x, 1.14f, pp.z, yaw,
-                                     0.44f, 0.44f, 0.44f, rgb(232, 208, 184), 0.06f,
-                                     DI_MESH_SPHERE, 0, time_ * 2.f));
-        // weapon slab pointed along the aim vector
-        const math::Vec3 wp = pp + aim * 0.75f;
-        instOpaque_.push_back(mkInst(wp.x, 0.95f, wp.z, yaw,
-                                     0.14f, 0.14f, 1.15f, rgb(74, 66, 58), 0.10f,
-                                     DI_MESH_BOX, 0, time_ * 2.f));
+        instTrans_.push_back(mkSoftShadow(pp.x, pp.y + 0.03f, pp.z, 1.02f, 0.72f, 115));
+        instOpaque_.push_back(mkInst(pp.x, pp.y, pp.z, yaw,
+                                     1.38f, 2.07f, 1.f, 0xFFFFFFFFu, 0.05f,
+                                     DI_MESH_SPRITE,
+                                     DI_FLAG_TEXTURED | DI_FLAG_SPRITE,
+                                     time_ * 2.f, heroSpriteTex(classId_)));
         if (ultBuffTimer_ > 0.f) {
             instAdd_.push_back(mkInst(pp.x, 0.f, pp.z, 0.f,
                                       1.6f, 3.0f, 1.6f, withAlpha(rgb(255, 214, 120), 120), 1.8f,
                                       DI_MESH_CYLINDER, DI_FLAG_UNLIT, time_ * 4.f));
         }
+        (void)yaw;
     }
 
     // ---- remote players (player hubs / presence) -------------------------
     for (const auto& r : remotes_) {
         const uint32_t cls = classColorFor(r.classId);
+        const float baseY = std::max(0.f, r.renderPos.y);
         instAdd_.push_back(mkInst(r.renderPos.x, 0.04f, r.renderPos.z, time_,
                                   2.2f, 1.f, 2.2f, withAlpha(cls, 70), 1.4f,
                                   DI_MESH_QUAD, DI_FLAG_UNLIT, time_ * 2.f));
-        instOpaque_.push_back(mkInst(r.renderPos.x, 0.f, r.renderPos.z, r.yaw,
-                                     0.9f, 1.15f, 0.9f, shade(cls, 0.92f), 0.12f,
-                                     DI_MESH_CAPSULE, 0, time_ * 2.f));
-        instOpaque_.push_back(mkInst(r.renderPos.x, 1.14f, r.renderPos.z, r.yaw,
-                                     0.44f, 0.44f, 0.44f, rgb(232, 208, 184), 0.06f,
-                                     DI_MESH_SPHERE, 0, time_ * 2.f));
+        instTrans_.push_back(mkSoftShadow(r.renderPos.x, baseY + 0.03f, r.renderPos.z,
+                                          1.02f, 0.72f, 105));
+        instOpaque_.push_back(mkInst(r.renderPos.x, baseY, r.renderPos.z, r.yaw,
+                                     1.38f, 2.07f, 1.f,
+                                     shade(0xFFFFFFFFu, 0.92f), 0.05f,
+                                     DI_MESH_SPRITE,
+                                     DI_FLAG_TEXTURED | DI_FLAG_SPRITE,
+                                     time_ * 2.f, heroSpriteTex(r.classId)));
     }
 
     // ---- pickups ----------------------------------------------------------
     for (const auto& pk : pickups_) {
         if (!pk.alive) continue;
         if (pk.kind == 0) {
-            instAdd_.push_back(mkInst(pk.pos.x, 0.45f + std::sin(time_ * 4.f + pk.age) * 0.08f,
-                                      pk.pos.z, time_ * 3.f,
-                                      0.42f, 0.42f, 0.42f, rgb(255, 206, 84), 1.7f,
-                                      DI_MESH_SPHERE, DI_FLAG_UNLIT, time_ * 4.f));
+            const float bob = std::sin(time_ * 4.f + pk.age) * 0.07f;
+            const float baseY = std::max(0.f, pk.pos.y);
+            instAdd_.push_back(mkInst(pk.pos.x, baseY + 0.03f, pk.pos.z, 0.f,
+                                      1.15f, 1.f, 1.15f,
+                                      withAlpha(rgb(255, 206, 84), 120), 1.4f,
+                                      DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC,
+                                      time_ * 3.f));
+            instOpaque_.push_back(mkInst(pk.pos.x, baseY + 0.28f + bob, pk.pos.z, 0.f,
+                                         0.62f, 0.62f, 1.f, 0xFFFFFFFFu, 0.55f,
+                                         DI_MESH_SPRITE,
+                                         DI_FLAG_TEXTURED | DI_FLAG_SPRITE,
+                                         time_ * 4.f, kTexGoldCoin));
         } else {
             const int r = std::max(0, std::min(5, (int)pk.item.rarity));
             const uint32_t c = rarityColorFor(r);
@@ -5598,14 +5699,14 @@ void GameRuntime::rebuildInstances() {
     for (const auto& c : chestProps_) {
         if (!c.alive) continue;
         const bool mimic = c.chest.isMimic();
-        const uint32_t body = mimic ? rgb(112, 40, 44)
-                          : (c.chest.opened ? rgb(74, 54, 36) : rgb(104, 70, 38));
+        const uint32_t tint = mimic ? rgb(255, 186, 186)
+                            : (c.chest.opened ? rgb(168, 168, 168) : 0xFFFFFFFFu);
         instOpaque_.push_back(mkInst(c.pos.x, 0.f, c.pos.z, 0.f,
-                                     1.5f, 0.95f, 1.05f, body, 0.04f, DI_MESH_BOX, 0));
-        instOpaque_.push_back(mkInst(c.pos.x, 0.78f, c.pos.z, 0.f,
-                                     1.56f, 0.18f, 1.1f,
-                                     c.chest.opened ? rgb(120, 100, 70) : rgb(212, 176, 96),
-                                     0.12f, DI_MESH_BOX, 0));
+                                     1.38f, 1.38f, 1.f, tint, 0.03f,
+                                     DI_MESH_SPRITE,
+                                     DI_FLAG_TEXTURED | DI_FLAG_SPRITE,
+                                     0.f, kTexChest));
+        instTrans_.push_back(mkSoftShadow(c.pos.x, 0.026f, c.pos.z, 1.1f, 0.7f, 100));
         if (!c.chest.opened) {
             instAdd_.push_back(mkInst(c.pos.x, 0.05f, c.pos.z, time_,
                                       2.4f, 1.f, 2.4f,
@@ -5614,17 +5715,60 @@ void GameRuntime::rebuildInstances() {
         }
     }
 
+    // ---- open-world points of interest (shrine + banner) ------------------
+    for (const auto& poi : worldPois_) {
+        const float baseY = std::max(0.f, poi.pos.y);
+        const uint32_t tint = poi.claimed ? shade(0xFFFFFFFFu, 0.62f) : 0xFFFFFFFFu;
+        instOpaque_.push_back(mkInst(poi.pos.x, baseY, poi.pos.z, 0.f,
+                                     1.75f, 2.62f, 1.f, tint, 0.04f,
+                                     DI_MESH_SPRITE,
+                                     DI_FLAG_TEXTURED | DI_FLAG_SPRITE,
+                                     0.f, kTexShrine));
+        instOpaque_.push_back(mkInst(poi.pos.x + 1.35f, baseY, poi.pos.z + 0.25f, 0.f,
+                                     1.25f, 2.62f, 1.f, tint, 0.02f,
+                                     DI_MESH_SPRITE,
+                                     DI_FLAG_TEXTURED | DI_FLAG_SPRITE,
+                                     0.f, kTexBanner));
+        instTrans_.push_back(mkSoftShadow(poi.pos.x, baseY + 0.028f, poi.pos.z,
+                                          1.45f, 0.95f, 100));
+        instTrans_.push_back(mkSoftShadow(poi.pos.x + 1.35f, baseY + 0.028f,
+                                          poi.pos.z + 0.25f, 0.95f, 0.65f, 85));
+        if (!poi.claimed) {
+            instAdd_.push_back(mkInst(poi.pos.x, baseY + 0.035f, poi.pos.z, 0.f,
+                                      3.4f, 1.f, 3.4f,
+                                      withAlpha(rgb(255, 214, 130), 70), 1.2f,
+                                      DI_MESH_QUAD,
+                                      DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC,
+                                      time_ * 0.6f));
+        }
+    }
+
     // ---- portals ----------------------------------------------------------
     auto pushPortal = [&](const Portal& pt) {
         if (!pt.alive) return;
         const uint32_t c = (pt.kind == 1) ? rgb(147, 51, 234) : R.accent;
-        instAdd_.push_back(mkInst(pt.pos.x, 0.03f, pt.pos.z, time_ * 1.2f,
+        const float baseY = std::max(0.f, pt.pos.y);
+        instOpaque_.push_back(mkInst(pt.pos.x, baseY, pt.pos.z, 0.f,
+                                     2.62f, 3.93f, 1.f, 0xFFFFFFFFu, 0.08f,
+                                     DI_MESH_SPRITE,
+                                     DI_FLAG_TEXTURED | DI_FLAG_SPRITE,
+                                     time_ * 0.4f, kTexPortalArch));
+        instOpaque_.push_back(mkInst(pt.pos.x + 1.75f, baseY, pt.pos.z + 0.35f, 0.f,
+                                     1.25f, 2.62f, 1.f, 0xFFFFFFFFu, 0.02f,
+                                     DI_MESH_SPRITE,
+                                     DI_FLAG_TEXTURED | DI_FLAG_SPRITE,
+                                     0.f, kTexBanner));
+        instTrans_.push_back(mkSoftShadow(pt.pos.x, baseY + 0.028f, pt.pos.z,
+                                          2.1f, 1.3f, 120));
+        instTrans_.push_back(mkSoftShadow(pt.pos.x + 1.75f, baseY + 0.028f,
+                                          pt.pos.z + 0.35f, 0.95f, 0.65f, 85));
+        instAdd_.push_back(mkInst(pt.pos.x, baseY + 0.03f, pt.pos.z, time_ * 1.2f,
                                   5.0f, 1.f, 5.0f, withAlpha(c, 150), 1.8f,
                                   DI_MESH_QUAD, DI_FLAG_UNLIT, time_ * 2.f));
-        instAdd_.push_back(mkInst(pt.pos.x, 0.f, pt.pos.z, time_ * 0.8f,
+        instAdd_.push_back(mkInst(pt.pos.x, baseY, pt.pos.z, time_ * 0.8f,
                                   3.4f, 3.2f, 3.4f, withAlpha(c, 120), 1.7f,
                                   DI_MESH_CYLINDER, DI_FLAG_UNLIT, time_ * 3.f));
-        instAdd_.push_back(mkInst(pt.pos.x, 1.6f, pt.pos.z, 0.f,
+        instAdd_.push_back(mkInst(pt.pos.x, baseY + 1.6f, pt.pos.z, 0.f,
                                   1.4f, 1.4f, 1.4f, withAlpha(c, 180), 2.2f,
                                   DI_MESH_SPHERE, DI_FLAG_UNLIT | DI_FLAG_BILLBOARD,
                                   time_ * 3.f));

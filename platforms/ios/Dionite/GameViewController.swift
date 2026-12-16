@@ -567,7 +567,8 @@ final class GameViewController: UIViewController, MTKViewDelegate {
                                       camera.sunColor.2, camera.ambient)
         scene.fog = SIMD4<Float>(camera.fogColor.0, camera.fogColor.1,
                                  camera.fogColor.2, camera.fogDensity)
-        scene.post = SIMD4<Float>(camera.exposure, camera.shake, 0, 0)
+        scene.post = SIMD4<Float>(camera.exposure, camera.shake,
+                                  frame.hud.playerX, frame.hud.playerZ)
         scene.camRight = SIMD4<Float>(basis.right.x, basis.right.y, basis.right.z, 0)
         scene.camUp = SIMD4<Float>(basis.up.x, basis.up.y, basis.up.z, 0)
         return scene
