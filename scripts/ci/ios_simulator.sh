@@ -27,8 +27,12 @@ xcrun simctl list runtimes | tee "$EVIDENCE/simctl-runtimes.txt"
 xcrun simctl list devicetypes > "$EVIDENCE/simctl-devicetypes.txt"
 uname -a > "$EVIDENCE/host.txt" 2>&1 || true
 
-RUNTIME=$(xcrun simctl list runtimes -j | python3 -c '
-import json, sys
+xcodebuild -showsdks > "$OUT/sdks.txt" 2>&1 || true
+SDK_VERSION=$(sed -n 's/.*iphonesimulator\([0-9][0-9.]*\).*/\1/p' "$OUT/sdks.txt" | head -1)
+echo "simulator SDK: $SDK_VERSION" | tee "$EVIDENCE/sdk-version.txt"
+
+RUNTIME=$(xcrun simctl list runtimes -j | SDK_VERSION="$SDK_VERSION" python3 -c '
+import json, os, sys
 data = json.load(sys.stdin).get("runtimes", [])
 ios = [r for r in data if r.get("isAvailable") and r.get("platform") == "iOS"]
 if not ios:
@@ -38,15 +42,25 @@ def version(r):
     for token in r.get("name", "").replace(".", " ").split():
         if token.isdigit():
             parts.append(int(token))
-    return parts
-ios.sort(key=version)
-print(ios[-1]["identifier"])
+    return tuple(parts)
+sdk = tuple(int(x) for x in os.environ.get("SDK_VERSION", "").split(".") if x.isdigit())
+compatible = sorted((r for r in ios if sdk and version(r) <= sdk), key=version)
+if compatible:
+    print(compatible[-1]["identifier"])
+else:
+    # Xcode cannot run a newer runtime than its simulator SDK; fall back to the
+    # oldest installed runtime rather than the newest.
+    print(sorted(ios, key=version)[0]["identifier"])
 ')
 echo "runtime: $RUNTIME" | tee "$EVIDENCE/runtime.txt"
 
-xcrun simctl list devicetypes -j | python3 -c '
-import json, sys, re
+xcrun simctl list devicetypes -j | RUNTIME_ID="$RUNTIME" python3 -c '
+import json, os, sys, re
 types = json.load(sys.stdin).get("devicetypes", [])
+runtime = os.environ.get("RUNTIME_ID", "")
+match = re.search(r"iOS-(\d+)", runtime)
+runtime_major = int(match.group(1)) if match else 18
+max_gen = 17 if runtime_major >= 26 else 16
 small = None
 for t in types:
     name = t.get("name", "")
@@ -62,7 +76,10 @@ for t in types:
         continue
     if "Pro Max" in name or "Plus" in name:
         nums = [int(x) for x in re.findall(r"\d+", name)]
-        score = (nums[0] if nums else 0) * 10 + (1 if "Pro Max" in name else 0)
+        gen = nums[0] if nums else 0
+        if gen > max_gen:
+            continue
+        score = gen * 10 + (1 if "Pro Max" in name else 0) + (1 if "Plus" in name else 0)
         if score > best:
             best = score
             large = (t["identifier"], name)
