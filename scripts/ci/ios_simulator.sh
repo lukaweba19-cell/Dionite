@@ -104,7 +104,60 @@ printf 'udid=%s\ntype=%s\nlabel=%s\n' "$SMALL_UDID" "$SMALL_TYPE" "$SMALL_LABEL"
 printf 'udid=%s\ntype=%s\nlabel=%s\n' "$LARGE_UDID" "$LARGE_TYPE" "$LARGE_LABEL" > "$EVIDENCE/large-device.txt"
 cat "$EVIDENCE/small-device.txt" "$EVIDENCE/large-device.txt"
 
-xcodegen generate > "$EVIDENCE/xcodegen.log" 2>&1
+publish_evidence() {
+    if [ -z "${GITHUB_TOKEN:-}" ]; then
+        return 0
+    fi
+    repo="$OUT/publish"
+    rm -rf "$repo"
+    mkdir -p "$repo"
+    cp -R "$EVIDENCE/." "$repo/"
+    (
+        cd "$repo"
+        git init -q
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -A
+        git commit -q -m "iOS simulator evidence checkpoint" || true
+        git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ci-evidence
+    ) || echo "evidence publish failed"
+    rm -rf "$repo"
+}
+
+phase() {
+    date -u +"%H:%M:%S %s" | tr '\n' ' ' >> "$EVIDENCE/phase.txt"
+    echo "$*" >> "$EVIDENCE/phase.txt"
+    echo "== $* =="
+}
+
+run_limited() {
+    limit=$1
+    shift
+    "$@" &
+    child=$!
+    (
+        sleep "$limit"
+        kill -TERM "$child" 2>/dev/null || true
+        sleep 10
+        kill -KILL "$child" 2>/dev/null || true
+    ) >/dev/null 2>&1 &
+    watcher=$!
+    wait "$child"
+    status=$?
+    kill "$watcher" 2>/dev/null || true
+    wait "$watcher" 2>/dev/null || true
+    return "$status"
+}
+
+phase "generating project"
+publish_evidence
+xcodegen generate > "$EVIDENCE/xcodegen.log" 2>&1 || {
+    phase "xcodegen failed"
+    publish_evidence
+    exit 1
+}
+phase "xcodegen done"
+publish_evidence
 
 run_profile() {
     profile=$1
@@ -116,9 +169,15 @@ run_profile() {
     xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
     xcrun simctl erase "$udid" > "$dir/erase.log" 2>&1 || true
     xcrun simctl boot "$udid" > "$dir/boot.log" 2>&1 || true
-    xcrun simctl bootstatus "$udid" -b > "$dir/bootstatus.log" 2>&1 || true
+    phase "$profile: waiting for boot"
+    publish_evidence
+    run_limited 300 xcrun simctl bootstatus "$udid" -b > "$dir/bootstatus.log" 2>&1 || true
+    phase "$profile: boot wait finished"
+    publish_evidence
 
     set +e
+    phase "$profile: xcodebuild test starting"
+    publish_evidence
     xcodebuild test \
         -project Dionite.xcodeproj \
         -scheme Dionite \
@@ -126,16 +185,37 @@ run_profile() {
         -destination "platform=iOS Simulator,id=$udid" \
         -derivedDataPath "$DERIVED" \
         -resultBundlePath "$OUT/$profile.xcresult" \
+        -parallel-testing-enabled NO \
+        -test-timeouts-enabled YES \
+        -default-test-execution-time-allowance 180 \
+        -maximum-test-execution-time-allowance 300 \
         CODE_SIGNING_ALLOWED=YES \
         CODE_SIGNING_REQUIRED=NO \
         CODE_SIGN_IDENTITY="-" \
-        > "$dir/xcodebuild-test.log" 2>&1
+        > "$dir/xcodebuild-test.log" 2>&1 &
+    xcode_pid=$!
+    elapsed=0
+    while kill -0 "$xcode_pid" 2>/dev/null; do
+        if [ "$elapsed" -ge 900 ]; then
+            echo "watchdog: xcodebuild test exceeded 900s" >> "$dir/xcodebuild-test.log"
+            kill -TERM "$xcode_pid" 2>/dev/null || true
+            sleep 10
+            kill -KILL "$xcode_pid" 2>/dev/null || true
+            break
+        fi
+        sleep 30
+        elapsed=$((elapsed + 30))
+        publish_evidence
+    done
+    wait "$xcode_pid"
     status=$?
     set -e
     echo "xcodebuild exit=$status" > "$dir/status.txt"
+    phase "$profile: xcodebuild exit=$status after ${elapsed}s"
     if [ "$status" -ne 0 ]; then
         RESULT_FAIL=1
     fi
+    publish_evidence
 
     app_data=$(xcrun simctl get_app_container "$udid" com.dionite.shatteredwilds data 2>/dev/null || true)
     echo "app_data=$app_data" >> "$dir/status.txt"
@@ -250,10 +330,15 @@ sys.exit(0 if ok else 1)
 
     cat "$checks"
     xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
+    phase "$profile: done"
+    publish_evidence
 }
 
 run_profile small "$SMALL_UDID" || RESULT_FAIL=1
 run_profile large "$LARGE_UDID" || RESULT_FAIL=1
+
+phase "all profiles finished (fail=$RESULT_FAIL)"
+publish_evidence
 
 if [ "$RESULT_FAIL" -ne 0 ]; then
     echo "IOS SIMULATOR FAILED"

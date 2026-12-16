@@ -58,6 +58,8 @@ jobs:
           "$PREFIX/bin/xcodegen" --version
 
       - name: Run simulator tests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: sh ./scripts/ci/ios_simulator.sh
 
       - name: Verify packaged IPA Info.plist keys
