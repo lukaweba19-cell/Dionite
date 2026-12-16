@@ -648,6 +648,11 @@ final class ClassSelectView: UIView {
             resourceLabel.textColor = entry.tint
             resourceLabel.isUserInteractionEnabled = false
             addSubview(resourceLabel)
+
+            isAccessibilityElement = true
+            accessibilityTraits = .button
+            accessibilityIdentifier = "class-card-\(entry.id)"
+            accessibilityLabel = "\(entry.name), \(entry.tagline), \(entry.resource)"
         }
 
         required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -715,6 +720,7 @@ final class ClassSelectView: UIView {
         scrollView.indicatorStyle = .white
         scrollView.contentInsetAdjustmentBehavior = .never
         scrollView.delaysContentTouches = false
+        scrollView.accessibilityIdentifier = "class-select-scroll"
         addSubview(scrollView)
 
         titleLabel.text = "CHOOSE YOUR HERO"
@@ -757,7 +763,7 @@ final class ClassSelectView: UIView {
         let top = max(12, insets.top + 8)
         let bottom = max(16, insets.bottom + 10)
         let usable = max(200, bounds.width - side * 2)
-        let compact = bounds.height < 440
+        let compact = bounds.height < 460
 
         let columns: Int
         if usable >= 680 {

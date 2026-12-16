@@ -1,0 +1,245 @@
+#!/usr/bin/env sh
+# ============================================================================
+# Dionite — iOS Simulator end-to-end test (small + large iPhone).
+#
+# Creates two fresh simulator devices, runs the DioniteUITests flow on each
+# (account gate -> PLAY OFFLINE -> class selection -> scroll to the last hero
+# -> select class -> gameplay HUD -> background save), then copies the app
+# container's Documents (logs + save), the UI test screenshots, the installed
+# app's Info.plist keys and any simulator crash reports into
+# build/ios-simulator/evidence for the workflow to publish.
+# ============================================================================
+set -eu
+cd "$(dirname "$0")/../.."
+
+OUT=build/ios-simulator
+EVIDENCE=$OUT/evidence
+DERIVED=$OUT/DerivedData
+RESULT_FAIL=0
+
+rm -rf "$OUT"
+mkdir -p "$EVIDENCE" "$DERIVED"
+touch "$OUT/start-marker"
+
+echo "== simulator environment =="
+xcodebuild -version > "$EVIDENCE/xcode-version.txt" 2>&1 || true
+xcrun simctl list runtimes | tee "$EVIDENCE/simctl-runtimes.txt"
+xcrun simctl list devicetypes > "$EVIDENCE/simctl-devicetypes.txt"
+uname -a > "$EVIDENCE/host.txt" 2>&1 || true
+
+RUNTIME=$(xcrun simctl list runtimes -j | python3 -c '
+import json, sys
+data = json.load(sys.stdin).get("runtimes", [])
+ios = [r for r in data if r.get("isAvailable") and r.get("platform") == "iOS"]
+if not ios:
+    sys.exit("no available iOS simulator runtime")
+def version(r):
+    parts = []
+    for token in r.get("name", "").replace(".", " ").split():
+        if token.isdigit():
+            parts.append(int(token))
+    return parts
+ios.sort(key=version)
+print(ios[-1]["identifier"])
+')
+echo "runtime: $RUNTIME" | tee "$EVIDENCE/runtime.txt"
+
+xcrun simctl list devicetypes -j | python3 -c '
+import json, sys, re
+types = json.load(sys.stdin).get("devicetypes", [])
+small = None
+for t in types:
+    name = t.get("name", "")
+    if "iPhone SE" in name:
+        small = (t["identifier"], name)
+        if "3rd" in name:
+            break
+large = None
+best = -1
+for t in types:
+    name = t.get("name", "")
+    if "iPhone" not in name:
+        continue
+    if "Pro Max" in name or "Plus" in name:
+        nums = [int(x) for x in re.findall(r"\d+", name)]
+        score = (nums[0] if nums else 0) * 10 + (1 if "Pro Max" in name else 0)
+        if score > best:
+            best = score
+            large = (t["identifier"], name)
+if small is None:
+    sys.exit("no iPhone SE device type available")
+if large is None:
+    sys.exit("no large iPhone device type available")
+print(small[0])
+print(small[1])
+print(large[0])
+print(large[1])
+' > "$OUT/devices.txt"
+
+SMALL_TYPE=$(sed -n '1p' "$OUT/devices.txt")
+SMALL_LABEL=$(sed -n '2p' "$OUT/devices.txt")
+LARGE_TYPE=$(sed -n '3p' "$OUT/devices.txt")
+LARGE_LABEL=$(sed -n '4p' "$OUT/devices.txt")
+
+SMALL_UDID=$(xcrun simctl create "Dionite Small" "$SMALL_TYPE" "$RUNTIME")
+LARGE_UDID=$(xcrun simctl create "Dionite Large" "$LARGE_TYPE" "$RUNTIME")
+printf 'udid=%s\ntype=%s\nlabel=%s\n' "$SMALL_UDID" "$SMALL_TYPE" "$SMALL_LABEL" > "$EVIDENCE/small-device.txt"
+printf 'udid=%s\ntype=%s\nlabel=%s\n' "$LARGE_UDID" "$LARGE_TYPE" "$LARGE_LABEL" > "$EVIDENCE/large-device.txt"
+cat "$EVIDENCE/small-device.txt" "$EVIDENCE/large-device.txt"
+
+xcodegen generate > "$EVIDENCE/xcodegen.log" 2>&1
+
+run_profile() {
+    profile=$1
+    udid=$2
+    dir="$EVIDENCE/$profile"
+    mkdir -p "$dir/screenshots" "$dir/crash-reports"
+    echo "== $profile ($udid) =="
+
+    xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
+    xcrun simctl erase "$udid" > "$dir/erase.log" 2>&1 || true
+    xcrun simctl boot "$udid" > "$dir/boot.log" 2>&1 || true
+    xcrun simctl bootstatus "$udid" -b > "$dir/bootstatus.log" 2>&1 || true
+
+    set +e
+    xcodebuild test \
+        -project Dionite.xcodeproj \
+        -scheme Dionite \
+        -configuration Debug \
+        -destination "platform=iOS Simulator,id=$udid" \
+        -derivedDataPath "$DERIVED" \
+        -resultBundlePath "$OUT/$profile.xcresult" \
+        CODE_SIGNING_ALLOWED=YES \
+        CODE_SIGNING_REQUIRED=NO \
+        CODE_SIGN_IDENTITY="-" \
+        > "$dir/xcodebuild-test.log" 2>&1
+    status=$?
+    set -e
+    echo "xcodebuild exit=$status" > "$dir/status.txt"
+    if [ "$status" -ne 0 ]; then
+        RESULT_FAIL=1
+    fi
+
+    app_data=$(xcrun simctl get_app_container "$udid" com.dionite.shatteredwilds data 2>/dev/null || true)
+    echo "app_data=$app_data" >> "$dir/status.txt"
+    if [ -n "$app_data" ] && [ -d "$app_data/Documents" ]; then
+        ( cd "$app_data/Documents" && find . -maxdepth 3 -type f | sort ) > "$dir/documents-files.txt"
+        for rel in Logs/dionite.log Logs/dionite.previous.log Logs/crash.log dionite_save_slot_0.json; do
+            if [ -f "$app_data/Documents/$rel" ]; then
+                cp "$app_data/Documents/$rel" "$dir/$(basename "$rel")"
+            fi
+        done
+    fi
+
+    app_bundle=$(xcrun simctl get_app_container "$udid" com.dionite.shatteredwilds app 2>/dev/null || true)
+    if [ -n "$app_bundle" ] && [ -f "$app_bundle/Info.plist" ]; then
+        {
+            echo "UIFileSharingEnabled=$(/usr/libexec/PlistBuddy -c 'Print :UIFileSharingEnabled' "$app_bundle/Info.plist" 2>&1 || true)"
+            echo "LSSupportsOpeningDocumentsInPlace=$(/usr/libexec/PlistBuddy -c 'Print :LSSupportsOpeningDocumentsInPlace' "$app_bundle/Info.plist" 2>&1 || true)"
+            echo "CFBundleVersion=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app_bundle/Info.plist" 2>&1 || true)"
+        } > "$dir/app-Info-keys.txt"
+    fi
+
+    sim_data=$HOME/Library/Developer/CoreSimulator/Devices/$udid/data
+    if [ -d "$sim_data/Containers/Data/Application" ]; then
+        find "$sim_data/Containers/Data/Application" -type f \
+            \( -name '01-auth.png' -o -name '02-class-top.png' \
+               -o -name '03-class-bottom.png' -o -name '04-gameplay.png' \) \
+            > "$OUT/$profile-pngs.txt" 2>/dev/null || true
+        while IFS= read -r png; do
+            if [ -n "$png" ]; then
+                cp "$png" "$dir/screenshots/$(basename "$png")" 2>/dev/null || true
+            fi
+        done < "$OUT/$profile-pngs.txt"
+    fi
+
+    for root in "$HOME/Library/Logs/DiagnosticReports" "$sim_data/Library/Logs/CrashReporter" \
+                "$HOME/Library/Logs/CoreSimulator/$udid"; do
+        if [ -d "$root" ]; then
+            find "$root" -type f -newer "$OUT/start-marker" 2>/dev/null | while IFS= read -r report; do
+                case "$(basename "$report")" in
+                    *Dionite*|*dionite*) cp "$report" "$dir/crash-reports/$(basename "$report")" 2>/dev/null || true ;;
+                esac
+            done
+        fi
+    done
+    xcrun simctl spawn "$udid" log show --last 5m --style compact \
+        --predicate 'process == "Dionite"' > "$dir/simulator-log.txt" 2>&1 || true
+
+    checks="$dir/checks.txt"
+    : > "$checks"
+    check_marker() {
+        if [ -f "$dir/dionite.log" ] && grep -q "$1" "$dir/dionite.log"; then
+            echo "OK log: $1" >> "$checks"
+        else
+            echo "FAIL log: $1" >> "$checks"
+            RESULT_FAIL=1
+        fi
+    }
+    check_marker "App launched"
+    check_marker "Showing class select"
+    check_marker "Class selected: id=11"
+    check_marker "dionite_boot OK"
+    check_marker "Boot OK; starting simulation"
+    check_marker "First tick OK"
+    check_marker "First audio pump OK"
+    check_marker "First frame snapshot OK"
+    check_marker "First Metal encode OK"
+    check_marker "HUD update OK"
+    check_marker "First HUD refresh complete"
+    check_marker "App entered background; saving"
+
+    if [ -f "$dir/crash.log" ] && grep -q "CRASH" "$dir/crash.log"; then
+        echo "FAIL crash.log contains a crash" >> "$checks"
+        RESULT_FAIL=1
+    else
+        echo "OK crash.log has no crash marker" >> "$checks"
+    fi
+
+    if [ -f "$dir/dionite_save_slot_0.json" ]; then
+        if ! python3 -c '
+import json, sys
+d = json.load(open(sys.argv[1]))
+ok = d.get("classId") == 11 and d.get("version", 0) >= 4
+print(("OK" if ok else "FAIL") + " save JSON: version=%s classId=%s region=%s level=%s playSeconds=%s keys=%d" % (
+    d.get("version"), d.get("classId"), d.get("region"), d.get("level"),
+    round(float(d.get("playSeconds", 0)), 2), len(d)))
+sys.exit(0 if ok else 1)
+' "$dir/dionite_save_slot_0.json" >> "$checks" 2>&1; then
+            RESULT_FAIL=1
+        fi
+    else
+        echo "FAIL save file Documents/dionite_save_slot_0.json is missing" >> "$checks"
+        RESULT_FAIL=1
+    fi
+
+    for shot in 01-auth.png 02-class-top.png 03-class-bottom.png 04-gameplay.png; do
+        if [ -f "$dir/screenshots/$shot" ]; then
+            echo "OK screenshot: $shot ($(wc -c < "$dir/screenshots/$shot" | tr -d ' ') bytes)" >> "$checks"
+        else
+            echo "FAIL screenshot: $shot missing" >> "$checks"
+            RESULT_FAIL=1
+        fi
+    done
+
+    if [ -f "$dir/app-Info-keys.txt" ] && \
+       grep -q "^UIFileSharingEnabled=true$" "$dir/app-Info-keys.txt" && \
+       grep -q "^LSSupportsOpeningDocumentsInPlace=true$" "$dir/app-Info-keys.txt"; then
+        echo "OK app Info.plist file-sharing keys" >> "$checks"
+    else
+        echo "FAIL app Info.plist file-sharing keys" >> "$checks"
+        RESULT_FAIL=1
+    fi
+
+    cat "$checks"
+    xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
+}
+
+run_profile small "$SMALL_UDID" || RESULT_FAIL=1
+run_profile large "$LARGE_UDID" || RESULT_FAIL=1
+
+if [ "$RESULT_FAIL" -ne 0 ]; then
+    echo "IOS SIMULATOR FAILED"
+    exit 1
+fi
+echo "IOS SIMULATOR OK"

@@ -1,0 +1,101 @@
+# ============================================================================
+# Dionite — iOS Simulator end-to-end run.
+#
+# Runs the real app on two fresh iPhone simulators (small iPhone SE and the
+# largest available iPhone) through XCUITest: offline gate, class selection,
+# scroll to the last class, class pick, gameplay HUD and background save.
+# Screenshots, app logs, save files, crash reports and the built IPA's
+# Info.plist keys are published to the ci-evidence branch and uploaded as an
+# artifact.
+# ============================================================================
+name: iOS Simulator
+
+on:
+  push:
+    branches: [main, ios-sim-work]
+  pull_request:
+    paths:
+      - "platforms/ios/**"
+      - "project.yml"
+      - "scripts/ci/ios_simulator.sh"
+      - "scripts/package_ipa.sh"
+      - ".github/workflows/ios-simulator.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-simulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    name: Simulator UI run (SE + large iPhone)
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          set -eu
+          uname -m
+          xcode-select -p
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: Install XcodeGen
+        run: |
+          set -eu
+          PREFIX="$RUNNER_TEMP/xcodegen"
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen-dl"
+          PREFIX="$PREFIX" bash "$RUNNER_TEMP/xcodegen-dl/xcodegen/install.sh"
+          chmod +x "$PREFIX/bin/xcodegen"
+          echo "$PREFIX/bin" >> "$GITHUB_PATH"
+          "$PREFIX/bin/xcodegen" --version
+
+      - name: Run simulator tests
+        run: sh ./scripts/ci/ios_simulator.sh
+
+      - name: Verify packaged IPA Info.plist keys
+        run: |
+          set -eu
+          sh ./scripts/package_ipa.sh
+          mkdir -p build/ios-simulator/evidence
+          unzip -p dist/Dionite.ipa Payload/Dionite.app/Info.plist > build/ios-simulator/ipa-Info.plist
+          {
+            echo "CFBundleIconName=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' build/ios-simulator/ipa-Info.plist)"
+            echo "UIFileSharingEnabled=$(/usr/libexec/PlistBuddy -c 'Print :UIFileSharingEnabled' build/ios-simulator/ipa-Info.plist)"
+            echo "LSSupportsOpeningDocumentsInPlace=$(/usr/libexec/PlistBuddy -c 'Print :LSSupportsOpeningDocumentsInPlace' build/ios-simulator/ipa-Info.plist)"
+            echo "CFBundleVersion=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' build/ios-simulator/ipa-Info.plist)"
+          } > build/ios-simulator/evidence/ipa-keys.txt
+          cat build/ios-simulator/evidence/ipa-keys.txt
+
+      - name: Publish simulator evidence to ci-evidence branch
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          mkdir -p build/ios-simulator/evidence
+          rm -rf "$RUNNER_TEMP/ios-evidence-repo"
+          mkdir -p "$RUNNER_TEMP/ios-evidence-repo"
+          cp -R build/ios-simulator/evidence/. "$RUNNER_TEMP/ios-evidence-repo/" 2>/dev/null || true
+          cd "$RUNNER_TEMP/ios-evidence-repo"
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "iOS simulator evidence run ${GITHUB_RUN_ID}" || true
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ci-evidence
+
+      - name: Upload simulator evidence artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-evidence
+          path: build/ios-simulator/evidence/**
+          if-no-files-found: ignore
