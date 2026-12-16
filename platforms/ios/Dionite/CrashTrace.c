@@ -6,6 +6,15 @@
 // the pre-opened crash.log descriptor using write(2) only, then re-raises the
 // signal with the default action so the system crash report still runs.
 // ============================================================================
+#if defined(__APPLE__)
+#ifndef _DARWIN_C_SOURCE
+#define _DARWIN_C_SOURCE 1
+#endif
+#ifndef _XOPEN_SOURCE
+#define _XOPEN_SOURCE 600
+#endif
+#endif
+
 #include <dlfcn.h>
 #include <execinfo.h>
 #include <signal.h>
