@@ -159,17 +159,14 @@ xcodegen generate > "$EVIDENCE/xcodegen.log" 2>&1 || {
 phase "xcodegen done"
 publish_evidence
 
-run_profile() {
-    profile=$1
-    udid=$2
-    dir="$EVIDENCE/$profile"
-    mkdir -p "$dir/screenshots" "$dir/crash-reports"
-    echo "== $profile ($udid) =="
-
-    xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
-    xcrun simctl erase "$udid" > "$dir/erase.log" 2>&1 || true
-    xcrun simctl boot "$udid" > "$dir/boot.log" 2>&1 || true
-    phase "$profile: waiting for boot"
+boot_device() {
+    boot_profile=$1
+    boot_udid=$2
+    boot_dir="$EVIDENCE/$boot_profile"
+    xcrun simctl shutdown "$boot_udid" >/dev/null 2>&1 || true
+    xcrun simctl erase "$boot_udid" > "$boot_dir/erase.log" 2>&1 || true
+    xcrun simctl boot "$boot_udid" > "$boot_dir/boot.log" 2>&1 || true
+    phase "$boot_profile: waiting for boot"
     publish_evidence
     # Do not block on `simctl bootstatus`: on some macOS runners it never
     # reports ready for SpringBoard even though the device boots. Poll the
@@ -177,7 +174,7 @@ run_profile() {
     booted=0
     waited=0
     while [ "$waited" -lt 180 ]; do
-        xcrun simctl list devices -j > "$dir/bootpoll.log" 2>&1 || true
+        xcrun simctl list devices -j > "$boot_dir/bootpoll.log" 2>&1 || true
         if python3 -c '
 import json, sys
 d = json.load(open(sys.argv[1]))
@@ -186,7 +183,7 @@ for devs in d.get("devices", {}).values():
         if dev.get("udid") == sys.argv[2] and dev.get("state") == "Booted":
             sys.exit(0)
 sys.exit(1)
-' "$dir/bootpoll.log" "$udid" 2>/dev/null; then
+' "$boot_dir/bootpoll.log" "$boot_udid" 2>/dev/null; then
             booted=1
             break
         fi
@@ -196,55 +193,92 @@ sys.exit(1)
             publish_evidence
         fi
     done
-    echo "booted=$booted after ${waited}s" >> "$dir/status.txt"
-    phase "$profile: boot poll finished (booted=$booted, ${waited}s)"
+    echo "booted=$booted after ${waited}s" >> "$boot_dir/status.txt"
+    phase "$boot_profile: boot poll finished (booted=$booted, ${waited}s)"
     publish_evidence
+    # Warm the accessibility daemon with Settings so the first UI test
+    # connection does not race the fresh simulator boot.
+    if [ "$booted" -eq 1 ]; then
+        sleep 5
+        xcrun simctl launch "$boot_udid" com.apple.Preferences >/dev/null 2>&1 || true
+        sleep 3
+        xcrun simctl terminate "$boot_udid" com.apple.Preferences >/dev/null 2>&1 || true
+        sleep 2
+    fi
+}
 
-    set +e
-    phase "$profile: xcodebuild test starting"
-    publish_evidence
-    xcodebuild test \
-        -project Dionite.xcodeproj \
-        -scheme Dionite \
-        -configuration Debug \
-        -destination "platform=iOS Simulator,id=$udid" \
-        -derivedDataPath "$DERIVED" \
-        -resultBundlePath "$OUT/$profile.xcresult" \
-        -parallel-testing-enabled NO \
-        -test-timeouts-enabled YES \
-        -default-test-execution-time-allowance 180 \
-        -maximum-test-execution-time-allowance 300 \
-        ONLY_ACTIVE_ARCH=YES \
-        GCC_OPTIMIZATION_LEVEL=0 \
-        SWIFT_OPTIMIZATION_LEVEL=-Onone \
-        SWIFT_COMPILATION_MODE=singlefile \
-        CODE_SIGNING_ALLOWED=YES \
-        CODE_SIGNING_REQUIRED=NO \
-        CODE_SIGN_IDENTITY="-" \
-        > "$dir/xcodebuild-test.log" 2>&1 &
-    xcode_pid=$!
+run_profile() {
+    profile=$1
+    udid=$2
+    dir="$EVIDENCE/$profile"
+    mkdir -p "$dir/screenshots" "$dir/crash-reports"
+    echo "== $profile ($udid) =="
+
+    boot_device "$profile" "$udid"
+
+    attempt=1
+    max_attempts=3
+    status=0
     elapsed=0
-    while kill -0 "$xcode_pid" 2>/dev/null; do
-        if [ "$elapsed" -ge 900 ]; then
-            echo "watchdog: xcodebuild test exceeded 900s" >> "$dir/xcodebuild-test.log"
-            kill -TERM "$xcode_pid" 2>/dev/null || true
-            sleep 10
-            kill -KILL "$xcode_pid" 2>/dev/null || true
+    while [ "$attempt" -le "$max_attempts" ]; do
+        set +e
+        phase "$profile: xcodebuild test starting (attempt $attempt/$max_attempts)"
+        publish_evidence
+        rm -rf "$OUT/$profile.xcresult"
+        xcodebuild test \
+            -project Dionite.xcodeproj \
+            -scheme Dionite \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=$udid" \
+            -derivedDataPath "$DERIVED" \
+            -resultBundlePath "$OUT/$profile.xcresult" \
+            -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 180 \
+            -maximum-test-execution-time-allowance 300 \
+            ONLY_ACTIVE_ARCH=YES \
+            GCC_OPTIMIZATION_LEVEL=0 \
+            SWIFT_OPTIMIZATION_LEVEL=-Onone \
+            SWIFT_COMPILATION_MODE=singlefile \
+            CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="-" \
+            > "$dir/xcodebuild-test.log" 2>&1 &
+        xcode_pid=$!
+        elapsed=0
+        while kill -0 "$xcode_pid" 2>/dev/null; do
+            if [ "$elapsed" -ge 900 ]; then
+                echo "watchdog: xcodebuild test exceeded 900s" >> "$dir/xcodebuild-test.log"
+                kill -TERM "$xcode_pid" 2>/dev/null || true
+                sleep 10
+                kill -KILL "$xcode_pid" 2>/dev/null || true
+                break
+            fi
+            sleep 30
+            elapsed=$((elapsed + 30))
+            publish_evidence
+        done
+        wait "$xcode_pid"
+        status=$?
+        set -e
+        echo "xcodebuild attempt=$attempt exit=$status elapsed=${elapsed}s" >> "$dir/status.txt"
+        phase "$profile: xcodebuild exit=$status after ${elapsed}s (attempt $attempt)"
+        publish_evidence
+        if [ "$status" -eq 0 ]; then
             break
         fi
-        sleep 30
-        elapsed=$((elapsed + 30))
-        publish_evidence
+        if [ "$attempt" -lt "$max_attempts" ] && \
+           grep -qE 'Failed to initialize for UI testing|Timed out waiting for AX loaded notification|Failed to set device orientation|Timed out waiting for confirmation of orientation change' "$dir/xcodebuild-test.log"; then
+            attempt=$((attempt + 1))
+            phase "$profile: simulator infrastructure timeout; rebooting for attempt $attempt"
+            boot_device "$profile" "$udid"
+            continue
+        fi
+        break
     done
-    wait "$xcode_pid"
-    status=$?
-    set -e
-    echo "xcodebuild exit=$status" > "$dir/status.txt"
-    phase "$profile: xcodebuild exit=$status after ${elapsed}s"
     if [ "$status" -ne 0 ]; then
         RESULT_FAIL=1
     fi
-    publish_evidence
 
     app_data=$(xcrun simctl get_app_container "$udid" com.dionite.shatteredwilds data 2>/dev/null || true)
     echo "app_data=$app_data" >> "$dir/status.txt"
