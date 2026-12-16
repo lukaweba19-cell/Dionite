@@ -398,6 +398,11 @@ final class HUDView: UIView {
         shipLabel.addGestureRecognizer(
             UITapGestureRecognizer(target: self, action: #selector(shipTapped)))
         addSubview(shipLabel)
+
+        for label in [petLabel, huntLabel, gatherLabel, buildLabel, travelLabel, shipLabel] {
+            label.adjustsFontSizeToFitWidth = true
+            label.minimumScaleFactor = 0.75
+        }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -634,13 +639,13 @@ final class HUDView: UIView {
         fishingButton.frame = CGRect(x: 12, y: 60, width: fishWidth - 24, height: 32)
         fishingRod.frame = CGRect(x: fishWidth - 112, y: 4, width: 46, height: 20)
         fishingBait.frame = CGRect(x: fishWidth - 62, y: 4, width: 50, height: 20)
-        let infoX: CGFloat = 170
-        petLabel.frame = CGRect(x: infoX, y: height - 200, width: 220, height: 16)
-        huntLabel.frame = CGRect(x: infoX, y: height - 184, width: 260, height: 16)
-        gatherLabel.frame = CGRect(x: infoX, y: height - 168, width: 260, height: 16)
-        buildLabel.frame = CGRect(x: infoX, y: height - 152, width: 260, height: 16)
-        travelLabel.frame = CGRect(x: infoX, y: height - 136, width: 280, height: 16)
-        shipLabel.frame = CGRect(x: infoX, y: height - 120, width: 300, height: 16)
+        let infoTop = max(height - 200, 236)
+        petLabel.frame = CGRect(x: 170, y: infoTop, width: 155, height: 16)
+        huntLabel.frame = CGRect(x: 330, y: infoTop, width: 170, height: 16)
+        gatherLabel.frame = CGRect(x: 170, y: infoTop + 16, width: 155, height: 16)
+        buildLabel.frame = CGRect(x: 330, y: infoTop + 16, width: 170, height: 16)
+        travelLabel.frame = CGRect(x: 170, y: infoTop + 32, width: 155, height: 16)
+        shipLabel.frame = CGRect(x: 330, y: infoTop + 32, width: 170, height: 16)
         strikeButton.frame = CGRect(x: (width - 120) / 2, y: height - 366, width: 120, height: 38)
     }
 
