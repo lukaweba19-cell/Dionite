@@ -582,8 +582,22 @@ final class HUDView: UIView {
         xpTrack.frame = CGRect(x: 78, y: 60, width: 210, height: 5)
         xpFill.frame = CGRect(x: 0, y: 0, width: xpTrack.bounds.width * CGFloat(xpFraction), height: 5)
 
-        let bossWidth = min(520, width * 0.46)
-        bossCard.frame = CGRect(x: midX - bossWidth / 2, y: 8, width: bossWidth, height: 44)
+        // On narrow screens the quest card would cover the boss bar, so the
+        // boss bar gets the full width beside the level block and the quest
+        // card is hidden. On wide screens both fit side by side.
+        let compactTop = width < 900
+        let bossX: CGFloat
+        let bossWidth: CGFloat
+        if compactTop {
+            bossX = min(240, max(14, width * 0.35))
+            bossWidth = min(360, width - bossX - 74)
+            questCard.isHidden = true
+        } else {
+            bossX = 296
+            bossWidth = min(520, max(180, width - bossX - 344))
+            questCard.isHidden = false
+        }
+        bossCard.frame = CGRect(x: bossX, y: 8, width: bossWidth, height: 44)
         bossName.frame = CGRect(x: 8, y: 3, width: bossWidth - 16, height: 18)
         bossTrack.frame = CGRect(x: 10, y: 25, width: bossWidth - 20, height: 11)
         bossFill.frame = CGRect(x: 0, y: 0,

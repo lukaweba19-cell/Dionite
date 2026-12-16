@@ -43,6 +43,17 @@ Run `49635002516` on commit `838ddee` passed every step: the build took 4m 57s,
 `Verify packaged IPA` OK, `SwiftLint (strict)` OK, and the uploaded
 `Dionite-ipa` artifact is 7.85 MB (sha256 `0b6ea752…`).
 
+The `iOS Simulator` workflow (`.github/workflows/ios-simulator.yml`) runs
+`sh scripts/ci/ios_simulator.sh` on `macos-15-intel` (Xcode 16.4). It boots a
+small iPhone SE and the largest available iPhone, runs `ClassSelectUITests`
+(offline gate, class grid scroll, class pick, gameplay HUD, background save)
+and publishes screenshots, `dionite.log`, `crash.log`, the save JSON, crash
+reports and the packaged IPA's Info.plist keys to the `ci-evidence` branch and
+as an artifact. Run `49736745189` passed both profiles: the small phone logged
+`Class select layout 667x375 cols=3 rows=4 content=461` and scrolled to the last
+card, the large phone logged `cols=4 rows=3 content=380` with all twelve cards
+visible, and both saved `version=5 classId=11` with an empty `crash.log`.
+
 ## Verification status
 
 The WS14 pass (skill verbs, open-world population, authored campaign layouts)
@@ -129,14 +140,14 @@ These are the only outstanding items; none of them has a stubbed runtime path.
   verified `dist/Dionite.ipa` with its bundled `assets/data/manifest.json`; run
   `49635002516` uploaded it as the `Dionite-ipa` artifact (7.85 MB).
 - **Metal shader compile / offscreen GPU regression** — the Xcode build compiles
-  the shaders, but running them needs a Metal GPU device that this Linux host
-  does not have. The C++ side (uniforms, instance data, post-FX profiles)
-  compiles; on-device rendering is unverified here.
+  the shaders and the iOS Simulator workflow proves the first Metal frame
+  encodes and the HUD renders on screen, but a physical-device GPU is not
+  available here.
 - **Remote GitHub CI** — `.github/workflows/ci.yml` runs on GitHub from every
   push; the Linux stages (lint, core, content, integrity, content-volume,
-  docs-counts, abi, sanitize, server, benchmark, smoke) went green on the
-  latest pushed commit. The iOS IPA job is separate and also green on GitHub
-  (see above).
+  docs-counts, abi, sanitize, server, smoke) run on the latest pushed commit;
+  `benchmark` is the separate `Benchmarks (core + API)` job. The iOS IPA and iOS
+  Simulator workflows are separate and green on GitHub (see above).
 - **iOS presentation assets** — the app icon is authored: `scripts/generate_app_icon.py`
   renders the opaque 1024×1024 RGB PNG in
   `platforms/ios/Dionite/Assets.xcassets/AppIcon.appiconset`, `project.yml` sets
