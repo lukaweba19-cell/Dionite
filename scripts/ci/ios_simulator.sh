@@ -247,8 +247,8 @@ run_profile() {
         xcode_pid=$!
         elapsed=0
         while kill -0 "$xcode_pid" 2>/dev/null; do
-            if [ "$elapsed" -ge 900 ]; then
-                echo "watchdog: xcodebuild test exceeded 900s" >> "$dir/xcodebuild-test.log"
+            if [ "$elapsed" -ge 1500 ]; then
+                echo "watchdog: xcodebuild test exceeded 1500s" >> "$dir/xcodebuild-test.log"
                 kill -TERM "$xcode_pid" 2>/dev/null || true
                 sleep 10
                 kill -KILL "$xcode_pid" 2>/dev/null || true

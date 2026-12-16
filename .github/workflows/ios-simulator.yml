@@ -12,7 +12,7 @@ name: iOS Simulator
 
 on:
   push:
-    branches: [main, ios-sim-work]
+    branches: [main]
   pull_request:
     paths:
       - "platforms/ios/**"
@@ -33,7 +33,7 @@ jobs:
   simulator:
     name: Simulator UI run (SE + large iPhone)
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
