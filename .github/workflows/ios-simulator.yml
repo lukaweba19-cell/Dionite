@@ -12,7 +12,7 @@ name: iOS Simulator
 
 on:
   push:
-    branches: [main]
+    branches: [main, ios-sim-work]
   pull_request:
     paths:
       - "platforms/ios/**"
