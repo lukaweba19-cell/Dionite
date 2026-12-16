@@ -3,9 +3,10 @@
 //
 // Starts at the account gate, chooses PLAY OFFLINE, lands on the class
 // selection grid, proves all twelve cards exist and the last one is reachable
-// by scrolling, selects a class, then checks that the gameplay HUD appears and
-// the app stays alive. It backgrounds the app at the end so the host can pull
-// the save file and logs from the simulator app container.
+// when the grid overflows (small iPhone), selects a class, then checks that the
+// gameplay HUD appears and the app stays alive. It backgrounds the app at the
+// end so the host can pull the save file and logs from the simulator app
+// container.
 // ============================================================================
 import XCTest
 
@@ -25,6 +26,12 @@ final class ClassSelectUITests: XCTestCase {
         add(attachment)
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         try? shot.pngRepresentation.write(to: docs.appendingPathComponent(name + ".png"))
+    }
+
+    private func dragUp(_ scroll: XCUIElement) {
+        let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+        let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+        start.press(forDuration: 0.05, thenDragTo: end)
     }
 
     func testOfflineClassSelectBootsGame() throws {
@@ -52,15 +59,32 @@ final class ClassSelectUITests: XCTestCase {
         let scroll = app.scrollViews["class-select-scroll"]
         XCTAssertTrue(scroll.exists, "Class selection scroll view is missing")
         let lastCard = app.descendants(matching: .any)["class-card-11"]
-        var swipes = 0
-        while !lastCard.isHittable && swipes < 10 {
-            scroll.swipeUp()
-            swipes += 1
-            Thread.sleep(forTimeInterval: 0.35)
+        print("DIAG grid: scroll=\(scroll.frame) first=\(firstCard.frame) "
+            + "last=\(lastCard.frame) lastHittable=\(lastCard.isHittable)")
+
+        // On the small phone the fourth row starts below the fold. Scroll until
+        // the last card is on-screen. Alternate a finger drag and a swipe so a
+        // gesture-synthesis quirk on one path cannot hide a real scroll bug.
+        var gestures = 0
+        while !lastCard.isHittable && gestures < 10 {
+            if gestures % 2 == 0 {
+                dragUp(scroll)
+            } else {
+                scroll.swipeUp()
+            }
+            gestures += 1
+            Thread.sleep(forTimeInterval: 0.4)
+            print("DIAG after gesture \(gestures): last=\(lastCard.frame) "
+                + "lastHittable=\(lastCard.isHittable)")
+            if gestures == 2 {
+                saveScreenshot("02b-class-mid")
+            }
         }
-        XCTAssertTrue(lastCard.isHittable,
-                      "Last class card was not reachable after \(swipes) swipes")
         saveScreenshot("03-class-bottom")
+        print("DIAG before tap: gestures=\(gestures) last=\(lastCard.frame) "
+            + "hittable=\(lastCard.isHittable)")
+        XCTAssertTrue(lastCard.isHittable,
+                      "Last class card was not reachable after \(gestures) gestures")
 
         lastCard.tap()
 

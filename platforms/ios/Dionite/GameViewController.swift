@@ -599,7 +599,7 @@ final class GameViewController: UIViewController, MTKViewDelegate {
 
 /// Shown on first launch so the player picks the hero the campaign is built
 /// around. Choosing one boots the core with that class.
-final class ClassSelectView: UIView {
+final class ClassSelectView: UIView, UIScrollViewDelegate {
     var onSelect: ((Int32) -> Void)?
 
     private struct Entry {
@@ -709,6 +709,8 @@ final class ClassSelectView: UIView {
     private let titleLabel = UILabel()
     private let subtitleLabel = UILabel()
     private var cards: [ClassCard] = []
+    private var lastLayoutKey = ""
+    private var lastScrollLog: CGFloat = -1000
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -721,6 +723,7 @@ final class ClassSelectView: UIView {
         scrollView.contentInsetAdjustmentBehavior = .never
         scrollView.delaysContentTouches = false
         scrollView.accessibilityIdentifier = "class-select-scroll"
+        scrollView.delegate = self
         addSubview(scrollView)
 
         titleLabel.text = "CHOOSE YOUR HERO"
@@ -760,10 +763,10 @@ final class ClassSelectView: UIView {
 
         let insets = safeAreaInsets
         let side = max(20, max(insets.left, insets.right) + 14)
-        let top = max(12, insets.top + 8)
-        let bottom = max(16, insets.bottom + 10)
-        let usable = max(200, bounds.width - side * 2)
         let compact = bounds.height < 460
+        let top = compact ? max(8, insets.top + 6) : max(12, insets.top + 8)
+        let bottom = compact ? max(10, insets.bottom + 8) : max(16, insets.bottom + 10)
+        let usable = max(200, bounds.width - side * 2)
 
         let columns: Int
         if usable >= 680 {
@@ -774,18 +777,18 @@ final class ClassSelectView: UIView {
             columns = 2
         }
 
-        titleLabel.font = Theme.display(compact ? 25 : 31)
+        titleLabel.font = Theme.display(compact ? 24 : 31)
         subtitleLabel.font = Theme.body(compact ? 13 : 15)
-        let titleHeight: CGFloat = compact ? 28 : 34
-        let subtitleHeight: CGFloat = compact ? 18 : 20
+        let titleHeight: CGFloat = compact ? 26 : 34
+        let subtitleHeight: CGFloat = compact ? 16 : 20
         titleLabel.frame = CGRect(x: side, y: top, width: usable, height: titleHeight)
-        subtitleLabel.frame = CGRect(x: side, y: titleLabel.frame.maxY + 2,
+        subtitleLabel.frame = CGRect(x: side, y: titleLabel.frame.maxY + (compact ? 1 : 2),
                                      width: usable, height: subtitleHeight)
 
-        let gap: CGFloat = compact ? 10 : 12
-        let cardHeight: CGFloat = compact ? 96 : 110
+        let gap: CGFloat = compact ? 8 : 12
+        let cardHeight: CGFloat = compact ? 92 : 110
         let cardWidth = floor((usable - CGFloat(columns - 1) * gap) / CGFloat(columns))
-        let gridTop = subtitleLabel.frame.maxY + (compact ? 12 : 16)
+        let gridTop = subtitleLabel.frame.maxY + (compact ? 8 : 16)
         let rows = (cards.count + columns - 1) / columns
 
         for (index, card) in cards.enumerated() {
@@ -802,6 +805,19 @@ final class ClassSelectView: UIView {
                                         height: max(bounds.height, contentHeight))
         scrollView.verticalScrollIndicatorInsets = UIEdgeInsets(top: insets.top, left: 0,
                                                                  bottom: insets.bottom, right: 0)
+        let key = "\(Int(bounds.width))x\(Int(bounds.height)) cols=\(columns) rows=\(rows) content=\(Int(contentHeight))"
+        if key != lastLayoutKey {
+            lastLayoutKey = key
+            AppLog.shared.info("Class select layout \(key)")
+        }
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        let y = scrollView.contentOffset.y
+        guard abs(y - lastScrollLog) >= 20 else { return }
+        lastScrollLog = y
+        AppLog.shared.info(String(format: "Class select scroll y=%.1f content=%.1f visible=%.1f",
+                                  Double(y), Double(scrollView.contentSize.height), Double(bounds.height)))
     }
 
     @objc private func chosen(_ sender: UIControl) {
@@ -849,6 +865,9 @@ final class AuthView: UIView, UITextFieldDelegate {
         titleLabel.font = Theme.display(30)
         titleLabel.textColor = Theme.goldBright
         titleLabel.textAlignment = .center
+        titleLabel.adjustsFontSizeToFitWidth = true
+        titleLabel.minimumScaleFactor = 0.6
+        titleLabel.lineBreakMode = .byClipping
         scrollView.addSubview(titleLabel)
 
         blurbLabel.text = "Sign in to sync your heroes, saves and rankings across devices. "
@@ -942,8 +961,10 @@ final class AuthView: UIView, UITextFieldDelegate {
         let top = max(12, insets.top + 8)
         let bottom = max(12, insets.bottom + 8)
         let usable = max(280, bounds.width - left - right)
-        let compact = bounds.height < 440
+        let compact = bounds.height < 460
 
+        titleLabel.font = Theme.display(compact ? 24 : 30)
+        blurbLabel.font = Theme.body(compact ? 13.5 : 15)
         let fieldHeight: CGFloat = compact ? 40 : 46
         let fieldGap: CGFloat = compact ? 7 : 10
         let buttonGap: CGFloat = compact ? 8 : 10
@@ -952,13 +973,13 @@ final class AuthView: UIView, UITextFieldDelegate {
         let offlineHeight: CGFloat = compact ? 42 : 46
         let statusHeight: CGFloat = compact ? 34 : 40
         let serverHeight: CGFloat = compact ? 34 : 40
-        let titleHeight: CGFloat = compact ? 34 : 46
-        let blurbHeight: CGFloat = compact ? 72 : 90
+        let titleHeight: CGFloat = compact ? 32 : 46
+        let blurbHeight: CGFloat = compact ? 82 : 90
 
         if usable >= 560 {
             // Landscape phones are short: title/lore left, form right.
-            let columnGap: CGFloat = 28
-            let leftWidth = floor(usable * 0.36)
+            let columnGap: CGFloat = compact ? 24 : 28
+            let leftWidth = floor(usable * (compact ? 0.42 : 0.36))
             let rightAvailable = usable - leftWidth - columnGap
             let formWidth = min(420, rightAvailable)
             let formX = left + leftWidth + columnGap + (rightAvailable - formWidth) / 2

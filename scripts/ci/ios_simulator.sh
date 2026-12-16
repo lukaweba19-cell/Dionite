@@ -171,8 +171,33 @@ run_profile() {
     xcrun simctl boot "$udid" > "$dir/boot.log" 2>&1 || true
     phase "$profile: waiting for boot"
     publish_evidence
-    run_limited 300 xcrun simctl bootstatus "$udid" -b > "$dir/bootstatus.log" 2>&1 || true
-    phase "$profile: boot wait finished"
+    # Do not block on `simctl bootstatus`: on some macOS runners it never
+    # reports ready for SpringBoard even though the device boots. Poll the
+    # device state and let xcodebuild connect as soon as it says Booted.
+    booted=0
+    waited=0
+    while [ "$waited" -lt 180 ]; do
+        xcrun simctl list devices -j > "$dir/bootpoll.log" 2>&1 || true
+        if python3 -c '
+import json, sys
+d = json.load(open(sys.argv[1]))
+for devs in d.get("devices", {}).values():
+    for dev in devs:
+        if dev.get("udid") == sys.argv[2] and dev.get("state") == "Booted":
+            sys.exit(0)
+sys.exit(1)
+' "$dir/bootpoll.log" "$udid" 2>/dev/null; then
+            booted=1
+            break
+        fi
+        sleep 5
+        waited=$((waited + 5))
+        if [ $((waited % 30)) -eq 0 ]; then
+            publish_evidence
+        fi
+    done
+    echo "booted=$booted after ${waited}s" >> "$dir/status.txt"
+    phase "$profile: boot poll finished (booted=$booted, ${waited}s)"
     publish_evidence
 
     set +e
@@ -189,6 +214,10 @@ run_profile() {
         -test-timeouts-enabled YES \
         -default-test-execution-time-allowance 180 \
         -maximum-test-execution-time-allowance 300 \
+        ONLY_ACTIVE_ARCH=YES \
+        GCC_OPTIMIZATION_LEVEL=0 \
+        SWIFT_OPTIMIZATION_LEVEL=-Onone \
+        SWIFT_COMPILATION_MODE=singlefile \
         CODE_SIGNING_ALLOWED=YES \
         CODE_SIGNING_REQUIRED=NO \
         CODE_SIGN_IDENTITY="-" \
@@ -241,7 +270,8 @@ run_profile() {
     if [ -d "$sim_data/Containers/Data/Application" ]; then
         find "$sim_data/Containers/Data/Application" -type f \
             \( -name '01-auth.png' -o -name '02-class-top.png' \
-               -o -name '03-class-bottom.png' -o -name '04-gameplay.png' \) \
+               -o -name '02b-class-mid.png' -o -name '03-class-bottom.png' \
+               -o -name '04-gameplay.png' \) \
             > "$OUT/$profile-pngs.txt" 2>/dev/null || true
         while IFS= read -r png; do
             if [ -n "$png" ]; then
@@ -275,6 +305,7 @@ run_profile() {
     }
     check_marker "App launched"
     check_marker "Showing class select"
+    check_marker "Class select layout"
     check_marker "Class selected: id=11"
     check_marker "dionite_boot OK"
     check_marker "Boot OK; starting simulation"
