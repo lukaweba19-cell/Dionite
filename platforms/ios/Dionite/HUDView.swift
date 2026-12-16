@@ -212,6 +212,7 @@ final class AbilitySlotView: UIView {
 
 private final class ToastView: UIView {
     private let label = UILabel()
+    private let stripe = UIView()
 
     init(text: String, tint: UIColor) {
         super.init(frame: .zero)
@@ -219,10 +220,7 @@ private final class ToastView: UIView {
         Theme.decorate(self, cornerRadius: 4)
         layer.borderColor = tint.cgColor
 
-        let stripe = UIView()
         stripe.backgroundColor = tint
-        stripe.frame = CGRect(x: 0, y: 0, width: 3, height: 60)
-        stripe.autoresizingMask = [.flexibleHeight]
         addSubview(stripe)
 
         label.text = text
@@ -230,8 +228,6 @@ private final class ToastView: UIView {
         label.textColor = Theme.textPrimary
         label.textAlignment = .center
         label.numberOfLines = 2
-        label.frame = bounds.insetBy(dx: 12, dy: 4)
-        label.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         addSubview(label)
         alpha = 0
     }
@@ -239,6 +235,12 @@ private final class ToastView: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override var intrinsicContentSize: CGSize { return CGSize(width: 460, height: 34) }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        stripe.frame = CGRect(x: 0, y: 0, width: 3, height: bounds.height)
+        label.frame = bounds.insetBy(dx: 12, dy: 4)
+    }
 }
 
 // MARK: - HUD
@@ -875,6 +877,8 @@ final class HUDView: UIView {
         toastSequence += 1
         let tag = toastSequence
         toast.tag = tag
+        toast.translatesAutoresizingMaskIntoConstraints = false
+        toast.heightAnchor.constraint(equalToConstant: 34).isActive = true
         toastColumn.addArrangedSubview(toast)
         while toastColumn.arrangedSubviews.count > 3 {
             toastColumn.arrangedSubviews.first?.removeFromSuperview()
@@ -886,8 +890,6 @@ final class HUDView: UIView {
                 if toast.tag == tag { toast.removeFromSuperview() }
             })
         }
-        toast.translatesAutoresizingMaskIntoConstraints = false
-        toast.heightAnchor.constraint(equalToConstant: 34).isActive = true
     }
 
     /// Positions floating damage numbers using the current view-projection.

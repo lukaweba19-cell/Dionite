@@ -31,6 +31,13 @@ final class GameViewController: UIViewController, MTKViewDelegate {
     private var loadingView: UIView?
     private var lastUploadAt: CFTimeInterval = 0
     private var lastSpireBest: Int32 = -1
+    private var lastLoggedBridgeError = ""
+    private var loggedFirstTick = false
+    private var loggedFirstAudio = false
+    private var loggedFirstFrame = false
+    private var loggedFirstDraw = false
+    private var loggedFirstEncode = false
+    private var loggedFirstHud = false
 
     // MARK: - Lifecycle
 
@@ -38,7 +45,10 @@ final class GameViewController: UIViewController, MTKViewDelegate {
         super.viewDidLoad()
         view.backgroundColor = Theme.void
 
-        guard let device = MTLCreateSystemDefaultDevice() else { return }
+        guard let device = MTLCreateSystemDefaultDevice() else {
+            AppLog.shared.error("MTLCreateSystemDefaultDevice returned nil")
+            return
+        }
         metalView = MTKView(frame: view.bounds, device: device)
         metalView.colorPixelFormat = .bgra8Unorm
         metalView.depthStencilPixelFormat = .depth32Float
@@ -53,6 +63,7 @@ final class GameViewController: UIViewController, MTKViewDelegate {
         renderer = GameRenderer(device: device,
                                 pixelFormat: metalView.colorPixelFormat,
                                 depthFormat: metalView.depthStencilPixelFormat)
+        AppLog.shared.info(renderer == nil ? "GameRenderer init failed" : "GameRenderer ready")
 
         setupControls()
         setupGestures()
@@ -99,6 +110,9 @@ final class GameViewController: UIViewController, MTKViewDelegate {
                                                  in: .userDomainMask).first
         saveDir = documents?.path ?? NSTemporaryDirectory()
         if saveDir.hasSuffix("/") == false { saveDir += "/" }
+        AppLog.shared.info("beginSession signedIn=\(GameService.shared.isSignedIn) "
+            + "offline=\(GameService.shared.isOfflineMode) saveDir=\(saveDir) "
+            + "saveExists=\(DioniteBridge.saveExists(in: saveDir))")
 
         if GameService.shared.isSignedIn {
             showLoading(text: "Restoring your save…")
@@ -133,12 +147,16 @@ final class GameViewController: UIViewController, MTKViewDelegate {
     }
 
     private func continueWithLocalSave() {
-        if DioniteBridge.saveExists(in: saveDir) {
+        let hasSave = DioniteBridge.saveExists(in: saveDir)
+        AppLog.shared.info("continueWithLocalSave hasSave=\(hasSave)")
+        if hasSave {
             boot(classId: 0, hasSave: true)
         } else {
+            AppLog.shared.info("Showing class select")
             let picker = ClassSelectView(frame: view.bounds)
             picker.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             picker.onSelect = { [weak self] chosen in
+                AppLog.shared.info("Class selected: id=\(chosen)")
                 self?.boot(classId: chosen, hasSave: false)
             }
             view.addSubview(picker)
@@ -147,6 +165,7 @@ final class GameViewController: UIViewController, MTKViewDelegate {
     }
 
     private func showAuth() {
+        AppLog.shared.info("Showing auth")
         let auth = AuthView(frame: view.bounds)
         auth.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         auth.onDone = { [weak self] signedIn in
@@ -212,20 +231,34 @@ final class GameViewController: UIViewController, MTKViewDelegate {
     private func boot(classId: Int32, hasSave: Bool) {
         classSelect?.removeFromSuperview()
         classSelect = nil
+        let width = Int32(max(1, metalView.drawableSize.width))
+        let height = Int32(max(1, metalView.drawableSize.height))
+        AppLog.shared.info("Booting classId=\(classId) hasSave=\(hasSave) "
+            + "drawable=\(width)x\(height)")
         let started = bridge.boot(saveDir: saveDir,
                                   classId: classId,
                                   seed: 0,
                                   hasSave: hasSave,
-                                  width: Int32(max(1, metalView.drawableSize.width)),
-                                  height: Int32(max(1, metalView.drawableSize.height)))
+                                  width: width,
+                                  height: height)
         guard started else {
-            showLoading(text: bridge.lastError.isEmpty
-                        ? "The world failed to load."
-                        : bridge.lastError)
+            let message = bridge.lastError.isEmpty
+                ? "The world failed to load."
+                : bridge.lastError
+            AppLog.shared.error("Boot failed: \(message)")
+            showLoading(text: message)
             return
         }
         booted = true
+        loggedFirstTick = false
+        loggedFirstAudio = false
+        loggedFirstFrame = false
+        loggedFirstDraw = false
+        loggedFirstEncode = false
+        loggedFirstHud = false
+        lastLoggedBridgeError = ""
         lastFrameTime = CACurrentMediaTime()
+        AppLog.shared.info("Boot OK; starting simulation")
     }
 
     // MARK: - Controls
@@ -401,11 +434,36 @@ final class GameViewController: UIViewController, MTKViewDelegate {
         if booted {
             GamepadBridge.shared.pumpToCore()
             bridge.tick(delta: delta)
+            if !loggedFirstTick {
+                loggedFirstTick = true
+                AppLog.shared.info("First tick OK playSeconds=\(bridge.playSeconds) "
+                    + "error=\(bridge.lastError)")
+            }
             audio.pumpFromCore()
+            if !loggedFirstAudio {
+                loggedFirstAudio = true
+                AppLog.shared.info("First audio pump OK")
+            }
             pumpCloud(now: now)
             pendingFrame = bridge.frame()
+            if !loggedFirstFrame, let frame = pendingFrame {
+                loggedFirstFrame = true
+                AppLog.shared.info("First frame snapshot OK opaque=\(frame.opaqueCount) "
+                    + "translucent=\(frame.translucentCount) additive=\(frame.additiveCount)")
+            }
+            let bridgeError = bridge.lastError
+            if !bridgeError.isEmpty, bridgeError != lastLoggedBridgeError {
+                lastLoggedBridgeError = bridgeError
+                AppLog.shared.error("Core reported: \(bridgeError)")
+            }
         }
 
+        if booted && !loggedFirstDraw {
+            loggedFirstDraw = true
+            AppLog.shared.info("First draw: requesting drawable (bounds "
+                + "\(view.bounds.width)x\(view.bounds.height) drawable "
+                + "\(view.drawableSize.width)x\(view.drawableSize.height))")
+        }
         guard let drawable = view.currentDrawable,
               let passDescriptor = view.currentRenderPassDescriptor,
               let commandBuffer = commandQueue.makeCommandBuffer() else {
@@ -434,6 +492,10 @@ final class GameViewController: UIViewController, MTKViewDelegate {
                                 opaque: frame.opaqueCount,
                                 translucent: frame.translucentCount,
                                 additive: frame.additiveCount)
+                if !loggedFirstEncode {
+                    loggedFirstEncode = true
+                    AppLog.shared.info("First Metal encode OK")
+                }
             }
             encoder.endEncoding()
         }
@@ -512,16 +574,24 @@ final class GameViewController: UIViewController, MTKViewDelegate {
     }
 
     private func refreshUI(frame: FrameSnapshot, viewProj: simd_float4x4) {
+        let first = !loggedFirstHud
         lastHud = frame.hud
         hud.update(hud: frame.hud)
+        if first { AppLog.shared.info("HUD update OK") }
 
-        for event in bridge.popEvents(limit: 4) {
+        let events = bridge.popEvents(limit: 4)
+        if first { AppLog.shared.info("Event pop OK count=\(events.count)") }
+        for event in events {
             hud.show(event: event)
         }
 
         let size = CGSize(width: max(1, view.bounds.width),
                           height: max(1, view.bounds.height))
         hud.show(damage: frame.damageNumbers, viewProj: viewProj, size: size)
+        if first {
+            loggedFirstHud = true
+            AppLog.shared.info("First HUD refresh complete")
+        }
     }
 }
 
@@ -538,6 +608,69 @@ final class ClassSelectView: UIView {
         let tagline: String
         let resource: String
         let tint: UIColor
+    }
+
+    private final class ClassCard: UIControl {
+        private let accentBar = UIView()
+        private let nameLabel = UILabel()
+        private let taglineLabel = UILabel()
+        private let resourceLabel = UILabel()
+
+        init(entry: Entry) {
+            super.init(frame: .zero)
+            backgroundColor = Theme.panel
+            layer.cornerRadius = 10
+            layer.borderWidth = 1
+            layer.borderColor = Theme.stone.cgColor
+            clipsToBounds = true
+
+            accentBar.backgroundColor = entry.tint
+            accentBar.isUserInteractionEnabled = false
+            addSubview(accentBar)
+
+            nameLabel.text = entry.name.uppercased()
+            nameLabel.font = Theme.display(17)
+            nameLabel.textColor = Theme.textPrimary
+            nameLabel.adjustsFontSizeToFitWidth = true
+            nameLabel.minimumScaleFactor = 0.7
+            nameLabel.isUserInteractionEnabled = false
+            addSubview(nameLabel)
+
+            taglineLabel.text = entry.tagline
+            taglineLabel.font = Theme.body(12)
+            taglineLabel.textColor = Theme.textSecondary
+            taglineLabel.numberOfLines = 2
+            taglineLabel.isUserInteractionEnabled = false
+            addSubview(taglineLabel)
+
+            resourceLabel.text = entry.resource.uppercased()
+            resourceLabel.font = Theme.mono(10)
+            resourceLabel.textColor = entry.tint
+            resourceLabel.isUserInteractionEnabled = false
+            addSubview(resourceLabel)
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+        override var isHighlighted: Bool {
+            didSet {
+                alpha = isHighlighted ? 0.65 : 1
+                transform = isHighlighted
+                    ? CGAffineTransform(scaleX: 0.97, y: 0.97)
+                    : .identity
+            }
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            accentBar.frame = CGRect(x: 0, y: 0, width: 4, height: bounds.height)
+            let left: CGFloat = 16
+            let width = max(0, bounds.width - left - 10)
+            nameLabel.frame = CGRect(x: left, y: 9, width: width, height: 22)
+            taglineLabel.frame = CGRect(x: left, y: 31, width: width, height: 32)
+            resourceLabel.frame = CGRect(x: left, y: bounds.height - 24,
+                                         width: width, height: 14)
+        }
     }
 
     private let entries: [Entry] = [
@@ -567,79 +700,106 @@ final class ClassSelectView: UIView {
               resource: "Toxins", tint: UIColor(red: 0.52, green: 0.80, blue: 0.09, alpha: 1))
     ]
 
+    private let scrollView = UIScrollView()
     private let titleLabel = UILabel()
     private let subtitleLabel = UILabel()
-    private var buttons: [UIButton] = []
+    private var cards: [ClassCard] = []
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = Theme.void
 
-        titleLabel.text = "SHATTERED WILDS"
-        titleLabel.font = Theme.display(34)
+        scrollView.backgroundColor = .clear
+        scrollView.alwaysBounceVertical = true
+        scrollView.showsVerticalScrollIndicator = true
+        scrollView.indicatorStyle = .white
+        scrollView.contentInsetAdjustmentBehavior = .never
+        scrollView.delaysContentTouches = false
+        addSubview(scrollView)
+
+        titleLabel.text = "CHOOSE YOUR HERO"
         titleLabel.textColor = Theme.goldBright
         titleLabel.textAlignment = .center
-        addSubview(titleLabel)
+        titleLabel.numberOfLines = 1
+        titleLabel.adjustsFontSizeToFitWidth = true
+        titleLabel.minimumScaleFactor = 0.7
+        scrollView.addSubview(titleLabel)
 
-        subtitleLabel.text = "Choose the hero who will walk the five realms"
-        subtitleLabel.font = Theme.body(17)
+        subtitleLabel.text = "Choose the hero who will walk the five realms · Scroll for all twelve"
+        subtitleLabel.font = Theme.body(14)
         subtitleLabel.textColor = Theme.textSecondary
         subtitleLabel.textAlignment = .center
-        addSubview(subtitleLabel)
+        subtitleLabel.numberOfLines = 2
+        scrollView.addSubview(subtitleLabel)
 
         for entry in entries {
-            let button = UIButton(type: .system)
-            button.tag = Int(entry.id)
-            button.setTitle(entry.name.uppercased(), for: .normal)
-            button.titleLabel?.font = Theme.display(20)
-            button.setTitleColor(Theme.textPrimary, for: .normal)
-            button.backgroundColor = Theme.panel
-            button.layer.borderColor = entry.tint.cgColor
-            button.layer.borderWidth = 1.5
-            button.layer.cornerRadius = 8
-            button.addTarget(self, action: #selector(chosen(_:)), for: .touchUpInside)
-            addSubview(button)
-            buttons.append(button)
-
-            let detail = UILabel()
-            detail.text = "\(entry.tagline)  ·  \(entry.resource)"
-            detail.font = Theme.body(13)
-            detail.textColor = Theme.textSecondary
-            detail.textAlignment = .center
-            detail.tag = 1000 + Int(entry.id)
-            addSubview(detail)
+            let card = ClassCard(entry: entry)
+            card.tag = Int(entry.id)
+            card.addTarget(self, action: #selector(chosen(_:)), for: .touchUpInside)
+            scrollView.addSubview(card)
+            cards.append(card)
         }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        let width = min(760, bounds.width - 40)
-        let originX = (bounds.width - width) / 2
-        titleLabel.frame = CGRect(x: originX, y: bounds.height * 0.12,
-                                  width: width, height: 46)
-        subtitleLabel.frame = CGRect(x: originX, y: bounds.height * 0.12 + 48,
-                                     width: width, height: 26)
-
-        let cardHeight: CGFloat = 58
-        let gap: CGFloat = 10
-        let cardWidth = (width - gap) / 2
-        let startY = bounds.height * 0.29
-        for (index, button) in buttons.enumerated() {
-            let column = index % 2
-            let row = index / 2
-            let x = originX + CGFloat(column) * (cardWidth + gap)
-            let y = startY + CGFloat(row) * (cardHeight + gap + 22)
-            button.frame = CGRect(x: x, y: y, width: cardWidth, height: cardHeight)
-            if let detail = viewWithTag(1000 + index) {
-                detail.frame = CGRect(x: x, y: y + cardHeight + 2,
-                                      width: cardWidth, height: 18)
-            }
-        }
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        setNeedsLayout()
     }
 
-    @objc private func chosen(_ sender: UIButton) {
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        scrollView.frame = bounds
+
+        let insets = safeAreaInsets
+        let side = max(20, max(insets.left, insets.right) + 14)
+        let top = max(12, insets.top + 8)
+        let bottom = max(16, insets.bottom + 10)
+        let usable = max(200, bounds.width - side * 2)
+        let compact = bounds.height < 440
+
+        let columns: Int
+        if usable >= 680 {
+            columns = 4
+        } else if usable >= 460 {
+            columns = 3
+        } else {
+            columns = 2
+        }
+
+        titleLabel.font = Theme.display(compact ? 25 : 31)
+        subtitleLabel.font = Theme.body(compact ? 13 : 15)
+        let titleHeight: CGFloat = compact ? 28 : 34
+        let subtitleHeight: CGFloat = compact ? 18 : 20
+        titleLabel.frame = CGRect(x: side, y: top, width: usable, height: titleHeight)
+        subtitleLabel.frame = CGRect(x: side, y: titleLabel.frame.maxY + 2,
+                                     width: usable, height: subtitleHeight)
+
+        let gap: CGFloat = compact ? 10 : 12
+        let cardHeight: CGFloat = compact ? 96 : 110
+        let cardWidth = floor((usable - CGFloat(columns - 1) * gap) / CGFloat(columns))
+        let gridTop = subtitleLabel.frame.maxY + (compact ? 12 : 16)
+        let rows = (cards.count + columns - 1) / columns
+
+        for (index, card) in cards.enumerated() {
+            let column = index % columns
+            let row = index / columns
+            let x = side + CGFloat(column) * (cardWidth + gap)
+            let y = gridTop + CGFloat(row) * (cardHeight + gap)
+            card.frame = CGRect(x: x, y: y, width: cardWidth, height: cardHeight)
+        }
+
+        let contentHeight = gridTop + CGFloat(rows) * cardHeight
+            + CGFloat(max(0, rows - 1)) * gap + bottom
+        scrollView.contentSize = CGSize(width: bounds.width,
+                                        height: max(bounds.height, contentHeight))
+        scrollView.verticalScrollIndicatorInsets = UIEdgeInsets(top: insets.top, left: 0,
+                                                                 bottom: insets.bottom, right: 0)
+    }
+
+    @objc private func chosen(_ sender: UIControl) {
+        AppLog.shared.info("Class card tapped: id=\(sender.tag)")
         onSelect?(Int32(sender.tag))
     }
 }

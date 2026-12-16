@@ -252,11 +252,13 @@ final class GameMenuView: UIView {
             content.addArrangedSubview(caption("ONLINE ACCOUNT"))
             content.addArrangedSubview(caption("Signed in as \(display) (\(session.email))."))
             content.addArrangedSubview(caption("Cloud saves and spire rankings are active."))
+            content.addArrangedSubview(caption("Saves and logs: Files app > On My iPhone > Dionite."))
             return
         }
         content.addArrangedSubview(caption("OFFLINE MODE"))
         content.addArrangedSubview(caption("You are playing offline. No account is needed, "
                                             + "and all progress stays on this device."))
+        content.addArrangedSubview(caption("Saves and logs: Files app > On My iPhone > Dionite."))
         let button = UIButton(type: .system)
         button.setTitle("SIGN IN / CREATE ACCOUNT", for: .normal)
         button.titleLabel?.font = Theme.display(15)

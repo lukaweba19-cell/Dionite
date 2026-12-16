@@ -71,6 +71,15 @@ if [ "$ICON_NAME" != "AppIcon" ]; then
     exit 1
 fi
 
+# Saves and logs live in Documents/; without both keys the Files app does not
+# list the app's Documents folder under On My iPhone.
+FILE_SHARING=$(/usr/libexec/PlistBuddy -c "Print :UIFileSharingEnabled" "$APP/Info.plist" 2>/dev/null || true)
+OPEN_IN_PLACE=$(/usr/libexec/PlistBuddy -c "Print :LSSupportsOpeningDocumentsInPlace" "$APP/Info.plist" 2>/dev/null || true)
+if [ "$FILE_SHARING" != "true" ] || [ "$OPEN_IN_PLACE" != "true" ]; then
+    echo "error: Info.plist must set UIFileSharingEnabled and LSSupportsOpeningDocumentsInPlace to true"
+    exit 1
+fi
+
 rm -rf dist/Payload dist/symbols
 mkdir -p dist/Payload dist/symbols
 cp -R "$APP" dist/Payload/

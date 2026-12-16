@@ -81,6 +81,9 @@ final class DioniteBridge {
         params.width = max(1, width)
         params.height = max(1, height)
         let contentDir = (Bundle.main.resourcePath ?? "") + "/assets/data"
+        AppLog.shared.info("dionite_boot class=\(classId) hasSave=\(hasSave) seed=\(seed) "
+            + "slot=\(slot) size=\(params.width)x\(params.height) saveDir=\(saveDir) "
+            + "contentDir=\(contentDir)")
         let started = saveDir.withCString { directory -> Int32 in
             params.saveDir = directory
             return contentDir.withCString { content -> Int32 in
@@ -90,6 +93,9 @@ final class DioniteBridge {
         }
         if started != 0 {
             textRevision = .max
+            AppLog.shared.info("dionite_boot OK")
+        } else {
+            AppLog.shared.error("dionite_boot FAILED: \(lastError)")
         }
         return started != 0
     }

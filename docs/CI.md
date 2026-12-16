@@ -31,9 +31,13 @@ on a `macos-15-intel` runner: it downloads the official XcodeGen 2.49.1 and
 SwiftLint 0.65.1 release archives, generates `Dionite.xcodeproj`, builds the
 unsigned Release device app (`CODE_SIGNING_ALLOWED=NO`), checks that the app
 bundle contains `assets/data/manifest.json`, the executable, the compiled
-`Assets.car` and `CFBundleIconName=AppIcon` in `Info.plist`, packages
+`Assets.car`, `CFBundleIconName=AppIcon`, `UIFileSharingEnabled` and
+`LSSupportsOpeningDocumentsInPlace` in `Info.plist`, packages
 `dist/Dionite.ipa`, uploads it as the `Dionite-ipa` artifact, verifies the zip
-listing, and runs `swiftlint lint --strict`. Compiler diagnostics are posted as
+listing, and runs `swiftlint lint --strict`. The two file-sharing keys make the
+app's `Documents` folder appear under Files → On My iPhone → Dionite, which is
+where the offline save (`dionite_save_slot_0.json`) and the on-device logs
+(`Logs/dionite.log`, `Logs/dionite.previous.log`, `Logs/crash.log`) live. Compiler diagnostics are posted as
 workflow annotations by `scripts/ci/xcode_diagnostics.py` when a build fails.
 Run `49635002516` on commit `838ddee` passed every step: the build took 4m 57s,
 `Verify packaged IPA` OK, `SwiftLint (strict)` OK, and the uploaded
