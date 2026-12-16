@@ -33,8 +33,8 @@ std::vector<PetSpecies> load() {
 } // namespace
 
 const std::vector<PetSpecies>& species() {
-    static const std::vector<PetSpecies> catalogue = load();
-    return catalogue;
+    return core::contentCached<std::vector<PetSpecies>>("pets.species",
+                                                        [] { return load(); });
 }
 
 int indexOf(const std::string& id) {

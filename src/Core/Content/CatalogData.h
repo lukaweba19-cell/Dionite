@@ -34,6 +34,20 @@ inline void setContentRoot(const std::string& dir) {
     contentRootStorage() = dir.empty() ? std::string("assets/data") : dir;
 }
 
+/// Caches a table derived from the active content packs, keyed by content
+/// root. A plain function-local static would freeze whichever root was active
+/// on first use; GameRuntime's member systems are constructed before boot()
+/// points the root at the app bundle, where the default relative path does
+/// not exist. Keying by root lets a later boot load the real tables.
+template <typename T, typename Loader>
+const T& contentCached(const char* key, Loader loader) {
+    static std::unordered_map<std::string, T> cache;
+    const std::string id = contentRoot() + "\n" + key;
+    const auto found = cache.find(id);
+    if (found != cache.end()) return found->second;
+    return cache.emplace(id, loader()).first->second;
+}
+
 /// Reads one pack file relative to the active content root and caches it by
 /// full path. Keying the cache by path means switching roots never serves a
 /// document parsed from the previous directory.

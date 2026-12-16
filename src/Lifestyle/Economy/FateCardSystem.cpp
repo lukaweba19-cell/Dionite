@@ -51,8 +51,8 @@ int readInt(const std::string& json, const char* key, int fallback) {
 } // namespace
 
 const std::vector<FateCard>& fateCards() {
-    static const std::vector<FateCard> all = build();
-    return all;
+    return core::contentCached<std::vector<FateCard>>("fate.cards",
+                                                      [] { return build(); });
 }
 
 int fateIndexOf(const std::string& id) {

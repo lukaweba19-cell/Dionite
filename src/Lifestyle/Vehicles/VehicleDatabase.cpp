@@ -46,8 +46,8 @@ const char* categoryName(Category category) {
 }
 
 const std::vector<VehicleDef>& vehicles() {
-    static const std::vector<VehicleDef> all = build();
-    return all;
+    return core::contentCached<std::vector<VehicleDef>>("vehicle.defs",
+                                                        [] { return build(); });
 }
 
 int indexOf(const std::string& id) {

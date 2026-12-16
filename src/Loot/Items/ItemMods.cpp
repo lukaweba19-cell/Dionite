@@ -41,17 +41,16 @@ void splitSocketId(const std::string& id, std::string& base, int& tier) {
 }
 
 const nlohmann::json& socketRule() {
-    static const nlohmann::json rule = [] {
+    return core::contentCached<nlohmann::json>("items.socketRule", [] {
         const auto& rows = core::itemArray("socketRules");
         return rows.empty() ? nlohmann::json::object() : rows[0];
-    }();
-    return rule;
+    });
 }
 
 } // namespace
 
 const std::vector<GemDef>& gemDefs() {
-    static const std::vector<GemDef> defs = [] {
+    return core::contentCached<std::vector<GemDef>>("items.gems", [] {
         std::vector<GemDef> out;
         for (const auto& row : core::itemArray("gems")) {
             GemDef gem;
@@ -64,12 +63,11 @@ const std::vector<GemDef>& gemDefs() {
             out.push_back(std::move(gem));
         }
         return out;
-    }();
-    return defs;
+    });
 }
 
 const std::vector<RuneDef>& runeDefs() {
-    static const std::vector<RuneDef> defs = [] {
+    return core::contentCached<std::vector<RuneDef>>("items.runes", [] {
         std::vector<RuneDef> out;
         for (const auto& row : core::itemArray("runes")) {
             RuneDef rune;
@@ -82,12 +80,11 @@ const std::vector<RuneDef>& runeDefs() {
             out.push_back(std::move(rune));
         }
         return out;
-    }();
-    return defs;
+    });
 }
 
 const std::vector<RuneWordDef>& runeWordDefs() {
-    static const std::vector<RuneWordDef> defs = [] {
+    return core::contentCached<std::vector<RuneWordDef>>("items.runewords", [] {
         std::vector<RuneWordDef> out;
         for (const auto& row : core::itemArray("runewords")) {
             RuneWordDef word;
@@ -105,12 +102,11 @@ const std::vector<RuneWordDef>& runeWordDefs() {
             out.push_back(std::move(word));
         }
         return out;
-    }();
-    return defs;
+    });
 }
 
 const std::vector<EnchantDef>& enchantDefs() {
-    static const std::vector<EnchantDef> defs = [] {
+    return core::contentCached<std::vector<EnchantDef>>("items.enchantments", [] {
         std::vector<EnchantDef> out;
         for (const auto& row : core::itemArray("enchantments")) {
             EnchantDef ench;
@@ -127,8 +123,7 @@ const std::vector<EnchantDef>& enchantDefs() {
             out.push_back(std::move(ench));
         }
         return out;
-    }();
-    return defs;
+    });
 }
 
 const GemDef* findGem(const std::string& id) {

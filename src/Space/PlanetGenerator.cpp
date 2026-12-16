@@ -33,7 +33,7 @@ struct PlanetNaming {
 };
 
 const PlanetNaming& naming() {
-    static const PlanetNaming loaded = []() {
+    return core::contentCached<PlanetNaming>("space.planetNaming", []() {
         PlanetNaming out;
         const auto& rows = core::catalogueArray("planetNaming");
         if (rows.empty()) return out;
@@ -50,8 +50,7 @@ const PlanetNaming& naming() {
         read("suffix", out.suffix);
         read("trait", out.trait);
         return out;
-    }();
-    return loaded;
+    });
 }
 
 const std::string& pick(const std::vector<std::string>& values, uint32_t index) {

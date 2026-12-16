@@ -80,13 +80,13 @@ const char* categoryName(Category category) {
 }
 
 const std::vector<ToolDef>& toolDefs() {
-    static const std::vector<ToolDef> all = loadTools();
-    return all;
+    return core::contentCached<std::vector<ToolDef>>("gather.tools",
+                                                     [] { return loadTools(); });
 }
 
 const std::vector<ResourceNode>& nodes() {
-    static const std::vector<ResourceNode> all = loadNodes();
-    return all;
+    return core::contentCached<std::vector<ResourceNode>>("gather.nodes",
+                                                          [] { return loadNodes(); });
 }
 
 int toolIndexOf(const std::string& id) {

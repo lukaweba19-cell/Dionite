@@ -78,14 +78,13 @@ struct RarityRollRule {
 };
 
 inline const std::vector<RarityRollRule>& rarityRollRules() {
-    static const std::vector<RarityRollRule> rules = [] {
+    return core::contentCached<std::vector<RarityRollRule>>("loot.rarities", [] {
         std::vector<RarityRollRule> out;
         for (const auto& row : core::lootArray("rarities")) {
             out.push_back({ row.value("weight", 0.f), row.value("luckWeight", 0.f) });
         }
         return out;
-    }();
-    return rules;
+    });
 }
 
 /// Every stat an item contributes: affixes, socketed gems/runes (including a

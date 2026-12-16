@@ -41,8 +41,8 @@ int readInt(const std::string& json, const char* key, int fallback) {
 } // namespace
 
 const std::vector<FactionDef>& factions() {
-    static const std::vector<FactionDef> all = build();
-    return all;
+    return core::contentCached<std::vector<FactionDef>>("factions.defs",
+                                                        [] { return build(); });
 }
 
 int indexOf(const std::string& id) {

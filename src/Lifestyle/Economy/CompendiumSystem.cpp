@@ -11,14 +11,13 @@ namespace {
 
 // Soul Fragments awarded when crossing 25 / 50 / 75 / 100 percent.
 const std::vector<int>& tierRewards() {
-    static const std::vector<int> rewards = [] {
+    return core::contentCached<std::vector<int>>("compendium.tierRewards", [] {
         std::vector<int> out;
         for (const auto& row : core::catalogueArray("compendiumTiers")) {
             out.push_back(row.value("reward", 0));
         }
         return out;
-    }();
-    return rewards;
+    });
 }
 
 int defaultTarget(CompendiumCategory category) {

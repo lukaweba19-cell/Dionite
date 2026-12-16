@@ -7,7 +7,7 @@
 namespace dionite::animals {
 
 const std::vector<AnimalSpecies>& species() {
-    static const std::vector<AnimalSpecies> rows = [] {
+    return core::contentCached<std::vector<AnimalSpecies>>("animals.species", [] {
         std::vector<AnimalSpecies> out;
         for (const auto& row : core::catalogueArray("animals")) {
             AnimalSpecies a;
@@ -26,8 +26,7 @@ const std::vector<AnimalSpecies>& species() {
             out.push_back(std::move(a));
         }
         return out;
-    }();
-    return rows;
+    });
 }
 
 const AnimalSpecies* find(const std::string& id) {

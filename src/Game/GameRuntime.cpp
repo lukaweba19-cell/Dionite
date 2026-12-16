@@ -145,8 +145,8 @@ std::vector<RegionArt> buildRegionArts() {
 }
 
 const std::vector<RegionArt>& regionArts() {
-    static const std::vector<RegionArt> all = buildRegionArts();
-    return all;
+    return core::contentCached<std::vector<RegionArt>>("runtime.regionArts",
+                                                       [] { return buildRegionArts(); });
 }
 
 const RegionArt& regionArt(int region) {
@@ -228,19 +228,18 @@ std::vector<Archetype> buildArchetypes() {
 }
 
 const std::vector<Archetype>& archetypes() {
-    static const std::vector<Archetype> all = buildArchetypes();
-    return all;
+    return core::contentCached<std::vector<Archetype>>("runtime.archetypes",
+                                                       [] { return buildArchetypes(); });
 }
 
 const std::vector<int>& archetypeSkins() {
-    static const std::vector<int> skins = [] {
+    return core::contentCached<std::vector<int>>("runtime.archetypeSkins", [] {
         std::vector<int> out;
         for (const auto& row : core::catalogueArray("enemyArchetypes")) {
             out.push_back(row.value("skin", 0));
         }
         return out;
-    }();
-    return skins;
+    });
 }
 
 combat::DamageType combatDamageType(progression::DamageType type) {
@@ -271,14 +270,13 @@ uint32_t classColorFor(int index) {
     return 0xFFFFFFFFu;
 }
 const std::vector<uint32_t>& rarityColors() {
-    static const std::vector<uint32_t> colors = [] {
+    return core::contentCached<std::vector<uint32_t>>("runtime.rarityColors", [] {
         std::vector<uint32_t> out;
         for (const auto& row : core::lootArray("rarities")) {
             out.push_back(parseHex(row.value("color", std::string("#FFFFFF")), 0xFFFFFFFFu));
         }
         return out;
-    }();
-    return colors;
+    });
 }
 
 uint32_t rarityColorFor(int rarity) {
@@ -437,9 +435,11 @@ std::vector<BossExecution> buildBossExecutions() {
 }
 
 const BossExecution& bossExecution(int region) {
-    static const std::vector<BossExecution> all = buildBossExecutions();
+    static const BossExecution empty{};
+    const auto& all = core::contentCached<std::vector<BossExecution>>(
+        "runtime.bossExecutions", [] { return buildBossExecutions(); });
     for (const auto& entry : all) if (entry.region == region) return entry;
-    return all.front();
+    return all.empty() ? empty : all.front();
 }
 
 // ---------------------------------------------------------------------------
@@ -481,18 +481,17 @@ std::vector<DuelOpponentDef> buildDuelOpponents() {
 }
 
 const std::vector<DuelOpponentDef>& duelOpponents() {
-    static const std::vector<DuelOpponentDef> all = buildDuelOpponents();
-    return all;
+    return core::contentCached<std::vector<DuelOpponentDef>>("runtime.duelOpponents",
+                                                             [] { return buildDuelOpponents(); });
 }
 
 const DuelRules& duelRules() {
-    static const DuelRules rules = []() {
+    return core::contentCached<DuelRules>("runtime.duelRules", []() {
         DuelRules r;
         const auto& rows = core::catalogueArray("duelRules");
         if (!rows.empty()) r.roundsToWin = std::max(1, std::min(5, rows[0].value("roundsToWin", 2)));
         return r;
-    }();
-    return rules;
+    });
 }
 
 bool validateDuelContent(std::string& error) {
@@ -4562,6 +4561,11 @@ void GameRuntime::rebuildGatherSites() {
     }
     if (regional.empty()) {
         for (int i = 0; i < (int)all.size(); ++i) regional.push_back(i);
+    }
+    if (regional.empty()) {
+        // No resource catalogue is loaded: leave the site list empty instead of
+        // taking a modulo by zero below.
+        return;
     }
 
     const math::Vec3 offsets[3] = { { -3.5f, 0.f, -7.5f }, { 8.5f, 0.f, -2.5f }, { -2.5f, 0.f, 8.5f } };

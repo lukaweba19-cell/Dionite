@@ -56,8 +56,8 @@ float readFloat(const std::string& json, const char* key, float fallback) {
 } // namespace
 
 const std::vector<StockDef>& stock() {
-    static const std::vector<StockDef> all = build();
-    return all;
+    return core::contentCached<std::vector<StockDef>>("bazaar.stock",
+                                                      [] { return build(); });
 }
 
 int indexOf(const std::string& id) {

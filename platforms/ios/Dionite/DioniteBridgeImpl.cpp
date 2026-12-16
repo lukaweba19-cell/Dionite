@@ -10,6 +10,7 @@
 
 #include "Game/GameRuntime.h"
 #include "Audio/SoundRecipes.h"
+#include "Core/Content/CatalogData.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -190,8 +191,11 @@ int32_t dionite_boot(const DIBootParams* params) noexcept {
         g_opaque = g_translucent = g_additive = 0;
         g_lastError.clear();
 
-        g_rt = std::make_unique<GameRuntime>();
         const char* contentDir = params->contentDir ? params->contentDir : "assets/data";
+        // Point the catalogue readers at this boot's content before the runtime
+        // constructor builds its member systems, which read the tables.
+        dionite::core::setContentRoot(contentDir);
+        g_rt = std::make_unique<GameRuntime>();
         g_rt->boot(params->saveDir ? params->saveDir : "", (int)params->classId,
                    (uint64_t)params->seed, params->hasSave != 0, contentDir,
                    (int)params->slot);

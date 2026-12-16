@@ -53,8 +53,8 @@ int readInt(const std::string& json, const char* key, int fallback) {
 } // namespace
 
 const std::vector<GodDef>& gods() {
-    static const std::vector<GodDef> all = build();
-    return all;
+    return core::contentCached<std::vector<GodDef>>("pantheon.gods",
+                                                    [] { return build(); });
 }
 
 int godIndexOf(const std::string& id) {

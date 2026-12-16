@@ -44,8 +44,8 @@ const char* behaviourName(Behaviour behaviour) {
 }
 
 const std::vector<Quarry>& quarries() {
-    static const std::vector<Quarry> catalogue = load();
-    return catalogue;
+    return core::contentCached<std::vector<Quarry>>("hunt.quarries",
+                                                    [] { return load(); });
 }
 
 int indexOf(const std::string& id) {

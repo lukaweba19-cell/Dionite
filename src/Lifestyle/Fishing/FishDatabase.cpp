@@ -93,8 +93,8 @@ FishDatabase::FishDatabase() {
 }
 
 const FishDatabase& FishDatabase::instance() {
-    static FishDatabase database;
-    return database;
+    return core::contentCached<FishDatabase>("fishing.database",
+                                            [] { return FishDatabase(); });
 }
 
 const FishSpecies* FishDatabase::find(const std::string& id) const {

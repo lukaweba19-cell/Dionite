@@ -56,8 +56,8 @@ const char* categoryName(Category category) {
 }
 
 const std::vector<StructureDef>& structures() {
-    static const std::vector<StructureDef> all = build();
-    return all;
+    return core::contentCached<std::vector<StructureDef>>("building.structures",
+                                                          [] { return build(); });
 }
 
 int indexOf(const std::string& id) {

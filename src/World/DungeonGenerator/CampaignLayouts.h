@@ -28,7 +28,7 @@ struct CampaignLayout {
 };
 
 inline const std::vector<CampaignLayout>& campaignLayouts() {
-    static const std::vector<CampaignLayout> rows = [] {
+    return core::contentCached<std::vector<CampaignLayout>>("world.campaignLayouts", [] {
         std::vector<CampaignLayout> out;
         for (const auto& row : core::packArray("campaign_layouts.json", "layouts")) {
             CampaignLayout layout;
@@ -46,8 +46,7 @@ inline const std::vector<CampaignLayout>& campaignLayouts() {
             out.push_back(std::move(layout));
         }
         return out;
-    }();
-    return rows;
+    });
 }
 
 /// Stable lookup. Spire floors beyond the authored 20 wrap through the table,
