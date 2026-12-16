@@ -614,6 +614,16 @@ final class GameViewController: UIViewController, MTKViewDelegate {
 
 // MARK: - Class select
 
+/// UIScrollView whose default touch-cancellation rule still lets a drag scroll
+/// when it starts on a UIControl (a class card). UIKit's default
+/// `touchesShouldCancel(in:)` returns false for controls, which would leave the
+/// grid pinned to the top because every card fills the grid.
+private final class ClassScrollView: UIScrollView {
+    override func touchesShouldCancel(in view: UIView) -> Bool {
+        return view is UIControl || super.touchesShouldCancel(in: view)
+    }
+}
+
 /// Shown on first launch so the player picks the hero the campaign is built
 /// around. Choosing one boots the core with that class.
 final class ClassSelectView: UIView, UIScrollViewDelegate {
@@ -722,7 +732,7 @@ final class ClassSelectView: UIView, UIScrollViewDelegate {
               resource: "Toxins", tint: UIColor(red: 0.52, green: 0.80, blue: 0.09, alpha: 1))
     ]
 
-    private let scrollView = UIScrollView()
+    private let scrollView = ClassScrollView()
     private let titleLabel = UILabel()
     private let subtitleLabel = UILabel()
     private var cards: [ClassCard] = []
@@ -739,6 +749,7 @@ final class ClassSelectView: UIView, UIScrollViewDelegate {
         scrollView.indicatorStyle = .white
         scrollView.contentInsetAdjustmentBehavior = .never
         scrollView.delaysContentTouches = false
+        scrollView.canCancelContentTouches = true
         scrollView.accessibilityIdentifier = "class-select-scroll"
         scrollView.delegate = self
         addSubview(scrollView)
