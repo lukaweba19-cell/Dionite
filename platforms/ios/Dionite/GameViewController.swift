@@ -930,7 +930,7 @@ final class AuthView: UIView, UITextFieldDelegate {
 
         style(button: offlineButton, color: Theme.stone)
         offlineButton.setTitleColor(Theme.goldBright, for: .normal)
-        offlineButton.setTitle("PLAY OFFLINE — NO ACCOUNT NEEDED", for: .normal)
+        offlineButton.setTitle("PLAY OFFLINE", for: .normal)
         offlineButton.addTarget(self, action: #selector(offlineTapped), for: .touchUpInside)
 
         statusLabel.font = Theme.body(14)

@@ -100,9 +100,9 @@ final class OrbView: UIView {
         well.backgroundColor = trackColor
         well.clipsToBounds = true
         addSubview(well)
-        addSubview(fill)
+        well.addSubview(fill)
         gloss.backgroundColor = UIColor(white: 1, alpha: 0.10)
-        addSubview(gloss)
+        well.addSubview(gloss)
         layer.borderColor = Theme.gold.cgColor
         layer.borderWidth = 2
         layer.cornerRadius = 8
@@ -119,7 +119,7 @@ final class OrbView: UIView {
         fill.frame = CGRect(x: 0, y: well.bounds.height - visible,
                             width: well.bounds.width, height: visible)
         fill.layer.cornerRadius = 2
-        gloss.frame = CGRect(x: 3, y: 3, width: bounds.width - 6, height: bounds.height * 0.42)
+        gloss.frame = CGRect(x: 0, y: 0, width: well.bounds.width, height: well.bounds.height * 0.42)
         gloss.layer.cornerRadius = gloss.bounds.width / 2
         layer.cornerRadius = bounds.width / 2
     }
@@ -597,9 +597,9 @@ final class HUDView: UIView {
         menuButton.frame = CGRect(x: width - 58, y: 10, width: 46, height: 46)
         actionButton.frame = CGRect(x: width - 58, y: 62, width: 46, height: 46)
 
-        healthOrb.frame = CGRect(x: 12, y: height - 100, width: 86, height: 86)
+        healthOrb.frame = CGRect(x: 16, y: height - 250, width: 86, height: 86)
         resourceOrb.frame = CGRect(x: width - 98, y: height - 100, width: 86, height: 86)
-        potionBadge.frame = CGRect(x: 12, y: height - 32, width: 86, height: 18)
+        potionBadge.frame = CGRect(x: 16, y: height - 270, width: 86, height: 18)
 
         let slotSize: CGFloat = 46
         let gap: CGFloat = 7
@@ -634,12 +634,13 @@ final class HUDView: UIView {
         fishingButton.frame = CGRect(x: 12, y: 60, width: fishWidth - 24, height: 32)
         fishingRod.frame = CGRect(x: fishWidth - 112, y: 4, width: 46, height: 20)
         fishingBait.frame = CGRect(x: fishWidth - 62, y: 4, width: 50, height: 20)
-        petLabel.frame = CGRect(x: 16, y: height - 148, width: 220, height: 16)
-        huntLabel.frame = CGRect(x: 16, y: height - 132, width: 260, height: 16)
-        gatherLabel.frame = CGRect(x: 16, y: height - 116, width: 260, height: 16)
-        buildLabel.frame = CGRect(x: 16, y: height - 100, width: 260, height: 16)
-        travelLabel.frame = CGRect(x: 16, y: height - 84, width: 280, height: 16)
-        shipLabel.frame = CGRect(x: 16, y: height - 68, width: 300, height: 16)
+        let infoX: CGFloat = 170
+        petLabel.frame = CGRect(x: infoX, y: height - 200, width: 220, height: 16)
+        huntLabel.frame = CGRect(x: infoX, y: height - 184, width: 260, height: 16)
+        gatherLabel.frame = CGRect(x: infoX, y: height - 168, width: 260, height: 16)
+        buildLabel.frame = CGRect(x: infoX, y: height - 152, width: 260, height: 16)
+        travelLabel.frame = CGRect(x: infoX, y: height - 136, width: 280, height: 16)
+        shipLabel.frame = CGRect(x: infoX, y: height - 120, width: 300, height: 16)
         strikeButton.frame = CGRect(x: (width - 120) / 2, y: height - 366, width: 120, height: 38)
     }
 
