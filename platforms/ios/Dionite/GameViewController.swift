@@ -250,6 +250,7 @@ final class GameViewController: UIViewController, MTKViewDelegate {
             return
         }
         booted = true
+        diagFrames = 0
         loggedFirstTick = false
         loggedFirstAudio = false
         loggedFirstFrame = false
@@ -431,21 +432,28 @@ final class GameViewController: UIViewController, MTKViewDelegate {
         if delta <= 0 { delta = 1.0 / 60.0 }
         if delta > 0.1 { delta = 0.1 }
 
+        var trace = false
         if booted {
+            diagFrames += 1
+            trace = diagFrames <= 8
+            if trace { AppLog.shared.info("Frame \(diagFrames) begin") }
             GamepadBridge.shared.pumpToCore()
             bridge.tick(delta: delta)
+            if trace { AppLog.shared.info("Frame \(diagFrames) ticked") }
             if !loggedFirstTick {
                 loggedFirstTick = true
                 AppLog.shared.info("First tick OK playSeconds=\(bridge.playSeconds) "
                     + "error=\(bridge.lastError)")
             }
             audio.pumpFromCore()
+            if trace { AppLog.shared.info("Frame \(diagFrames) audio drained") }
             if !loggedFirstAudio {
                 loggedFirstAudio = true
                 AppLog.shared.info("First audio pump OK")
             }
             pumpCloud(now: now)
             pendingFrame = bridge.frame()
+            if trace { AppLog.shared.info("Frame \(diagFrames) frame snapshot") }
             if !loggedFirstFrame, let frame = pendingFrame {
                 loggedFirstFrame = true
                 AppLog.shared.info("First frame snapshot OK opaque=\(frame.opaqueCount) "
@@ -496,6 +504,7 @@ final class GameViewController: UIViewController, MTKViewDelegate {
                     loggedFirstEncode = true
                     AppLog.shared.info("First Metal encode OK")
                 }
+                if trace { AppLog.shared.info("Frame \(diagFrames) encoded") }
             }
             encoder.endEncoding()
         }
@@ -503,7 +512,7 @@ final class GameViewController: UIViewController, MTKViewDelegate {
         commandBuffer.commit()
 
         if let frame = pendingFrame {
-            refreshUI(frame: frame, viewProj: scene.viewProj)
+            refreshUI(frame: frame, viewProj: scene.viewProj, trace: trace)
             pendingFrame = nil
         }
     }
@@ -573,21 +582,29 @@ final class GameViewController: UIViewController, MTKViewDelegate {
         return scene
     }
 
-    private func refreshUI(frame: FrameSnapshot, viewProj: simd_float4x4) {
+    private var diagFrames = 0
+
+    private func refreshUI(frame: FrameSnapshot, viewProj: simd_float4x4, trace: Bool) {
         let first = !loggedFirstHud
+        let frameTag = diagFrames
         lastHud = frame.hud
+        if trace { AppLog.shared.info("Frame \(frameTag) hud update begin") }
         hud.update(hud: frame.hud)
+        if trace { AppLog.shared.info("Frame \(frameTag) hud update done") }
         if first { AppLog.shared.info("HUD update OK") }
 
         let events = bridge.popEvents(limit: 4)
+        if trace { AppLog.shared.info("Frame \(frameTag) events popped \(events.count)") }
         if first { AppLog.shared.info("Event pop OK count=\(events.count)") }
         for event in events {
             hud.show(event: event)
         }
+        if trace { AppLog.shared.info("Frame \(frameTag) events shown") }
 
         let size = CGSize(width: max(1, view.bounds.width),
                           height: max(1, view.bounds.height))
         hud.show(damage: frame.damageNumbers, viewProj: viewProj, size: size)
+        if trace { AppLog.shared.info("Frame \(frameTag) damage shown") }
         if first {
             loggedFirstHud = true
             AppLog.shared.info("First HUD refresh complete")

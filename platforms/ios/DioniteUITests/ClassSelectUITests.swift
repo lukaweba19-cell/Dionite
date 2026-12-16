@@ -34,6 +34,12 @@ final class ClassSelectUITests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: end)
     }
 
+    private func isFullyVisible(_ element: XCUIElement, in container: XCUIElement) -> Bool {
+        let frame = element.frame
+        let bounds = container.frame.insetBy(dx: -1, dy: -1)
+        return frame.width > 0 && frame.height > 0 && bounds.contains(frame)
+    }
+
     func testOfflineClassSelectBootsGame() throws {
         let app = XCUIApplication()
         app.launch()
@@ -63,10 +69,12 @@ final class ClassSelectUITests: XCTestCase {
             + "last=\(lastCard.frame) lastHittable=\(lastCard.isHittable)")
 
         // On the small phone the fourth row starts below the fold. Scroll until
-        // the last card is on-screen. Alternate a finger drag and a swipe so a
-        // gesture-synthesis quirk on one path cannot hide a real scroll bug.
+        // the last card is fully inside the scroll view bounds (isHittable alone
+        // reports off-screen cards as hittable on some XCUITest versions).
+        // Alternate a finger drag and a swipe so a gesture-synthesis quirk on
+        // one path cannot hide a real scroll bug.
         var gestures = 0
-        while !lastCard.isHittable && gestures < 10 {
+        while !isFullyVisible(lastCard, in: scroll) && gestures < 10 {
             if gestures % 2 == 0 {
                 dragUp(scroll)
             } else {
@@ -75,15 +83,17 @@ final class ClassSelectUITests: XCTestCase {
             gestures += 1
             Thread.sleep(forTimeInterval: 0.4)
             print("DIAG after gesture \(gestures): last=\(lastCard.frame) "
+                + "visible=\(isFullyVisible(lastCard, in: scroll)) "
                 + "lastHittable=\(lastCard.isHittable)")
-            if gestures == 2 {
+            if gestures == 1 {
                 saveScreenshot("02b-class-mid")
             }
         }
         saveScreenshot("03-class-bottom")
+        let lastVisible = isFullyVisible(lastCard, in: scroll)
         print("DIAG before tap: gestures=\(gestures) last=\(lastCard.frame) "
-            + "hittable=\(lastCard.isHittable)")
-        XCTAssertTrue(lastCard.isHittable,
+            + "visible=\(lastVisible) hittable=\(lastCard.isHittable)")
+        XCTAssertTrue(lastVisible && lastCard.isHittable,
                       "Last class card was not reachable after \(gestures) gestures")
 
         lastCard.tap()

@@ -19,34 +19,6 @@ import os
 /// signal handler never has to allocate or open anything.
 private var gCrashDescriptor: Int32 = -1
 
-private func writeCrashStatic(_ text: StaticString) {
-    guard gCrashDescriptor >= 0 else { return }
-    text.withUTF8Buffer { buffer in
-        guard let base = buffer.baseAddress else { return }
-        _ = write(gCrashDescriptor, base, buffer.count)
-    }
-}
-
-private func crashSignalName(_ sig: Int32) -> StaticString {
-    switch sig {
-    case SIGABRT: return "SIGABRT"
-    case SIGILL: return "SIGILL"
-    case SIGSEGV: return "SIGSEGV"
-    case SIGFPE: return "SIGFPE"
-    case SIGBUS: return "SIGBUS"
-    case SIGTRAP: return "SIGTRAP"
-    default: return "UNKNOWN"
-    }
-}
-
-private func appCrashSignalHandler(_ sig: Int32) {
-    writeCrashStatic("\n=== CRASH: fatal signal ")
-    writeCrashStatic(crashSignalName(sig))
-    writeCrashStatic(" ===\n")
-    _ = signal(sig, SIG_DFL)
-    _ = raise(sig)
-}
-
 final class AppLog {
     static let shared = AppLog()
 
@@ -85,10 +57,7 @@ final class AppLog {
         NSSetUncaughtExceptionHandler { exception in
             AppLog.shared.recordException(exception)
         }
-        let signals: [Int32] = [SIGABRT, SIGILL, SIGSEGV, SIGFPE, SIGBUS, SIGTRAP]
-        for sig in signals {
-            _ = signal(sig, appCrashSignalHandler)
-        }
+        dionite_install_crash_handler(gCrashDescriptor)
 
         let plist = Bundle.main.infoDictionary
         let version = plist?["CFBundleShortVersionString"] as? String ?? "?"

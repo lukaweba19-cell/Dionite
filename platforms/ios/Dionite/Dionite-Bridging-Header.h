@@ -9,4 +9,6 @@
 
 #include "DioniteAPI.h"
 
+void dionite_install_crash_handler(int fd);
+
 #endif /* DIONITE_BRIDGING_HEADER_H */

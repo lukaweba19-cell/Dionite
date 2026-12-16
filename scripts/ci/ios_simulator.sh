@@ -280,18 +280,47 @@ sys.exit(1)
         done < "$OUT/$profile-pngs.txt"
     fi
 
-    for root in "$HOME/Library/Logs/DiagnosticReports" "$sim_data/Library/Logs/CrashReporter" \
-                "$HOME/Library/Logs/CoreSimulator/$udid"; do
+    # Crash reports are written asynchronously by ReportCrash; give it a moment
+    # and check both the user and system DiagnosticReports directories.
+    sleep 5
+    : > "$dir/crash-report-roots.txt"
+    : > "$dir/crash-report-files.txt"
+    for root in "/Library/Logs/DiagnosticReports" "$HOME/Library/Logs/DiagnosticReports" \
+                "$sim_data/Library/Logs/CrashReporter" "$HOME/Library/Logs/CoreSimulator/$udid"; do
         if [ -d "$root" ]; then
-            find "$root" -type f -newer "$OUT/start-marker" 2>/dev/null | while IFS= read -r report; do
-                case "$(basename "$report")" in
-                    *Dionite*|*dionite*) cp "$report" "$dir/crash-reports/$(basename "$report")" 2>/dev/null || true ;;
-                esac
-            done
+            echo "$root exists" >> "$dir/crash-report-roots.txt"
+            find "$root" -type f -newer "$OUT/start-marker" 2>/dev/null >> "$dir/crash-report-files.txt" || true
+        else
+            echo "$root missing" >> "$dir/crash-report-roots.txt"
         fi
     done
+    while IFS= read -r report; do
+        if [ -n "$report" ] && [ -f "$report" ]; then
+            case "$(basename "$report")" in
+                *.ips|*.crash|*.diag)
+                    if grep -q -i 'dionite\|shatteredwilds' "$report" 2>/dev/null; then
+                        cp "$report" "$dir/crash-reports/$(basename "$report")" 2>/dev/null || true
+                    fi ;;
+            esac
+        fi
+    done < "$dir/crash-report-files.txt"
+    # Xcode also stores diagnostics alongside the xcresult bundle.
+    if [ -d "$OUT/$profile.xcresult" ]; then
+        find "$OUT/$profile.xcresult" -type f \( -iname '*.ips' -o -iname '*.crash' \) \
+            -exec cp {} "$dir/crash-reports/" \; 2>/dev/null || true
+        xcrun xcresulttool export diagnostics --path "$OUT/$profile.xcresult" \
+            --output-path "$OUT/$profile-diagnostics" > "$dir/xcresult-diagnostics.log" 2>&1 || true
+        if [ -d "$OUT/$profile-diagnostics" ]; then
+            find "$OUT/$profile-diagnostics" -type f -size -4M \
+                \( -iname '*crash*' -o -iname '*.ips' -o -iname '*Dionite*' -o -iname '*.txt' \) \
+                -exec cp {} "$dir/crash-reports/" \; 2>/dev/null || true
+        fi
+    fi
     xcrun simctl spawn "$udid" log show --last 5m --style compact \
         --predicate 'process == "Dionite"' > "$dir/simulator-log.txt" 2>&1 || true
+    xcrun simctl spawn "$udid" log show --last 5m --style compact \
+        --predicate 'process == "ReportCrash" OR (process == "runningboardd" AND eventMessage CONTAINS[c] "dionite") OR (eventMessage CONTAINS[c] "shatteredwilds" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "signal"))' \
+        > "$dir/termination-log.txt" 2>&1 || true
 
     checks="$dir/checks.txt"
     : > "$checks"
@@ -322,6 +351,15 @@ sys.exit(1)
         RESULT_FAIL=1
     else
         echo "OK crash.log has no crash marker" >> "$checks"
+    fi
+
+    if [ "$profile" = "small" ]; then
+        if [ -f "$dir/dionite.log" ] && grep -q "Class select scroll y=" "$dir/dionite.log"; then
+            echo "OK log: small phone class grid scrolled" >> "$checks"
+        else
+            echo "FAIL log: small phone class grid never scrolled" >> "$checks"
+            RESULT_FAIL=1
+        fi
     fi
 
     if [ -f "$dir/dionite_save_slot_0.json" ]; then
@@ -366,7 +404,12 @@ sys.exit(0 if ok else 1)
 }
 
 run_profile small "$SMALL_UDID" || RESULT_FAIL=1
-run_profile large "$LARGE_UDID" || RESULT_FAIL=1
+if [ "$RESULT_FAIL" -eq 0 ]; then
+    run_profile large "$LARGE_UDID" || RESULT_FAIL=1
+else
+    phase "skipping large profile because small profile failed"
+    publish_evidence
+fi
 
 phase "all profiles finished (fail=$RESULT_FAIL)"
 publish_evidence
