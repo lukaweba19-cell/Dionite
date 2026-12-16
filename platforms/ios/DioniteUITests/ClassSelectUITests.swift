@@ -15,7 +15,6 @@ final class ClassSelectUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
-        XCUIDevice.shared.orientation = .landscapeLeft
     }
 
     private func saveScreenshot(_ name: String) {
