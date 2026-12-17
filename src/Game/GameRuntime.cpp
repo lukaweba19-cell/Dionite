@@ -1362,9 +1362,11 @@ void GameRuntime::buildLevelGeometry(const world::Dungeon& d, const std::string&
                                     DI_FLAG_TEXTURED | DI_FLAG_SPRITE, 0.f,
                                     kTexBrazier));
         levelGeomTrans_.push_back(mkSoftShadow(bz.x, 0.025f, bz.z, 0.95f, 0.72f, 100));
-        levelGeomAdd_.push_back(mkInst(bz.x, 1.0f, bz.z, 0.f,
-                                       1.9f, 1.9f, 1.9f, withAlpha(R.accent, 170), 2.2f,
-                                       DI_MESH_SPHERE, DI_FLAG_UNLIT | DI_FLAG_BILLBOARD, 0.7f));
+        levelGeomAdd_.push_back(mkInst(bz.x, 0.92f, bz.z, 0.f,
+                                       1.5f, 1.5f, 1.0f, withAlpha(rgb(255, 170, 90), 75), 0.45f,
+                                       DI_MESH_QUAD,
+                                       DI_FLAG_UNLIT | DI_FLAG_BILLBOARD | DI_FLAG_SOFT_DISC,
+                                       0.7f));
     }
 
     // Parametric props: the factory scatters, the runtime grounds each one on a
@@ -1410,13 +1412,14 @@ void GameRuntime::buildLevelGeometry(const world::Dungeon& d, const std::string&
         levelGeomTrans_.push_back(mkSoftShadow(wx, 0.025f, wz,
                                                width * 0.82f, width * 0.58f, 85));
         if (mat.emissive > 0.f) {
-            levelGeomAdd_.push_back(mkInst(wx, height * 0.55f, wz, p.rotY,
-                                           p.scale * 0.9f, p.scale * 0.9f, p.scale * 0.9f,
+            levelGeomAdd_.push_back(mkInst(wx, height * 0.55f, wz, 0.f,
+                                           p.scale * 1.3f, p.scale * 1.3f, 1.f,
                                            withAlpha(rgb((uint8_t)(mat.emissiveColor.x * 255.f),
                                                          (uint8_t)(mat.emissiveColor.y * 255.f),
-                                                         (uint8_t)(mat.emissiveColor.z * 255.f)), 120),
-                                           mat.emissive, DI_MESH_SPHERE,
-                                           DI_FLAG_UNLIT | DI_FLAG_BILLBOARD, p.seed * 0.01f));
+                                                         (uint8_t)(mat.emissiveColor.z * 255.f)), 70),
+                                           mat.emissive * 0.4f, DI_MESH_QUAD,
+                                           DI_FLAG_UNLIT | DI_FLAG_BILLBOARD | DI_FLAG_SOFT_DISC,
+                                           p.seed * 0.01f));
         }
         PropInstance inst;
         inst.kind = p.kind;
@@ -5490,11 +5493,12 @@ void GameRuntime::rebuildInstances() {
                                              0xFFFFFFFFu, 0.18f, DI_MESH_SPRITE,
                                              DI_FLAG_TEXTURED | DI_FLAG_SPRITE,
                                              0.f, kTexBrazier));
-                instAdd_.push_back(mkInst(prop.position.x, baseY + prop.scale * 1.1f,
+                instAdd_.push_back(mkInst(prop.position.x, baseY + prop.scale * 0.8f,
                                           prop.position.z, 0.f,
-                                          prop.scale * 1.9f, prop.scale * 1.9f, prop.scale * 1.9f,
-                                          col, 1.2f, DI_MESH_SPHERE,
-                                          DI_FLAG_UNLIT | DI_FLAG_BILLBOARD, 0.f));
+                                          prop.scale * 1.3f, prop.scale * 1.3f, 1.f,
+                                          withAlpha(col, 85), 0.45f, DI_MESH_QUAD,
+                                          DI_FLAG_UNLIT | DI_FLAG_BILLBOARD | DI_FLAG_SOFT_DISC,
+                                          0.f));
             } else {
                 instOpaque_.push_back(mkInst(prop.position.x, baseY, prop.position.z, prop.yaw,
                                              prop.scale * 1.25f, prop.scale * 2.2f, 1.f,
@@ -5775,8 +5779,9 @@ void GameRuntime::rebuildInstances() {
                                   3.4f, 3.2f, 3.4f, withAlpha(c, 65), 0.42f,
                                   DI_MESH_CYLINDER, DI_FLAG_UNLIT, time_ * 3.f));
         instAdd_.push_back(mkInst(pt.pos.x, baseY + 1.6f, pt.pos.z, 0.f,
-                                  1.4f, 1.4f, 1.4f, withAlpha(c, 120), 0.70f,
-                                  DI_MESH_SPHERE, DI_FLAG_UNLIT | DI_FLAG_BILLBOARD,
+                                  1.6f, 1.6f, 1.f, withAlpha(c, 80), 0.45f,
+                                  DI_MESH_QUAD,
+                                  DI_FLAG_UNLIT | DI_FLAG_BILLBOARD | DI_FLAG_SOFT_DISC,
                                   time_ * 3.f));
     };
     pushPortal(portal_);
