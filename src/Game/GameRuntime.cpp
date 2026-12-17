@@ -1294,7 +1294,7 @@ void GameRuntime::buildLevelGeometry(const world::Dungeon& d, const std::string&
             const float wx = (float)x * kTile;
             const float wz = (float)y * kTile;
             const uint32_t h = ((uint32_t)x * 73856093u) ^ ((uint32_t)y * 19349663u);
-            const float jitter = 0.94f + ((h >> 5) & 15) / 150.f;
+            const float jitter = 0.97f + ((h >> 5) & 15) / 500.f;
 
             if (isFloorTile(t)) {
                 levelGeom_.push_back(mkInst(wx, 0.f, wz, 0.f,
@@ -1326,23 +1326,11 @@ void GameRuntime::buildLevelGeometry(const world::Dungeon& d, const std::string&
                                             kTexWallStone));
                 levelGeom_.push_back(mkInst(wx, kWallH, wz, 0.f,
                                             kTile * 1.05f, 0.16f, kTile * 1.05f,
-                                            shade(R.trim, jitter), 0.04f,
-                                            DI_MESH_BOX, 0));
+                                            shade(0xFFFFFFFFu, 0.88f), 0.04f,
+                                            DI_MESH_BOX, DI_FLAG_TEXTURED, 0.f,
+                                            kTexWallStone));
             }
         }
-    }
-
-    // atmospheric floor sheen for the wet/cold biomes
-    if (region_ == 2 || region_ == 3 || region_ == 0) {
-        for (int y = 0; y < d.height; y += 2)
-            for (int x = 0; x < d.width; x += 2) {
-                if (!isFloorTile(d.at(x, y))) continue;
-                float wx = (float)x * kTile, wz = (float)y * kTile;
-                levelGeomTrans_.push_back(mkInst(wx, 0.02f, wz, 0.f,
-                                                 kTile * 2.f, 1.f, kTile * 2.f,
-                                                 withAlpha(R.accent, 34), 0.55f,
-                                                 DI_MESH_QUAD, DI_FLAG_UNLIT, (float)((x * 3 + y * 7) % 40) * 0.1f));
-            }
     }
 
     // room dressing: pillars, braziers, torches
@@ -5493,12 +5481,28 @@ void GameRuntime::rebuildInstances() {
             const uint32_t col = withAlpha(rgb((uint8_t)std::min(255.f, prop.lightColor.x * 255.f),
                                                (uint8_t)std::min(255.f, prop.lightColor.y * 255.f),
                                                (uint8_t)std::min(255.f, prop.lightColor.z * 255.f)), 255);
-            auto& target = prop.isLightSource ? instAdd_ : instOpaque_;
-            target.push_back(mkInst(prop.position.x, prop.position.y, prop.position.z, prop.yaw,
-                                    prop.scale, prop.scale * 1.8f, prop.scale, col,
-                                    prop.isLightSource ? 1.2f : 0.f,
-                                    prop.isLightSource ? DI_MESH_CYLINDER : DI_MESH_BOX,
-                                    prop.isLightSource ? DI_FLAG_UNLIT : 0));
+            const float baseY = std::max(0.f, prop.position.y);
+            if (prop.isLightSource) {
+                instOpaque_.push_back(mkInst(prop.position.x, baseY, prop.position.z, prop.yaw,
+                                             prop.scale * 0.95f, prop.scale * 1.45f, 1.f,
+                                             0xFFFFFFFFu, 0.18f, DI_MESH_SPRITE,
+                                             DI_FLAG_TEXTURED | DI_FLAG_SPRITE,
+                                             0.f, kTexBrazier));
+                instAdd_.push_back(mkInst(prop.position.x, baseY + prop.scale * 1.1f,
+                                          prop.position.z, 0.f,
+                                          prop.scale * 1.9f, prop.scale * 1.9f, prop.scale * 1.9f,
+                                          col, 1.2f, DI_MESH_SPHERE,
+                                          DI_FLAG_UNLIT | DI_FLAG_BILLBOARD, 0.f));
+            } else {
+                instOpaque_.push_back(mkInst(prop.position.x, baseY, prop.position.z, prop.yaw,
+                                             prop.scale * 1.25f, prop.scale * 2.2f, 1.f,
+                                             0xFFFFFFFFu, 0.02f, DI_MESH_SPRITE,
+                                             DI_FLAG_TEXTURED | DI_FLAG_SPRITE,
+                                             0.f, kTexPillar));
+                instTrans_.push_back(mkSoftShadow(prop.position.x, baseY + 0.028f,
+                                                  prop.position.z, prop.scale * 1.1f,
+                                                  prop.scale * 0.8f, 95));
+            }
         }
     }
 
