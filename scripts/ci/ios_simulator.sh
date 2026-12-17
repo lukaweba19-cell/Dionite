@@ -268,7 +268,7 @@ run_profile() {
             break
         fi
         if [ "$attempt" -lt "$max_attempts" ] && \
-           grep -qE 'Failed to initialize for UI testing|Timed out waiting for AX loaded notification|Failed to set device orientation|Timed out waiting for confirmation of orientation change' "$dir/xcodebuild-test.log"; then
+           grep -qE 'Failed to initialize for UI testing|Failed to get launch progress|Timed out waiting for AX loaded notification|Failed to set device orientation|Timed out waiting for confirmation of orientation change' "$dir/xcodebuild-test.log"; then
             attempt=$((attempt + 1))
             phase "$profile: simulator infrastructure timeout; rebooting for attempt $attempt"
             boot_device "$profile" "$udid"
