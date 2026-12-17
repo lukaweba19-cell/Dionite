@@ -97,6 +97,11 @@ public:
     void setAbility(int slot, bool pressed);
     void clickToMove(const math::Vec3& world);
     void cameraPan(float deltaDeg);
+    /// 3D orbit look: rotate the third-person camera (or first-person view).
+    void cameraLook(float deltaYawDeg, float deltaPitchDeg);
+    /// Switch between the third-person orbit camera and first-person view.
+    void toggleCameraView();
+    bool firstPersonCamera() const;
     void interact();
     void usePotion();
     void respawn();
@@ -387,6 +392,12 @@ private:
         float corpseTimer = 0.f;   // >0 while fading out after death
         float hitFlash = 0.f;
         float resist[7] = {};
+        // Visual-only 3D animation state (never saved, never read by combat).
+        float animPhase = 0.f;
+        float walkBlend = 0.f;
+        float attackAnim = 0.f;
+        float animLastX = 0.f, animLastZ = 0.f;
+        bool  animInit = false;
     };
     struct Pickup {
         math::Vec3 pos;
@@ -454,6 +465,7 @@ private:
     int perkSlots() const;
     bool choosePerk(int index);
     void rebuildInstances();
+    void followCamera(float dt, bool snap = false);
     void rebuildWorldGeometry();
 
     // -- Gameplay helpers ---------------------------------------------------
@@ -672,6 +684,11 @@ private:
     float abilityCd_[DI_MAX_ABILITIES] = {0, 0, 0, 0, 0, 0};
     float abilityCdMax_[DI_MAX_ABILITIES] = {0.f, 1.f, 18.f, 6.f, 14.f, 90.f};
     bool  prevAbility_[DI_MAX_ABILITIES] = {false, false, false, false, false, false};
+    // Latched edge presses. A tap can arrive and release between two fixed
+    // steps (the platform bridge holds a button for one tick), so each press
+    // waits here until the next fixed step actually casts / dashes.
+    bool  abilityQueued_[DI_MAX_ABILITIES] = {false, false, false, false, false, false};
+    bool  dashQueued_ = false;
     bool  prevFire_ = false;
     bool  prevDash_ = false;
     bool  prevReloading_ = false;
@@ -692,7 +709,14 @@ private:
     bool  inputAbility_[DI_MAX_ABILITIES] = {false, false, false, false, false, false};
 
     // camera pan + click-to-move navigation
-    float camYawOffset_ = 0.f;
+    // 3D presentation animation state (visual only, never saved).
+    bool  heroAnimInit_ = false;
+    math::Vec3 heroAnimLast_{};
+    float heroWalkPhase_ = 0.f;
+    float heroWalkBlend_ = 0.f;
+    float attackAnim_ = 0.f;
+    float castAnim_ = 0.f;
+    float lastAnimTime_ = 0.f;
     bool  hasNavGoal_ = false;
 
     // boss presentation / cadence
@@ -781,6 +805,7 @@ private:
     std::vector<DIInstance> levelGeomTrans_;
     std::vector<DIInstance> levelGeomAdd_;
     std::vector<DIInstance> worldGeom_;
+    std::vector<DIInstance> worldSoil_;   // solid soil columns under ground cells
     std::vector<DIInstance> worldWater_;
 };
 

@@ -130,6 +130,11 @@ final class DioniteBridge {
     func ability(_ slot: Int) { dionite_ability(Int32(slot)) }
     func moveTo(_ world: SIMD3<Float>) { dionite_move_to(world.x, world.y, world.z) }
     func cameraPan(deltaDeg: Float) { dionite_camera_pan(deltaDeg) }
+    func cameraLook(deltaYaw: Float, deltaPitch: Float) {
+        dionite_camera_look(deltaYaw, deltaPitch)
+    }
+    func toggleCameraView() { dionite_camera_toggle() }
+    var firstPersonCamera: Bool { dionite_camera_first_person() != 0 }
     func interact() { dionite_interact() }
     func usePotion() { dionite_use_potion() }
 

@@ -80,6 +80,30 @@ void pump(GameRuntime& rt, DIHud& hud, int frames, bool pokeAbilities) {
     rt.fillHud(hud);
 }
 
+// Scan the runtime's instance stream for the strict-3D contract: no sprite
+// meshes, no camera-facing billboard flags, and real 3D primitive kinds in
+// use. Reports the instance total, the sprite/billboard count and how many
+// distinct 3D mesh kinds are present.
+void scanWorldMeshes3D(GameRuntime& rt, int* outTotal, int* outBad, int* outKinds) {
+    int32_t op = 0, tr = 0, ad = 0;
+    const DIInstance* inst = rt.instanceData(op, tr, ad);
+    const int total = op + tr + ad;
+    int bad = 0;
+    bool seen[DI_MESH_COUNT] = {false, false, false, false, false, false, false};
+    for (int i = 0; i < total; ++i) {
+        const DIInstance& in = inst[i];
+        if (in.mesh == DI_MESH_SPRITE) ++bad;
+        if ((in.flags & (DI_FLAG_SPRITE | DI_FLAG_BILLBOARD)) != 0u) ++bad;
+        if (in.mesh < DI_MESH_COUNT) seen[in.mesh] = true;
+    }
+    int kinds = 0;
+    for (int m = 0; m < DI_MESH_COUNT; ++m)
+        if (m != DI_MESH_SPRITE && seen[m]) ++kinds;
+    if (outTotal) *outTotal = total;
+    if (outBad) *outBad = bad;
+    if (outKinds) *outKinds = kinds;
+}
+
 // Walk toward a world point while shooting, re-aiming at the live boss each
 // time the HUD refreshes. Returns the final distance to the target.
 float approach(GameRuntime& rt, DIHud& hud, float tx, float tz, int budget) {
@@ -155,6 +179,58 @@ int main() {
     check(std::string(hud.className) == "Crusader", "class resolves to Crusader");
     check(std::string(hud.regionName) == "Verdant Wilds", "campaign starts in the Verdant Wilds");
     check(hud.abilityCount == DI_MAX_ABILITIES, "six ability slots are reported");
+
+    // --------------------------------------------------------------------
+    // 3D presentation: perspective third-person orbit camera, first-person
+    // toggle, and a world stream built only from 3D geometry.
+    // --------------------------------------------------------------------
+    std::printf("-- 3D camera + 3D meshes --\n");
+    {
+        const float dx = cam.pos[0] - hud.playerX;
+        const float dz = cam.pos[2] - hud.playerZ;
+        const float orbit = std::sqrt(dx * dx + dz * dz);
+        checkf(orbit > 3.0f && orbit < 12.0f,
+               "third-person camera orbits the player at %0.1fm", orbit);
+        checkf(cam.pos[1] > 1.0f && cam.pos[1] < 8.0f,
+               "third-person camera sits above the ground, not top-down (y=%.1f)", cam.pos[1]);
+        check(cam.proj[11] < -0.5f && cam.proj[0] > 0.5f && cam.proj[5] > 0.5f,
+              "camera uses a perspective projection");
+        const float startX = cam.pos[0], startZ = cam.pos[2];
+        rt.cameraLook(70.f, -6.f);
+        for (int i = 0; i < 20; ++i) rt.tick(1.f / 60.f);
+        DICamera camTurn{};
+        rt.fillCamera(camTurn);
+        const float turnX = camTurn.pos[0] - startX, turnZ = camTurn.pos[2] - startZ;
+        checkf(std::sqrt(turnX * turnX + turnZ * turnZ) > 2.0f,
+               "orbit look input turns the camera (%.1fm)",
+               std::sqrt(turnX * turnX + turnZ * turnZ));
+        rt.cameraLook(-70.f, 6.f);   // return to the default orbit
+        rt.toggleCameraView();
+        for (int i = 0; i < 30; ++i) rt.tick(1.f / 60.f);
+        DICamera camFp{};
+        rt.fillCamera(camFp);
+        rt.fillHud(hud);
+        const float fpDx = camFp.pos[0] - hud.playerX;
+        const float fpDz = camFp.pos[2] - hud.playerZ;
+        checkf(rt.firstPersonCamera() && std::sqrt(fpDx * fpDx + fpDz * fpDz) < 1.5f,
+               "first-person toggle moves the eye to the player (%.2fm)",
+               std::sqrt(fpDx * fpDx + fpDz * fpDz));
+        checkf(camFp.pos[1] > 0.8f && camFp.pos[1] < 4.0f,
+               "first-person camera sits at eye height (y=%.2f)", camFp.pos[1]);
+        rt.toggleCameraView();
+        for (int i = 0; i < 30; ++i) rt.tick(1.f / 60.f);
+        check(!rt.firstPersonCamera(), "camera toggles back to third person");
+        rt.fillHud(hud);
+
+        int total = 0, bad = 0, kinds = 0;
+        scanWorldMeshes3D(rt, &total, &bad, &kinds);
+        checkf(total > 500 && bad == 0,
+               "campaign world emits %d 3D instances with 0 sprite/billboard instances",
+               total);
+        checkf(kinds >= 5,
+               "campaign world uses boxes, capsules, spheres, cones, cylinders (%d kinds)",
+               kinds);
+    }
 
     int32_t op = 0, tr = 0, ad = 0;
     const DIInstance* inst = rt.instanceData(op, tr, ad);
@@ -2242,6 +2318,11 @@ int main() {
               wr.currentWeather() < (int)wr.world().weatherTypes().size(),
               "weather feeds the camera fog and stays in range");
         check(wr.worldWaterCount() > 0, "water chunks produce water quads");
+        int owTotal = 0, owBad = 0, owKinds = 0;
+        scanWorldMeshes3D(wr, &owTotal, &owBad, &owKinds);
+        checkf(owBad == 0 && owKinds >= 5,
+               "open world emits %d 3D instances, 0 sprites/billboards, %d mesh kinds",
+               owTotal, owKinds);
         int32_t op = 0, tr = 0, add = 0;
         const DIInstance* all = wr.instanceData(op, tr, add);
         check(all != nullptr && op + tr + add >= wr.worldMeshCount() + wr.worldWaterCount(),
@@ -2705,6 +2786,40 @@ int main() {
                (int)footprints.size());
         check(!rt.currentLayoutId().empty() && rt.dungeonRoomCount() > 0,
               "the running campaign reports its authored layout");
+    }
+
+    // --------------------------------------------------------------------
+    // Latched ability input: the platform bridge holds a tap for one tick,
+    // so a press can start and end before the next fixed step runs. It must
+    // still cast on that step (without the latch every ability button on
+    // iOS was silently dropped).
+    // --------------------------------------------------------------------
+    std::printf("-- latched ability input --\n");
+    {
+        GameRuntime tap;
+        tap.resize(1280, 720);
+        tap.boot(saveDir, 0, 0x7A9ULL, false);
+        DIHud before{};
+        tap.fillHud(before);
+        const int slot = 2;
+        tap.setAbility(slot, true);
+        tap.setAbility(slot, false);
+        tap.tick(1.f / 60.f);
+        DIHud after{};
+        tap.fillHud(after);
+        checkf(before.abilities[slot].cooldown <= 0.f && after.abilities[slot].cooldown > 0.f,
+               "a quick tap casts slot %d through the latched input (cooldown %.2f -> %.2f)",
+               slot, before.abilities[slot].cooldown, after.abilities[slot].cooldown);
+        const float cdAfterCast = after.abilities[slot].cooldown;
+        tap.setAbility(slot, true);
+        for (int i = 0; i < 30; ++i) tap.tick(1.f / 60.f);
+        DIHud held{};
+        tap.fillHud(held);
+        checkf(held.abilities[slot].cooldown < cdAfterCast - 0.4f &&
+                   held.abilities[slot].cooldown > 0.f,
+               "a held button casts once and then cools down (%.2f -> %.2f)",
+               cdAfterCast, held.abilities[slot].cooldown);
+        tap.shutdown();
     }
 
     rt2.shutdown();

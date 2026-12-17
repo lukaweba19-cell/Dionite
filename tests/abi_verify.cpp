@@ -72,6 +72,47 @@ int main() {
     check(frame && frame->camera && frame->hud, "first frame has camera and HUD");
     check(std::strlen(dionite_hud_text(DI_HUD_TEXT_CLASS)) > 0, "HUD class text is populated");
 
+    // 3D presentation through the ABI: perspective camera, orbit look, the
+    // first-person toggle and a sprite-free world snapshot.
+    float camStartX = 0.f, camStartY = 0.f, camStartZ = 0.f;
+    if (frame && frame->camera) {
+        camStartX = frame->camera->pos[0];
+        camStartY = frame->camera->pos[1];
+        camStartZ = frame->camera->pos[2];
+    }
+    check(frame && frame->camera && frame->camera->proj[11] < -0.5f,
+          "camera frame carries a perspective projection");
+    check(dionite_camera_first_person() == 0, "camera starts in third person");
+    dionite_camera_look(60.f, -4.f);
+    dionite_camera_toggle();
+    check(dionite_camera_first_person() == 1, "first-person toggle reaches the runtime");
+    for (int i = 0; i < 30; ++i) dionite_tick(1.f / 60.f);
+    frame = dionite_frame();
+    float camDx = 0.f, camDy = 0.f, camDz = 0.f;
+    if (frame && frame->camera) {
+        camDx = frame->camera->pos[0] - camStartX;
+        camDy = frame->camera->pos[1] - camStartY;
+        camDz = frame->camera->pos[2] - camStartZ;
+    }
+    check(camDx * camDx + camDy * camDy + camDz * camDz > 0.04f,
+          "3D camera responds to look and first-person toggle");
+    int abiSprites = 0;
+    int32_t abiInstances = 0;
+    if (frame && frame->instances) {
+        abiInstances = frame->opaqueCount + frame->translucentCount + frame->additiveCount;
+        for (int32_t i = 0; i < abiInstances; ++i) {
+            const DIInstance& in = frame->instances[i];
+            if (in.mesh == DI_MESH_SPRITE ||
+                (in.flags & (DI_FLAG_SPRITE | DI_FLAG_BILLBOARD)) != 0u) {
+                ++abiSprites;
+            }
+        }
+    }
+    check(abiInstances > 100 && abiSprites == 0,
+          "world frame has 3D geometry and no sprite or billboard instances");
+    dionite_camera_toggle();
+    check(dionite_camera_first_person() == 0, "first-person toggle returns to third person");
+
     for (int i = 0; i < 180; ++i) dionite_tick(1.f / 60.f);
     check(dionite_play_seconds() > 2.0f, "fixed-step ticks advance play time");
 

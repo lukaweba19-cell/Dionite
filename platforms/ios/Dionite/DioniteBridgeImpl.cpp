@@ -208,6 +208,9 @@ int32_t dionite_boot(const DIBootParams* params) noexcept {
         if (params->width > 0 && params->height > 0) {
             g_rt->resize((int)params->width, (int)params->height);
         }
+        // The game opens outdoors in the streamed open world. The old dungeon
+        // campaign is no longer the starting experience.
+        g_rt->enterOpenWorld();
         refreshFrame();
         return 1;
     } catch (const std::exception& e) {
@@ -252,8 +255,8 @@ const char* dionite_last_error(void) noexcept {
 void dionite_tick(float dt) noexcept {
     if (!g_rt) return;
     try {
-        releaseOneFrameButtons();
         g_rt->tick(dt);
+        releaseOneFrameButtons();
     } catch (const std::exception& e) {
         setError(e.what());
     } catch (...) {
@@ -293,6 +296,18 @@ void dionite_move_to(float x, float y, float z) noexcept {
 
 void dionite_camera_pan(float deltaDeg) noexcept {
     if (g_rt) g_rt->cameraPan(deltaDeg);
+}
+
+void dionite_camera_look(float deltaYawDeg, float deltaPitchDeg) noexcept {
+    if (g_rt) g_rt->cameraLook(deltaYawDeg, deltaPitchDeg);
+}
+
+void dionite_camera_toggle(void) noexcept {
+    if (g_rt) g_rt->toggleCameraView();
+}
+
+int32_t dionite_camera_first_person(void) noexcept {
+    return (g_rt && g_rt->firstPersonCamera()) ? 1 : 0;
 }
 
 void dionite_interact(void) noexcept { if (g_rt) g_rt->interact(); }

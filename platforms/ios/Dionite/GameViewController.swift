@@ -38,6 +38,12 @@ final class GameViewController: UIViewController, MTKViewDelegate {
     private var loggedFirstDraw = false
     private var loggedFirstEncode = false
     private var loggedFirstHud = false
+    // Keyboard + mouse state (parallel to the touch controls).
+    private var stickMove: (x: Float, y: Float) = (0, 0)
+    private var keyMove: (x: Float, y: Float) = (0, 0)
+    private var heldKeys = Set<UIKeyboardHIDUsage>()
+    private var lastPointerLocation: CGPoint?
+    private var pointerDragging = false
 
     // MARK: - Lifecycle
 
@@ -67,6 +73,7 @@ final class GameViewController: UIViewController, MTKViewDelegate {
 
         setupControls()
         setupGestures()
+        setupKeyboardMouse()
         GamepadBridge.shared.start()
         audio.start()
 
@@ -93,6 +100,15 @@ final class GameViewController: UIViewController, MTKViewDelegate {
 
     @objc private func enterForeground() {
         audio.resumeEngine()
+    }
+
+    override var canBecomeFirstResponder: Bool { true }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // Hardware keyboard events (WASD, arrows, V) arrive while this controller
+        // is first responder.
+        becomeFirstResponder()
     }
 
     override func viewDidLayoutSubviews() {
@@ -250,6 +266,7 @@ final class GameViewController: UIViewController, MTKViewDelegate {
             return
         }
         booted = true
+        becomeFirstResponder()
         loggedFirstTick = false
         loggedFirstAudio = false
         loggedFirstFrame = false
@@ -266,7 +283,9 @@ final class GameViewController: UIViewController, MTKViewDelegate {
     private func setupControls() {
         moveStick = VirtualJoystick(frame: CGRect(x: 16, y: 0, width: 140, height: 140))
         moveStick.onChange = { [weak self] dx, dy in
-            self?.bridge.move(x: Float(dx), y: Float(-dy))
+            guard let self = self else { return }
+            self.stickMove = (Float(dx), Float(-dy))
+            self.pushMove()
         }
         view.addSubview(moveStick)
         view.addSubview(hud)
@@ -384,16 +403,43 @@ final class GameViewController: UIViewController, MTKViewDelegate {
     private func closeMenu() {
         menu.isHidden = true
         bridge.setPaused(false)
+        becomeFirstResponder()
     }
 
     private func setupGestures() {
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
         metalView.addGestureRecognizer(tap)
 
+        let doubleTap = UITapGestureRecognizer(target: self,
+                                               action: #selector(handleDoubleTap))
+        doubleTap.numberOfTapsRequired = 2
+        metalView.addGestureRecognizer(doubleTap)
+        tap.require(toFail: doubleTap)
+
         let pan = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
         pan.minimumNumberOfTouches = 2
         pan.maximumNumberOfTouches = 2
         metalView.addGestureRecognizer(pan)
+    }
+
+    /// Mouse / trackpad look alongside the touch gestures: moving the pointer
+    /// over the view orbits the camera, and a mouse drag orbits it too.
+    private func setupKeyboardMouse() {
+        let hover = UIHoverGestureRecognizer(target: self, action: #selector(handleHover(_:)))
+        hover.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)]
+        metalView.addGestureRecognizer(hover)
+
+        let mousePan = UIPanGestureRecognizer(target: self, action: #selector(handleMousePan(_:)))
+        mousePan.minimumNumberOfTouches = 1
+        mousePan.maximumNumberOfTouches = 1
+        mousePan.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)]
+        metalView.addGestureRecognizer(mousePan)
+    }
+
+    /// Double tap switches between the third-person orbit and first-person view.
+    @objc private func handleDoubleTap() {
+        guard booted else { return }
+        bridge.toggleCameraView()
     }
 
     /// A world tap becomes a click-to-move destination.
@@ -409,12 +455,134 @@ final class GameViewController: UIViewController, MTKViewDelegate {
         }
     }
 
-    /// Two-finger drag rotates the camera the way Diablo IV does.
+    /// Two-finger drag orbits the 3D camera: horizontal = yaw, vertical = pitch.
     @objc private func handlePan(_ recognizer: UIPanGestureRecognizer) {
         guard recognizer.numberOfTouches >= 2 else { return }
         let translation = recognizer.translation(in: metalView)
-        bridge.cameraPan(deltaDeg: Float(translation.x) * 0.09)
+        bridge.cameraLook(deltaYaw: Float(-translation.x) * 0.22,
+                          deltaPitch: Float(translation.y) * 0.18)
         recognizer.setTranslation(.zero, in: metalView)
+    }
+
+    /// Pointer hover orbits the camera: right orbits right, down tilts down.
+    @objc private func handleHover(_ recognizer: UIHoverGestureRecognizer) {
+        let point = recognizer.location(in: metalView)
+        let last = lastPointerLocation
+        if recognizer.state == .ended || recognizer.state == .cancelled {
+            lastPointerLocation = nil
+            return
+        }
+        lastPointerLocation = point
+        guard booted, !pointerDragging, recognizer.state == .changed, let last = last else {
+            return
+        }
+        applyPointerLook(dx: Float(point.x - last.x), dy: Float(point.y - last.y))
+    }
+
+    /// Mouse button drag orbits the camera the same way a pointer hover does.
+    @objc private func handleMousePan(_ recognizer: UIPanGestureRecognizer) {
+        switch recognizer.state {
+        case .began:
+            pointerDragging = true
+            recognizer.setTranslation(.zero, in: metalView)
+        case .changed:
+            let translation = recognizer.translation(in: metalView)
+            applyPointerLook(dx: Float(translation.x), dy: Float(translation.y))
+            recognizer.setTranslation(.zero, in: metalView)
+        default:
+            pointerDragging = false
+        }
+    }
+
+    private func applyPointerLook(dx: Float, dy: Float) {
+        guard booted, dx != 0 || dy != 0 else { return }
+        bridge.cameraLook(deltaYaw: -dx * 0.22, deltaPitch: dy * 0.18)
+    }
+
+    // MARK: - Keyboard
+
+    /// WASD moves relative to the camera (the core turns stick input by camera
+    /// yaw), arrow keys orbit the camera while held, the V or F key switches
+    /// third-person / first-person, Space dashes, E interacts.
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        guard booted else {
+            super.pressesBegan(presses, with: event)
+            return
+        }
+        var handled = false
+        for press in presses {
+            guard let key = press.key else { continue }
+            handled = true
+            let firstPress = heldKeys.insert(key.keyCode).inserted
+            guard firstPress else { continue }
+            switch key.keyCode {
+            case .keyboardV, .keyboardF:
+                bridge.toggleCameraView()
+            case .keyboardSpacebar:
+                bridge.dash()
+            case .keyboardE:
+                bridge.interact()
+            default:
+                break
+            }
+        }
+        updateKeyMove()
+        if !handled { super.pressesBegan(presses, with: event) }
+    }
+
+    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        var handled = false
+        for press in presses {
+            guard let key = press.key else { continue }
+            heldKeys.remove(key.keyCode)
+            handled = true
+        }
+        updateKeyMove()
+        if !handled { super.pressesEnded(presses, with: event) }
+    }
+
+    override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        for press in presses {
+            if let key = press.key { heldKeys.remove(key.keyCode) }
+        }
+        updateKeyMove()
+        super.pressesCancelled(presses, with: event)
+    }
+
+    private func updateKeyMove() {
+        var x: Float = 0
+        var y: Float = 0
+        if heldKeys.contains(.keyboardW) { y += 1 }
+        if heldKeys.contains(.keyboardS) { y -= 1 }
+        if heldKeys.contains(.keyboardA) { x -= 1 }
+        if heldKeys.contains(.keyboardD) { x += 1 }
+        if x != 0 && y != 0 {
+            x *= 0.70710678
+            y *= 0.70710678
+        }
+        keyMove = (x, y)
+        pushMove()
+    }
+
+    /// Sends the touch stick plus the WASD keys as one camera-relative move vector.
+    private func pushMove() {
+        guard booted else { return }
+        let x = max(-1, min(1, stickMove.x + keyMove.x))
+        let y = max(-1, min(1, stickMove.y + keyMove.y))
+        bridge.move(x: x, y: y)
+    }
+
+    /// Arrow keys orbit the camera while held (Left/Right = yaw, Up/Down = pitch).
+    private func applyKeyboardLook(delta: Float) {
+        guard booted, !heldKeys.isEmpty else { return }
+        var yaw: Float = 0
+        var pitch: Float = 0
+        if heldKeys.contains(.keyboardLeftArrow) { yaw += 1 }
+        if heldKeys.contains(.keyboardRightArrow) { yaw -= 1 }
+        if heldKeys.contains(.keyboardUpArrow) { pitch += 1 }
+        if heldKeys.contains(.keyboardDownArrow) { pitch -= 1 }
+        guard yaw != 0 || pitch != 0 else { return }
+        bridge.cameraLook(deltaYaw: yaw * 100 * delta, deltaPitch: pitch * 65 * delta)
     }
 
     // MARK: - Frame
@@ -432,6 +600,7 @@ final class GameViewController: UIViewController, MTKViewDelegate {
         if delta > 0.1 { delta = 0.1 }
 
         if booted {
+            applyKeyboardLook(delta: delta)
             GamepadBridge.shared.pumpToCore()
             bridge.tick(delta: delta)
             if !loggedFirstTick {
@@ -544,20 +713,10 @@ final class GameViewController: UIViewController, MTKViewDelegate {
         }
     }
 
-    /// Builds the GPU scene block from the frame snapshot's camera. The view
-    /// matrix rows are the camera right/up axes used to orient billboards.
+    /// Builds the GPU scene block from the frame snapshot's camera.
     private func buildScene(_ frame: FrameSnapshot) -> SceneUniforms {
         var scene = SceneUniforms()
         scene.viewProj = frame.viewProjection
-
-        var view = frame.camera.view
-        let basis: (right: SIMD3<Float>, up: SIMD3<Float>) =
-            withUnsafePointer(to: &view) { pointer in
-                pointer.withMemoryRebound(to: Float.self, capacity: 16) { floats in
-                    (SIMD3<Float>(floats[0], floats[4], floats[8]),
-                     SIMD3<Float>(floats[1], floats[5], floats[9]))
-                }
-            }
 
         let camera = frame.camera
         scene.eye = SIMD4<Float>(camera.pos.0, camera.pos.1, camera.pos.2, camera.time)
@@ -569,8 +728,6 @@ final class GameViewController: UIViewController, MTKViewDelegate {
                                  camera.fogColor.2, camera.fogDensity)
         scene.post = SIMD4<Float>(camera.exposure, camera.shake,
                                   frame.hud.playerX, frame.hud.playerZ)
-        scene.camRight = SIMD4<Float>(basis.right.x, basis.right.y, basis.right.z, 0)
-        scene.camUp = SIMD4<Float>(basis.up.x, basis.up.y, basis.up.z, 0)
         return scene
     }
 

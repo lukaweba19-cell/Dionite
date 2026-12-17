@@ -27,8 +27,8 @@ extern "C" {
 //   SPHERE    centered at origin, radius 0.5        pos = center
 //   CONE      y in [0, 1], base radius 0.5          scale = (w, h, d), base at pos.y
 //   CYLINDER  y in [0, 1], radius 0.5               scale = (w, h, d), base at pos.y
-//   SPRITE    y in [0, 1], x in [-0.5, 0.5]         scale = (w, h, 1), feet at pos.y,
-//             upright textured quad that faces the camera on the horizontal plane
+//   SPRITE    legacy billboard id kept so the enum stays ABI-stable; the 3D
+//             runtime never emits it (no billboard/sprite world instances).
 typedef enum DIMesh {
     DI_MESH_QUAD = 0,
     DI_MESH_BOX = 1,
@@ -41,12 +41,15 @@ typedef enum DIMesh {
 } DIMesh;
 
 // -- Instance flags ---------------------------------------------------------
-#define DI_FLAG_BILLBOARD 0x1u // quad faces the camera instead of lying flat
+// BILLBOARD and SPRITE are legacy ids kept ABI-stable; the 3D world path never
+// emits them. Every visible object is a 3D mesh (box/capsule/sphere/cone/
+// cylinder) placed and lit in world space.
+#define DI_FLAG_BILLBOARD 0x1u // legacy, never emitted by the 3D runtime
 #define DI_FLAG_UNLIT     0x2u // skip lighting, output color * emissive boost
-#define DI_FLAG_TEXTURED  0x4u // sample pad0's texture index from assets/art
+#define DI_FLAG_TEXTURED  0x4u // sample pad0's texture index from assets/art (surfaces)
 #define DI_FLAG_GROUND_UV 0x8u // textured quad uses mirrored world-space XZ UVs
-#define DI_FLAG_SOFT_DISC 0x10u // radial alpha falloff (blob shadows, glows)
-#define DI_FLAG_SPRITE    0x20u // upright camera-facing painted sprite (DI_MESH_SPRITE)
+#define DI_FLAG_SOFT_DISC 0x10u // radial alpha falloff (ground shadows / rings)
+#define DI_FLAG_SPRITE    0x20u // legacy, never emitted by the 3D runtime
 
 // -- One drawable instance --------------------------------------------------
 typedef struct DIInstance {

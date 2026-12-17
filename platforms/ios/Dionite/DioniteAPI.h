@@ -69,6 +69,12 @@ void dionite_dash(void) DI_NOEXCEPT;               // edge-triggered
 void dionite_ability(int32_t slot) DI_NOEXCEPT;    // edge-triggered, 0..5
 void dionite_move_to(float x, float y, float z) DI_NOEXCEPT;
 void dionite_camera_pan(float deltaDeg) DI_NOEXCEPT;
+// 3D orbit look: rotate the third-person camera (yaw/pitch, degrees).
+void dionite_camera_look(float deltaYawDeg, float deltaPitchDeg) DI_NOEXCEPT;
+// Toggle between the third-person orbit camera and first-person view.
+void dionite_camera_toggle(void) DI_NOEXCEPT;
+// 1 when the first-person camera is active.
+int32_t dionite_camera_first_person(void) DI_NOEXCEPT;
 void dionite_interact(void) DI_NOEXCEPT;
 void dionite_use_potion(void) DI_NOEXCEPT;
 

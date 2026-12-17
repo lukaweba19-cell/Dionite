@@ -1,14 +1,16 @@
 // ============================================================================
 // Dionite — Metal snapshot renderer.
 //
-// Draws the per-frame `DIInstance` list produced by the C++ runtime. Seven
-// primitive meshes live in static vertex buffers; the frame buffer of instances
-// is bucketed by (pass, mesh, art texture) so each combination becomes a single
-// instanced draw call. Painted art (assets/art) is loaded once as MTLTextures:
-// ground/wall textures are sampled with mirrored world-space UVs, and the
-// upright DI_MESH_SPRITE quads sample the hero / enemy / boss / prop sprites.
+// Draws the per-frame `DIInstance` list produced by the C++ runtime. Six
+// primitive 3D meshes (quad, box, capsule, sphere, cone, cylinder) live in
+// static vertex buffers; the frame buffer of instances is bucketed by
+// (pass, mesh, surface texture) so each combination becomes a single instanced
+// draw call. Only those 3D meshes can be drawn: the retired sprite mesh id is
+// not in the table and is skipped. Surface art (assets/art) is loaded once as
+// MTLTextures: ground and wall textures are sampled with mirrored world-space
+// UVs. There is no sprite/billboard path.
 //
-// SceneUniforms must match `struct Scene` in Shaders.metal (176 bytes).
+// SceneUniforms must match `struct Scene` in Shaders.metal (144 bytes).
 // ============================================================================
 import Metal
 import MetalKit
@@ -23,8 +25,6 @@ struct SceneUniforms {
     var sunColor: SIMD4<Float> = .zero  // rgb = sun colour, w = ambient
     var fog: SIMD4<Float> = .zero       // rgb = fog colour, w = density
     var post: SIMD4<Float> = .zero      // x = exposure, y = shake, z/w = player X/Z
-    var camRight: SIMD4<Float> = .zero
-    var camUp: SIMD4<Float> = .zero
 }
 
 // MARK: - Procedural primitive meshes
@@ -190,45 +190,22 @@ enum MeshFactory {
         let bottom = disc(centerY: 0, radius: 0.5, normalY: -1, segments: 16)
         return merge([side, top, bottom])
     }
-
-    /// Upright painted sprite: x in [-0.5, 0.5], y in [0, 1], facing the camera.
-    /// UVs put the top of the image at local y = 1 (texture v = 0).
-    fileprivate static func sprite() -> MeshData {
-        let vertices: [Float] = [
-            -0.5, 0, 0, 0, 0, 1, 0, 1,
-             0.5, 0, 0, 0, 0, 1, 1, 1,
-             0.5, 1, 0, 0, 0, 1, 1, 0,
-            -0.5, 1, 0, 0, 0, 1, 0, 0
-        ]
-        let indices: [UInt16] = [0, 1, 2, 0, 2, 3]
-        return (vertices, indices)
-    }
 }
 
 // MARK: - Renderer
 
 final class GameRenderer {
-    static let meshCount = 7
+    /// The six 3D mesh primitives: quad, box, capsule, sphere, cone, cylinder.
+    /// Mesh id 6 (the retired sprite id) is not in this table and is skipped.
+    static let meshCount = 6
     static let maxInstances = 24_000
 
-    /// Art-atlas order; texture indices in DIInstance.pad0 match this table
-    /// (see src/Game/GameRuntime.cpp; 0..4 ground, 5 wall, 6..17 heroes,
-    /// 18..21 enemies, 22..26 bosses, 27..40 props).
+    /// Surface-atlas order; texture indices in DIInstance.pad0 match this table
+    /// (see src/Game/GameRuntime.cpp; 0..4 ground, 5 wall). All other visible
+    /// objects are 3D meshes and need no texture.
     static let textureNames = [
         "ground_verdant.jpg", "ground_ashen.jpg", "ground_crypt.jpg",
-        "ground_frozen.jpg", "ground_sky.jpg", "wall_stone.jpg",
-        "hero_crusader.png", "hero_necromancer.png", "hero_sorcerer.png",
-        "hero_ranger.png", "hero_monk.png", "hero_barbarian.png",
-        "hero_artificer.png", "hero_warden.png", "hero_corsair.png",
-        "hero_voidwalker.png", "hero_echo_knight.png", "hero_alchemist.png",
-        "enemy_grunt.png", "enemy_brute.png", "enemy_archer.png",
-        "enemy_stalker.png", "boss_verdant.png", "boss_ashen.png",
-        "boss_drowned.png", "boss_frozen.png", "boss_sky.png",
-        "prop_pine.png", "prop_boulder.png", "prop_crystal.png",
-        "prop_glowcap.png", "prop_pillar.png", "prop_obelisk.png",
-        "prop_chest.png", "prop_brazier.png", "prop_crate.png",
-        "prop_ruin_wall.png", "prop_portal_arch.png", "prop_shrine.png",
-        "prop_banner.png", "prop_gold_coin.png"
+        "ground_frozen.jpg", "ground_sky.jpg", "wall_stone.jpg"
     ]
     static let textureSlotCount = textureNames.count
 
@@ -311,8 +288,7 @@ final class GameRenderer {
 
         let factories: [() -> MeshData] = [
             MeshFactory.quad, MeshFactory.box, MeshFactory.capsule,
-            MeshFactory.sphere, MeshFactory.cone, MeshFactory.cylinder,
-            MeshFactory.sprite
+            MeshFactory.sphere, MeshFactory.cone, MeshFactory.cylinder
         ]
         var builtMeshes: [Mesh] = []
         for factory in factories {
@@ -394,8 +370,9 @@ final class GameRenderer {
         return mesh * textureSlotCount + slot
     }
 
-    /// Buckets the instance list by pass, mesh and art texture, then issues the
-    /// instanced draws with the matching texture bound.
+    /// Buckets the instance list by pass, mesh and surface texture, then issues
+    /// the instanced draws with the matching texture bound. Only the six 3D
+    /// meshes in `meshes` can be drawn; any other mesh id is skipped.
     func encode(_ encoder: MTLRenderCommandEncoder,
                 scene: inout SceneUniforms,
                 instances: UnsafePointer<DIInstance>?,
