@@ -202,8 +202,12 @@ fragment float4 fragment_instanced(VertexOut in [[stage_in]],
         const float3 n = normalize(in.normal);
         const float ndl = max(dot(n, scene.sun.xyz), 0.0f);
         const float hemi = 0.55f + 0.45f * n.y;
-        float3 ambient = base * scene.sunColor.w * hemi;
-        float3 diffuse = base * scene.sunColor.rgb * scene.sun.w * ndl;
+        // Painted sprites already carry baked light; keep their colours readable
+        // instead of multiplying them into a white silhouette.
+        const float spriteAmbient = sprite ? 0.64f : 1.0f;
+        const float spriteDiffuse = sprite ? 0.46f : 1.0f;
+        float3 ambient = base * scene.sunColor.w * hemi * spriteAmbient;
+        float3 diffuse = base * scene.sunColor.rgb * scene.sun.w * ndl * spriteDiffuse;
 
         // Warm point light that travels with the hero (scene.post.z/w = X/Z).
         const float3 lightPos = float3(scene.post.z, 1.35f, scene.post.w);
@@ -212,13 +216,17 @@ fragment float4 fragment_instanced(VertexOut in [[stage_in]],
         const float atten = saturate(1.0f - lightDist / 8.0f);
         toLight = toLight / max(lightDist, 1e-4f);
         const float pointNdl = max(dot(n, toLight), 0.0f) * 0.65f + 0.35f;
+        // Fade the point light out right at the hero so the sprite does not
+        // light itself into a white blob, and keep its spill on sprites gentle.
+        const float warmFade = smoothstep(0.35f, 1.6f, lightDist);
         const float3 warm = float3(1.0f, 0.70f, 0.40f)
-                          * (atten * atten * pointNdl * 0.55f);
+                          * (warmFade * atten * atten * pointNdl * 0.50f
+                             * (sprite ? 0.20f : 1.0f));
 
         // Rim light so silhouettes read against a dark dungeon.
         const float3 viewDir = normalize(scene.eye.xyz - in.worldPos);
         const float rim = pow(1.0f - saturate(dot(viewDir, n)), 3.0f)
-                        * (sprite ? 0.30f : 0.22f);
+                        * (sprite ? 0.18f : 0.22f);
 
         lit = ambient + diffuse + base * in.emissive
             + rim * scene.sunColor.rgb + base * warm;

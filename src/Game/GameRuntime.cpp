@@ -1307,14 +1307,14 @@ void GameRuntime::buildLevelGeometry(const world::Dungeon& d, const std::string&
                 if (t == world::Tile::BossPad) {
                     levelGeomAdd_.push_back(mkInst(wx, 0.04f, wz, 0.f,
                                                    kTile * 1.05f, 1.f, kTile * 1.05f,
-                                                   withAlpha(R.accent, 120), 1.4f,
+                                                   withAlpha(R.accent, 55), 0.35f,
                                                    DI_MESH_QUAD,
                                                    DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, 1.f));
                 }
                 if (t == world::Tile::Spawn) {
                     levelGeomAdd_.push_back(mkInst(wx, 0.03f, wz, 0.f,
                                                    kTile * 1.4f, 1.f, kTile * 1.4f,
-                                                   withAlpha(rgb(147, 51, 234), 90), 1.1f,
+                                                   withAlpha(rgb(147, 51, 234), 50), 0.30f,
                                                    DI_MESH_QUAD,
                                                    DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, 0.4f));
                 }
@@ -5514,10 +5514,10 @@ void GameRuntime::rebuildInstances() {
     rebuildFishingSpots();
     for (const auto& spot : fishingSpots_) {
         instTrans_.push_back(mkInst(spot.x, 0.02f, spot.z, 0.f, 3.2f, 1.f, 3.2f,
-                                    withAlpha(rgb(58, 148, 198), 155), 0.15f,
+                                    withAlpha(rgb(58, 148, 198), 95), 0.08f,
                                     DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 0.4f));
         instAdd_.push_back(mkInst(spot.x, 0.03f, spot.z, 0.f, 4.4f, 1.f, 4.4f,
-                                  withAlpha(rgb(120, 220, 255), 70), 0.9f,
+                                  withAlpha(rgb(120, 220, 255), 50), 0.30f,
                                   DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 0.8f));
     }
 
@@ -5526,10 +5526,10 @@ void GameRuntime::rebuildInstances() {
     // one lets the journal start a stalk.
     for (const auto& spot : huntingSpots_) {
         instTrans_.push_back(mkInst(spot.x, 0.02f, spot.z, 0.f, 2.6f, 1.f, 2.6f,
-                                    withAlpha(rgb(84, 62, 40), 165), 0.12f,
+                                    withAlpha(rgb(84, 62, 40), 105), 0.08f,
                                     DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 0.25f));
         instAdd_.push_back(mkInst(spot.x, 0.03f, spot.z, 0.f, 3.8f, 1.f, 3.8f,
-                                  withAlpha(rgb(214, 168, 92), 62), 0.85f,
+                                  withAlpha(rgb(214, 168, 92), 42), 0.28f,
                                   DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 0.6f));
     }
 
@@ -5537,10 +5537,10 @@ void GameRuntime::rebuildInstances() {
     // Resource outcrops: a mossy stone patch inside a pale jade ring.
     for (const auto& spot : gatherSpots_) {
         instTrans_.push_back(mkInst(spot.x, 0.02f, spot.z, 0.f, 2.2f, 1.f, 2.2f,
-                                    withAlpha(rgb(74, 88, 70), 165), 0.14f,
+                                    withAlpha(rgb(74, 88, 70), 100), 0.08f,
                                     DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 0.3f));
         instAdd_.push_back(mkInst(spot.x, 0.03f, spot.z, 0.f, 3.4f, 1.f, 3.4f,
-                                  withAlpha(rgb(150, 226, 190), 58), 0.9f,
+                                  withAlpha(rgb(150, 226, 190), 42), 0.28f,
                                   DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 0.7f));
     }
 
@@ -5562,7 +5562,7 @@ void GameRuntime::rebuildInstances() {
                                           DI_MESH_QUAD, 0));
         } else {
             instAdd_.push_back(mkInst(placed.x, 0.02f, placed.z, 0.f, 1.8f, 1.f, 1.8f,
-                                      withAlpha(rgb(206, 176, 120), 90), 0.7f,
+                                      withAlpha(rgb(206, 176, 120), 55), 0.28f,
                                       DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 1.4f));
         }
     }
@@ -5606,13 +5606,13 @@ void GameRuntime::rebuildInstances() {
                                           boss ? 145 : 105));
         if (boss) {
             instAdd_.push_back(mkInst(en.e.position.x, 0.05f, en.e.position.z, 0.f,
-                                      6.5f, 1.f, 6.5f, withAlpha(R.accent, 90), 1.4f,
+                                      6.5f, 1.f, 6.5f, withAlpha(R.accent, 50), 0.35f,
                                       DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 2.f));
         }
         if (en.elite) {
             instAdd_.push_back(mkInst(en.e.position.x, 0.04f, en.e.position.z, 0.f,
                                       2.4f, 1.f, 2.4f,
-                                      withAlpha(rgb(250, 200, 80), 140), 1.6f,
+                                      withAlpha(rgb(250, 200, 80), 65), 0.40f,
                                       DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 3.f));
         }
         // world-space health pips (billboarded quads)
@@ -5637,7 +5637,7 @@ void GameRuntime::rebuildInstances() {
 
         instAdd_.push_back(mkInst(pp.x, 0.04f, pp.z, time_ * 1.5f,
                                   2.6f, 1.f, 2.6f,
-                                  withAlpha(cls, ultBuffTimer_ > 0.f ? 170 : 90), 1.5f,
+                                  withAlpha(cls, ultBuffTimer_ > 0.f ? 75 : 38), 0.32f,
                                   DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 2.f));
         instTrans_.push_back(mkSoftShadow(pp.x, pp.y + 0.03f, pp.z, 1.02f, 0.72f, 115));
         instOpaque_.push_back(mkInst(pp.x, pp.y, pp.z, yaw,
@@ -5647,7 +5647,7 @@ void GameRuntime::rebuildInstances() {
                                      time_ * 2.f, heroSpriteTex(classId_)));
         if (ultBuffTimer_ > 0.f) {
             instAdd_.push_back(mkInst(pp.x, 0.f, pp.z, 0.f,
-                                      1.6f, 3.0f, 1.6f, withAlpha(rgb(255, 214, 120), 120), 1.8f,
+                                      1.6f, 3.0f, 1.6f, withAlpha(rgb(255, 214, 120), 60), 0.50f,
                                       DI_MESH_CYLINDER, DI_FLAG_UNLIT, time_ * 4.f));
         }
         (void)yaw;
@@ -5658,7 +5658,7 @@ void GameRuntime::rebuildInstances() {
         const uint32_t cls = classColorFor(r.classId);
         const float baseY = std::max(0.f, r.renderPos.y);
         instAdd_.push_back(mkInst(r.renderPos.x, 0.04f, r.renderPos.z, time_,
-                                  2.2f, 1.f, 2.2f, withAlpha(cls, 70), 1.4f,
+                                  2.2f, 1.f, 2.2f, withAlpha(cls, 32), 0.28f,
                                   DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 2.f));
         instTrans_.push_back(mkSoftShadow(r.renderPos.x, baseY + 0.03f, r.renderPos.z,
                                           1.02f, 0.72f, 105));
@@ -5678,7 +5678,7 @@ void GameRuntime::rebuildInstances() {
             const float baseY = std::max(0.f, pk.pos.y);
             instAdd_.push_back(mkInst(pk.pos.x, baseY + 0.03f, pk.pos.z, 0.f,
                                       1.15f, 1.f, 1.15f,
-                                      withAlpha(rgb(255, 206, 84), 120), 1.4f,
+                                      withAlpha(rgb(255, 206, 84), 65), 0.30f,
                                       DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC,
                                       time_ * 3.f));
             instOpaque_.push_back(mkInst(pk.pos.x, baseY + 0.28f + bob, pk.pos.z, 0.f,
@@ -5690,10 +5690,10 @@ void GameRuntime::rebuildInstances() {
             const int r = std::max(0, std::min(5, (int)pk.item.rarity));
             const uint32_t c = rarityColorFor(r);
             instAdd_.push_back(mkInst(pk.pos.x, 0.02f, pk.pos.z, 0.f,
-                                      2.2f, 1.f, 2.2f, withAlpha(c, 150), 1.6f,
+                                      2.2f, 1.f, 2.2f, withAlpha(c, 80), 0.32f,
                                       DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 2.f));
             instAdd_.push_back(mkInst(pk.pos.x, 0.f, pk.pos.z, 0.f,
-                                      0.5f, 5.5f, 0.5f, withAlpha(c, 110), 1.9f,
+                                      0.5f, 5.5f, 0.5f, withAlpha(c, 60), 0.50f,
                                       DI_MESH_CYLINDER, DI_FLAG_UNLIT, time_ * 2.f));
             instOpaque_.push_back(mkInst(pk.pos.x, 0.35f, pk.pos.z, time_ * 1.6f,
                                          0.55f, 0.55f, 0.55f, shade(c, 1.1f), 0.6f,
@@ -5716,8 +5716,8 @@ void GameRuntime::rebuildInstances() {
         if (!c.chest.opened) {
             instAdd_.push_back(mkInst(c.pos.x, 0.05f, c.pos.z, time_,
                                       2.4f, 1.f, 2.4f,
-                                      withAlpha(mimic ? rgb(226, 60, 60) : rgb(250, 200, 90), 130),
-                                      1.5f, DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 2.f));
+                                      withAlpha(mimic ? rgb(226, 60, 60) : rgb(250, 200, 90), 65),
+                                      0.30f, DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 2.f));
         }
     }
 
@@ -5742,7 +5742,7 @@ void GameRuntime::rebuildInstances() {
         if (!poi.claimed) {
             instAdd_.push_back(mkInst(poi.pos.x, baseY + 0.035f, poi.pos.z, 0.f,
                                       3.4f, 1.f, 3.4f,
-                                      withAlpha(rgb(255, 214, 130), 70), 1.2f,
+                                      withAlpha(rgb(255, 214, 130), 48), 0.30f,
                                       DI_MESH_QUAD,
                                       DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC,
                                       time_ * 0.6f));
@@ -5769,13 +5769,13 @@ void GameRuntime::rebuildInstances() {
         instTrans_.push_back(mkSoftShadow(pt.pos.x + 1.75f, baseY + 0.028f,
                                           pt.pos.z + 0.35f, 0.95f, 0.65f, 85));
         instAdd_.push_back(mkInst(pt.pos.x, baseY + 0.03f, pt.pos.z, time_ * 1.2f,
-                                  5.0f, 1.f, 5.0f, withAlpha(c, 150), 1.8f,
+                                  5.0f, 1.f, 5.0f, withAlpha(c, 75), 0.32f,
                                   DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 2.f));
         instAdd_.push_back(mkInst(pt.pos.x, baseY, pt.pos.z, time_ * 0.8f,
-                                  3.4f, 3.2f, 3.4f, withAlpha(c, 120), 1.7f,
+                                  3.4f, 3.2f, 3.4f, withAlpha(c, 65), 0.42f,
                                   DI_MESH_CYLINDER, DI_FLAG_UNLIT, time_ * 3.f));
         instAdd_.push_back(mkInst(pt.pos.x, baseY + 1.6f, pt.pos.z, 0.f,
-                                  1.4f, 1.4f, 1.4f, withAlpha(c, 180), 2.2f,
+                                  1.4f, 1.4f, 1.4f, withAlpha(c, 120), 0.70f,
                                   DI_MESH_SPHERE, DI_FLAG_UNLIT | DI_FLAG_BILLBOARD,
                                   time_ * 3.f));
     };
