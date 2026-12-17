@@ -5846,10 +5846,17 @@ void GameRuntime::rebuildInstances() {
         } else {
             col = withAlpha(fx.rgba, (uint8_t)(255.f * (1.f - t)));
         }
-        const uint32_t flags = fx.flags | (fx.mesh == DI_MESH_QUAD ? DI_FLAG_BILLBOARD : 0u);
+        uint32_t mesh = fx.mesh;
+        uint32_t flags = fx.flags | (fx.mesh == DI_MESH_QUAD ? DI_FLAG_BILLBOARD : 0u);
+        if (fx.additive && fx.mesh == DI_MESH_SPHERE) {
+            // Additive bursts read as soft coloured flashes instead of hard
+            // white spheres that hide the hero.
+            mesh = DI_MESH_QUAD;
+            flags = fx.flags | DI_FLAG_BILLBOARD | DI_FLAG_SOFT_DISC;
+        }
         instAdd_.push_back(mkInst(fx.pos.x, fx.triggerAt > 0.f && !fx.fired ? 0.06f : fx.pos.y,
                                   fx.pos.z, fx.age * 2.f, s, s, s, col,
-                                  fx.additive ? 2.0f : 0.5f, fx.mesh, flags, fx.age));
+                                  fx.additive ? 0.45f : 0.5f, mesh, flags, fx.age));
     }
 }
 
