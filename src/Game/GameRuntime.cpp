@@ -5787,11 +5787,11 @@ void GameRuntime::rebuildInstances() {
         pool.forEachAlive([&](combat::Projectile& p) {
             const uint32_t c = parseHex(p.color, fallback);
             instAdd_.push_back(mkInst(p.position.x, p.position.y, p.position.z, 0.f,
-                                      0.55f, 0.55f, 0.55f, c, 2.4f,
+                                      0.55f, 0.55f, 0.55f, c, 0.45f,
                                       DI_MESH_SPHERE, DI_FLAG_UNLIT, time_ * 6.f));
             const math::Vec3 tail = p.position - p.velocity * 0.02f;
             instAdd_.push_back(mkInst(tail.x, tail.y, tail.z, 0.f,
-                                      0.3f, 0.3f, 0.3f, withAlpha(c, 110), 1.8f,
+                                      0.3f, 0.3f, 0.3f, withAlpha(c, 90), 0.3f,
                                       DI_MESH_SPHERE, DI_FLAG_UNLIT, time_ * 6.f));
         });
     };
