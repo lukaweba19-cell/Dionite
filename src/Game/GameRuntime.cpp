@@ -5852,15 +5852,19 @@ const DIInstance* GameRuntime::instanceData(int32_t& opaque, int32_t& translucen
 
     if (!openWorldMode_) {
         instAll_.insert(instAll_.end(), levelGeom_.begin(), levelGeom_.end());
+    } else {
+        // Outdoor streamed terrain replaces the campaign dungeon shell; the
+        // two must never render over each other.
+        instAll_.insert(instAll_.end(), worldGeom_.begin(), worldGeom_.end());
     }
-    instAll_.insert(instAll_.end(), worldGeom_.begin(), worldGeom_.end());
     instAll_.insert(instAll_.end(), instOpaque_.begin(), instOpaque_.end());
     opaque = (int32_t)instAll_.size();
 
     if (!openWorldMode_) {
         instAll_.insert(instAll_.end(), levelGeomTrans_.begin(), levelGeomTrans_.end());
+    } else {
+        instAll_.insert(instAll_.end(), worldWater_.begin(), worldWater_.end());
     }
-    instAll_.insert(instAll_.end(), worldWater_.begin(), worldWater_.end());
     instAll_.insert(instAll_.end(), instTrans_.begin(), instTrans_.end());
     translucent = (int32_t)instAll_.size() - opaque;
 
