@@ -54,6 +54,7 @@ typedef enum DIMesh {
 #define DI_FLAG_GROUND_UV 0x8u // textured quad uses mirrored world-space XZ UVs
 #define DI_FLAG_SOFT_DISC 0x10u // radial alpha falloff (ground shadows / rings)
 #define DI_FLAG_SPRITE    0x20u // legacy, never emitted by the 3D runtime
+#define DI_FLAG_GROUND_SLOPE 0x40u // quad corners follow pad1..pad3 bilinear slope terms
 
 // -- One drawable instance --------------------------------------------------
 typedef struct DIInstance {
@@ -581,7 +582,8 @@ typedef struct DIModelVertex {
     float u, v;
     float r, g, b, a;
     float emissive;
-} DIModelVertex; // 52 bytes, matches the renderer's vertex layout
+    float material; // material id 0..11 (albedo + normal texture slot in renderer)
+} DIModelVertex; // 56 bytes, matches the renderer's vertex layout
 
 typedef struct DIModelPartInfo {
     int32_t meshId;

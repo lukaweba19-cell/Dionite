@@ -33,7 +33,7 @@ struct RawPartHeader {
 };
 static_assert(sizeof(RawPartHeader) == 72, "dmesh part header is 72 bytes");
 
-static_assert(sizeof(ModelVertex) == 52, "dmesh vertex is 52 bytes");
+static_assert(sizeof(ModelVertex) == 56, "dmesh vertex is 56 bytes");
 
 bool readFile(const std::string& path, std::string& out) {
     std::ifstream in(path, std::ios::binary);
@@ -76,7 +76,7 @@ bool parseModel(const std::string& dir, const std::string& file,
         error = "model '" + id + "' has a bad magic in " + file;
         return false;
     }
-    if (head.version != 1) {
+    if (head.version != 2) {
         error = "model '" + id + "' has unsupported version " + std::to_string(head.version);
         return false;
     }

@@ -54,15 +54,20 @@ struct Scene {
 #define FLAG_TEXTURED  0x4u
 #define FLAG_GROUND_UV 0x8u
 #define FLAG_SOFT_DISC 0x10u
+#define FLAG_GROUND_SLOPE 0x40u
 
-// 52-byte vertex: pos3, normal3, uv2, rgba4, emissive (generated models carry
-// baked colour + per-vertex emissive; primitives supply white + 0).
+// 56-byte vertex: pos3, normal3, uv2, rgba4, emissive, material (generated
+// models carry baked colour, per-vertex emissive and a material id 0..11;
+// primitives supply white + 0 + material 0 for the procedural grain path).
+#define MAT_COUNT 11
+
 struct VertexIn {
     float3 position [[attribute(0)]];
     float3 normal   [[attribute(1)]];
     float2 uv       [[attribute(2)]];
     float4 colour   [[attribute(3)]];
     float  emissive [[attribute(4)]];
+    float  material [[attribute(5)]];
 };
 
 struct VertexOut {
@@ -75,6 +80,7 @@ struct VertexOut {
     float  phase;
     float  flags;
     float  texIndex;
+    float  material;
 };
 
 static float3 unpackRGB(uint rgba) {
@@ -183,6 +189,13 @@ vertex VertexOut vertex_instanced(VertexIn in [[stage_in]],
     float3 local = float3(in.position.x * inst.sx,
                           in.position.y * inst.sy,
                           in.position.z * inst.sz);
+    // Shaped terrain: ground quads carry bilinear slope terms in pad1..pad3,
+    // displacing the corners in metres so tiles follow the height field.
+    if ((flags & FLAG_GROUND_SLOPE) != 0u) {
+        const float u = in.position.x * 2.0f;
+        const float v = in.position.z * 2.0f;
+        local.y += inst.pad1 * u + inst.pad2 * v + inst.pad3 * u * v;
+    }
     float c = cos(inst.rotY);
     float s = sin(inst.rotY);
     float3 rotated = float3(local.x * c + local.z * s,
@@ -193,6 +206,20 @@ vertex VertexOut vertex_instanced(VertexIn in [[stage_in]],
                            in.normal.y,
                           -in.normal.x * s + in.normal.z * c);
 
+    // Wind sway for foliage (material id 9 = leaves): the canopy bends with a
+    // two-frequency gust driven by scene time and the instance phase, scaling
+    // with local height so trunks stay planted while crown geometry moves.
+    if (in.material > 8.5f && in.material < 9.5f) {
+        const float t = scene.eye.w;
+        const float height = max(local.y, 0.0f);
+        const float w1 = sin(t * 1.55f + inst.phase + inst.x * 0.31f + inst.z * 0.27f);
+        const float w2 = sin(t * 2.85f + inst.phase * 1.7f + inst.x * 0.11f - inst.z * 0.19f);
+        const float amp = height * 0.030f * (0.70f + 0.30f * w1);
+        world.x += w2 * amp;
+        world.z += w1 * amp * 0.65f;
+        world.y -= abs(w2) * amp * 0.18f;
+    }
+
     out.position = scene.viewProj * float4(world, 1.0f);
     out.worldPos = world;
     out.normal = normal;
@@ -202,16 +229,61 @@ vertex VertexOut vertex_instanced(VertexIn in [[stage_in]],
     out.phase = inst.phase;
     out.flags = float(flags);
     out.texIndex = float(inst.pad0);
+    out.material = in.material;
     return out;
 }
 
 // ---------------------------------------------------------------------------
 // Fragment stage
 // ---------------------------------------------------------------------------
+static float materialScale(uint mi) {
+    // Texture repeats per metre for each material id 1..11.
+    switch (mi) {
+        case 0u: return 0.55f;  // stone
+        case 1u: return 0.45f;  // plaster
+        case 2u: return 0.65f;  // wood
+        case 3u: return 0.55f;  // roof
+        case 4u: return 0.85f;  // metal
+        case 5u: return 1.20f;  // fabric
+        case 6u: return 1.25f;  // leather
+        case 7u: return 0.85f;  // bark
+        case 8u: return 0.55f;  // leaves
+        case 9u: return 0.40f;  // rock
+        default: return 0.45f;  // dirt
+    }
+}
+
+static float materialRoughness(uint mi) {
+    switch (mi) {
+        case 0u: return 0.80f;  // stone
+        case 1u: return 0.86f;  // plaster
+        case 2u: return 0.72f;  // wood
+        case 3u: return 0.74f;  // roof
+        case 4u: return 0.36f;  // metal
+        case 5u: return 0.90f;  // fabric
+        case 6u: return 0.62f;  // leather
+        case 7u: return 0.80f;  // bark
+        case 8u: return 0.78f;  // leaves
+        case 9u: return 0.85f;  // rock
+        default: return 0.92f;  // dirt
+    }
+}
+
+static float materialSpec(uint mi) {
+    switch (mi) {
+        case 4u: return 0.95f;  // metal
+        case 6u: return 0.42f;  // leather
+        case 0u: case 3u: case 9u: return 0.24f;
+        default: return 0.14f;
+    }
+}
+
 fragment float4 fragment_instanced(VertexOut in [[stage_in]],
                                    constant Scene& scene [[buffer(2)]],
                                    texture2d<float> art [[texture(0)]],
                                    texture2d<float> artNormal [[texture(1)]],
+                                   array<texture2d<float>, MAT_COUNT> matArt [[texture(2)]],
+                                   array<texture2d<float>, MAT_COUNT> matNorm [[texture(13)]],
                                    sampler artSampler [[sampler(0)]]) {
     const uint flags = uint(in.flags);
     const bool unlit    = (flags & FLAG_UNLIT) != 0u;
@@ -223,8 +295,51 @@ fragment float4 fragment_instanced(VertexOut in [[stage_in]],
     float3 N = normalize(in.normal);
     float roughness = 0.52f;
     float specStrength = 0.40f;
+    const bool matSurf = !textured && in.material > 0.5f && in.material < 11.5f;
+    const uint matId = matSurf ? uint(in.material + 0.5f) - 1u : 0u;
 
-    if (textured) {
+    if (matSurf) {
+        // Model material path: per-vertex material id selects a photo albedo
+        // and tangent-space normal map from the bound material arrays, using
+        // the metre UVs authored by tools/model_kit.py. The vertex colour stays
+        // the palette: it is multiplied by the texture's chroma and luminance
+        // detail so each part keeps its identity while picking up surface
+        // detail, normal relief and roughness in the same light as the ground.
+        const float2 muv = in.uv * materialScale(matId);
+        float3 samp = float3(0.5f);
+        float3 nraw = float3(0.5f, 0.5f, 1.0f);
+        if (matId == 0u) { samp = matArt[0].sample(artSampler, muv).rgb; nraw = matNorm[0].sample(artSampler, muv).rgb; }
+        else if (matId == 1u) { samp = matArt[1].sample(artSampler, muv).rgb; nraw = matNorm[1].sample(artSampler, muv).rgb; }
+        else if (matId == 2u) { samp = matArt[2].sample(artSampler, muv).rgb; nraw = matNorm[2].sample(artSampler, muv).rgb; }
+        else if (matId == 3u) { samp = matArt[3].sample(artSampler, muv).rgb; nraw = matNorm[3].sample(artSampler, muv).rgb; }
+        else if (matId == 4u) { samp = matArt[4].sample(artSampler, muv).rgb; nraw = matNorm[4].sample(artSampler, muv).rgb; }
+        else if (matId == 5u) { samp = matArt[5].sample(artSampler, muv).rgb; nraw = matNorm[5].sample(artSampler, muv).rgb; }
+        else if (matId == 6u) { samp = matArt[6].sample(artSampler, muv).rgb; nraw = matNorm[6].sample(artSampler, muv).rgb; }
+        else if (matId == 7u) { samp = matArt[7].sample(artSampler, muv).rgb; nraw = matNorm[7].sample(artSampler, muv).rgb; }
+        else if (matId == 8u) { samp = matArt[8].sample(artSampler, muv).rgb; nraw = matNorm[8].sample(artSampler, muv).rgb; }
+        else if (matId == 9u) { samp = matArt[9].sample(artSampler, muv).rgb; nraw = matNorm[9].sample(artSampler, muv).rgb; }
+        else { samp = matArt[10].sample(artSampler, muv).rgb; nraw = matNorm[10].sample(artSampler, muv).rgb; }
+
+        const float3 tex = pow(max(samp, float3(0.0f)), float3(2.2f));
+        const float lum = dot(tex, float3(0.299f, 0.587f, 0.114f));
+        const float3 chroma = clamp(tex / max(lum, 0.04f), float3(0.35f), float3(2.2f));
+        base = base * mix(float3(1.0f), chroma, 0.55f) * (0.35f + 1.3f * lum);
+        // Fine procedural grain plus a subtle large-scale value drift break up
+        // the tiling on big painted faces (plaster walls, roofs, hull plates).
+        const float g1 = valueNoise3(in.worldPos * 9.0f);
+        const float g2 = valueNoise3(in.worldPos * 3.1f + 4.0f);
+        base *= 0.92f + 0.10f * g1 + 0.08f * g2;
+
+        float3 nt = nraw * 2.0f - 1.0f;
+        nt = float3(nt.x * 0.95f, nt.y * 0.95f, max(nt.z, 0.25f));
+        const float3 upRef = abs(N.y) < 0.95f ? float3(0.0f, 1.0f, 0.0f)
+                                              : float3(1.0f, 0.0f, 0.0f);
+        const float3 T = normalize(cross(upRef, N));
+        const float3 B = cross(N, T);
+        N = normalize(T * nt.x + B * nt.y + N * nt.z);
+        roughness = materialRoughness(matId);
+        specStrength = materialSpec(matId);
+    } else if (textured) {
         // Two world-space UV sets at different scales and rotations. Blending
         // them by a low-frequency mask breaks repeating tiles into natural
         // patches; macro colour noise adds large light/dark and warm/cool drift.
@@ -339,6 +454,12 @@ fragment float4 fragment_instanced(VertexOut in [[stage_in]],
                       * (warmFade * atten * atten * 0.60f);
 
     lit = ambient + diffuse + base * in.emissive * 1.35f;
+    // Foliage translucency: leaves scatter warm sunlight when backlit so the
+    // canopy brightness follows the sun colour and time of day.
+    if (matSurf && in.material > 8.5f && in.material < 9.5f) {
+        const float back = saturate(-dot(N, L) * 0.6f + 0.40f);
+        lit += base * scene.sunColor.rgb * scene.sun.w * back * 0.34f;
+    }
     lit += base * warm;
     lit += scene.sunColor.rgb * scene.sun.w * spec;
     lit += (scene.sunColor.rgb * 0.45f + base * 0.65f) * fresnel * 0.20f;

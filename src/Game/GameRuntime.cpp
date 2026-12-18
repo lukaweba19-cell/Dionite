@@ -77,7 +77,8 @@ float weather01(uint64_t v) {
 DIInstance mkInst(float x, float y, float z, float rotY,
                   float sx, float sy, float sz,
                   uint32_t rgba, float emissive, uint32_t mesh, uint32_t flags,
-                  float phase = 0.f, uint32_t tex = 0u) {
+                  float phase = 0.f, uint32_t tex = 0u,
+                  float slopeU = 0.f, float slopeV = 0.f, float slopeUV = 0.f) {
     DIInstance in{};
     in.x = x; in.y = y; in.z = z;
     in.rotY = rotY;
@@ -88,6 +89,7 @@ DIInstance mkInst(float x, float y, float z, float rotY,
     in.flags = flags;
     in.phase = phase;
     in.pad0 = tex;
+    in.pad1 = slopeU; in.pad2 = slopeV; in.pad3 = slopeUV;
     return in;
 }
 
@@ -6217,61 +6219,243 @@ void GameRuntime::rebuildWorldGeometry() {
     worldGeom_.clear();
     worldSoil_.clear();
     worldWater_.clear();
+    worldDressing_.clear();
     if (world_.biomes().empty()) return;
 
-    const float cell = world::OpenWorld::kChunkSize /
-                       (float)world::OpenWorld::kMeshCells;
+    const int cells = world::OpenWorld::kMeshCells;
+    const float cell = world::OpenWorld::kChunkSize / (float)cells;
+    const float sub = cell * 0.5f;          // 4 m sub-tile: sloped, shaped terrain
+    const int subDiv = 2;
+
+    auto hash01 = [](int a, int b, int c) -> float {
+        uint32_t h = (uint32_t)a * 73856093u ^ (uint32_t)b * 19349663u ^
+                     (uint32_t)c * 83492791u;
+        h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
+        return (float)(h & 0xFFFFFFu) / (float)0x1000000u;
+    };
+    struct BiomeDensity { float grass, flowers, bush, trees, rocks, shrubs; };
+    auto densityFor = [](const std::string& id) -> BiomeDensity {
+        auto has = [&](const char* k) { return id.find(k) != std::string::npos; };
+        if (has("verdant") || has("meadow") || has("forest") || has("grove"))
+            return { 0.90f, 0.22f, 0.24f, 0.20f, 0.07f, 0.30f };
+        if (has("frozen") || has("snow") || has("ice") || has("frost"))
+            return { 0.07f, 0.00f, 0.02f, 0.08f, 0.14f, 0.05f };
+        if (has("ashen") || has("volcan") || has("burn") || has("cinder"))
+            return { 0.05f, 0.00f, 0.04f, 0.03f, 0.34f, 0.10f };
+        if (has("crypt") || has("marsh") || has("fallow") || has("dead") || has("blight"))
+            return { 0.14f, 0.02f, 0.10f, 0.06f, 0.20f, 0.18f };
+        if (has("sky") || has("high") || has("cloud") || has("aether"))
+            return { 0.38f, 0.12f, 0.09f, 0.06f, 0.16f, 0.12f };
+        return { 0.48f, 0.10f, 0.13f, 0.11f, 0.11f, 0.20f };
+    };
+    const char* treeIds[3] = { "prop:tree_oak", "prop:tree_birch", "prop:pine" };
+    int treeMeshes[3] = { -1, -1, -1 };
+    int grassMesh = -1, flowerMesh = -1, bushMesh = -1, rockMesh = -1;
+    int fenceMesh = -1, barrelMesh = -1, crateMesh = -1, lanternMesh = -1;
+    if (models_) {
+        const models::Registry* reg = models_.get();
+        for (int i = 0; i < 3; ++i) treeMeshes[i] = modelMeshId(reg, treeIds[i], "main");
+        grassMesh = modelMeshId(reg, "prop:grass_tuft", "main");
+        flowerMesh = modelMeshId(reg, "prop:flowers", "main");
+        bushMesh = modelMeshId(reg, "prop:bush", "main");
+        rockMesh = modelMeshId(reg, "prop:rock_small", "main");
+        fenceMesh = modelMeshId(reg, "prop:fence", "main");
+        barrelMesh = modelMeshId(reg, "prop:barrel", "main");
+        crateMesh = modelMeshId(reg, "prop:crate_stack", "main");
+        lanternMesh = modelMeshId(reg, "prop:lantern_post", "main");
+    }
+
     for (const auto& entry : world_.loadedChunks()) {
         const world::WorldChunk& ch = entry.second;
-        const auto& biome = world_.biomes()[(size_t)std::max(
-            0, std::min((int)world_.biomes().size() - 1, ch.biome))];
+        const int biomeIdx = std::max(0, std::min((int)world_.biomes().size() - 1, ch.biome));
+        const auto& biome = world_.biomes()[(size_t)biomeIdx];
         const uint32_t surface = parseHex(biome.surfaceHex, rgb(86, 104, 72));
         const uint32_t water = parseHex(biome.waterHex, rgb(52, 104, 138));
         const uint32_t riser = shade(surface, 0.64f);
+        const uint32_t groundTex = groundTexForBiome(biome.id);
+        const BiomeDensity dens = densityFor(biome.id);
 
-        for (int gy = 0; gy < world::OpenWorld::kMeshCells; ++gy) {
-            for (int gx = 0; gx < world::OpenWorld::kMeshCells; ++gx) {
-                const float wx = ((float)ch.cx + ((float)gx + 0.5f) /
-                                  (float)world::OpenWorld::kMeshCells) *
+        for (int gy = 0; gy < cells; ++gy) {
+            for (int gx = 0; gx < cells; ++gx) {
+                const float x0 = ((float)ch.cx + (float)gx / (float)cells) *
                                  world::OpenWorld::kChunkSize;
-                const float wz = ((float)ch.cy + ((float)gy + 0.5f) /
-                                  (float)world::OpenWorld::kMeshCells) *
+                const float z0 = ((float)ch.cy + (float)gy / (float)cells) *
                                  world::OpenWorld::kChunkSize;
-                const float h = world_.heightAt(wx, wz);
-                const float lift = std::max(0.f, std::min(0.45f, (h - 1.f) * 0.04f));
-                (void)surface;
-                worldGeom_.push_back(mkInst(wx, h, wz, 0.f,
-                                            cell + 0.06f, 1.f, cell + 0.06f,
-                                            shade(0xFFFFFFFFu, 0.84f + lift * 0.4f), 0.f,
-                                            DI_MESH_QUAD,
-                                            DI_FLAG_TEXTURED | DI_FLAG_GROUND_UV,
-                                            0.f, groundTexForBiome(biome.id)));
-                // Solid soil column under the surface cell so stepped hills
-                // stay watertight from any third-person camera angle.
-                // Textured cliff sides so stepped hills read as earth and
-                // stone banks instead of flat colour blocks.
-                worldSoil_.push_back(mkInst(wx, h - 10.f, wz, 0.f,
-                                            cell + 0.14f, 9.97f, cell + 0.14f,
+                // Sample the height field at the cell corners, then split the
+                // 8 m cell into 2x2 sloped 4 m sub-tiles. Every sub-tile sits
+                // on the real height field so slopes, mounds and cliff edges
+                // are real geometry instead of a flat tile grid.
+                float hs[3][3];
+                for (int j = 0; j < 3; ++j)
+                    for (int i = 0; i < 3; ++i)
+                        hs[j][i] = world_.heightAt(x0 + (float)i * sub, z0 + (float)j * sub);
+                float minH = hs[0][0], maxH = hs[0][0];
+                for (int j = 0; j < 3; ++j)
+                    for (int i = 0; i < 3; ++i) {
+                        minH = std::min(minH, hs[j][i]);
+                        maxH = std::max(maxH, hs[j][i]);
+                    }
+                for (int sj = 0; sj < subDiv; ++sj) {
+                    for (int si = 0; si < subDiv; ++si) {
+                        // Bilinear patch fitted to the four sub-tile corners:
+                        // h(u,v) = hMid + b*u + c*v + d*u*v, u,v in [-1,1].
+                        // The vertex shader displaces the quad corners with
+                        // these terms, so every sub-tile follows the height
+                        // field (slopes, mounds, cliff edges) exactly.
+                        const float hA = hs[sj][si];
+                        const float hB = hs[sj][si + 1];
+                        const float hC = hs[sj + 1][si + 1];
+                        const float hD = hs[sj + 1][si];
+                        const float hMid = (hA + hB + hC + hD) * 0.25f;
+                        const float bU = 0.25f * ((hB - hA) + (hC - hD));
+                        const float cV = 0.25f * ((hD - hA) + (hC - hB));
+                        const float dUV = 0.25f * (hA - hB - hD + hC);
+                        const float wx = x0 + ((float)si + 0.5f) * sub;
+                        const float wz = z0 + ((float)sj + 0.5f) * sub;
+                        const float lift = std::max(0.f, std::min(0.45f, (hMid - 1.f) * 0.04f));
+                        worldGeom_.push_back(mkInst(wx, hMid, wz, 0.f,
+                                                    sub + 0.02f, 1.f, sub + 0.02f,
+                                                    shade(0xFFFFFFFFu, 0.84f + lift * 0.4f), 0.f,
+                                                    DI_MESH_QUAD,
+                                                    DI_FLAG_TEXTURED | DI_FLAG_GROUND_UV |
+                                                    DI_FLAG_GROUND_SLOPE,
+                                                    0.f, groundTex, bU, cV, dUV));
+                    }
+                }
+                // Solid soil column under the whole 8 m cell, topped just
+                // below its lowest point so it never pokes through slopes.
+                const float soilTop = minH - 0.06f;
+                const float soilBase = minH - 10.f;
+                worldSoil_.push_back(mkInst(x0 + cell * 0.5f, soilBase, z0 + cell * 0.5f, 0.f,
+                                            cell + 0.14f, std::max(0.2f, soilTop - soilBase), cell + 0.14f,
                                             riser, 0.02f, DI_MESH_BOX,
-                                            DI_FLAG_TEXTURED,
-                                            0.f, groundTexForBiome(biome.id)));
+                                            DI_FLAG_TEXTURED, 0.f, groundTex));
+
+                // ---- world dressing: scatter foliage and rocks per biome ----
+                const float cxw = x0 + cell * 0.5f;
+                const float czw = z0 + cell * 0.5f;
+                const bool inTown = openWorldMode_ && openingActive_ &&
+                    (cxw - openingTown_.x) * (cxw - openingTown_.x) +
+                    (czw - openingTown_.z) * (czw - openingTown_.z) <
+                    (openingTownRadius_ + 5.f) * (openingTownRadius_ + 5.f);
+                for (int slot = 0; slot < 3; ++slot) {
+                    const int seed = ch.cx * 7381 + ch.cy * 4133 + gx * 131 + gy * 17 + slot * 7;
+                    const float r1 = hash01(seed, 1, 11);
+                    const float r2 = hash01(seed, 2, 23);
+                    const float r3 = hash01(seed, 3, 37);
+                    const float r4 = hash01(seed, 4, 51);
+                    const float sx = x0 + r1 * cell;
+                    const float sz = z0 + r2 * cell;
+                    const float sy = world_.heightAt(sx, sz);
+                    if (sy < world_.waterLevel() + 0.35f) continue;
+                    if (inTown || (openWorldMode_ && openingActive_ &&
+                        (sx - openingTown_.x) * (sx - openingTown_.x) +
+                        (sz - openingTown_.z) * (sz - openingTown_.z) <
+                        (openingTownRadius_ + 3.f) * (openingTownRadius_ + 3.f))) continue;
+                    int mesh = -1;
+                    float sc = 1.f, em = 0.f;
+                    // Weighted pick: grass/flowers are common, trees and rocks
+                    // follow the biome density table.
+                    const float total = dens.grass + dens.flowers + dens.bush + dens.trees + dens.rocks;
+                    float pick = r3 * total;
+                    if ((pick -= dens.grass) < 0.f) {
+                        if (slot > 1 && r4 > 0.55f) continue;
+                        mesh = (r4 < 0.16f && flowerMesh >= 0 && dens.flowers > 0.01f)
+                                   ? flowerMesh : grassMesh;
+                        sc = 0.85f + r4 * 0.75f;
+                    } else if ((pick -= dens.flowers) < 0.f) {
+                        mesh = (r4 > 0.35f) ? flowerMesh : grassMesh;
+                        sc = 0.9f + r4 * 0.5f;
+                    } else if ((pick -= dens.bush) < 0.f) {
+                        mesh = bushMesh;
+                        sc = 0.8f + r4 * 0.7f;
+                    } else if ((pick -= dens.trees) < 0.f) {
+                        if (slot == 0) continue; // at most one big tree per 8 m cell
+                        const int ti = (int)(r4 * 2.99f);
+                        mesh = treeMeshes[ti];
+                        sc = 0.85f + r2 * 0.55f;
+                    } else {
+                        mesh = (r4 > 0.72f && slot == 0) ? -1 : rockMesh;
+                        if (mesh < 0) mesh = (treeMeshes[0] >= 0) ? rockMesh : -1;
+                        sc = 0.7f + r4 * 0.9f;
+                        if (mesh >= 0 && (ch.cx + ch.cy + gx + gy) % 11 == 0 && barrelMesh >= 0) {
+                            // rare rock cell also carries a small crate/barrel
+                            // cluster at the edge of the cell
+                            mesh = ((seed & 1) != 0) ? barrelMesh : crateMesh;
+                            sc = 0.8f + r4 * 0.3f;
+                        }
+                    }
+                    if (mesh < 0) continue;
+                    pushModelMesh(worldDressing_, mesh, sx, sy, sz, r4 * 6.2832f,
+                                  sc, sc, sc, em, 0xFFFFFFFFu, r1 * 6.2832f);
+                }
             }
         }
         if (ch.hasWater) {
-            for (int gy = 0; gy < world::OpenWorld::kMeshCells; ++gy) {
-                for (int gx = 0; gx < world::OpenWorld::kMeshCells; ++gx) {
+            for (int gy = 0; gy < cells; ++gy) {
+                for (int gx = 0; gx < cells; ++gx) {
                     const float wx = ((float)ch.cx + ((float)gx + 0.5f) /
-                                      (float)world::OpenWorld::kMeshCells) *
-                                     world::OpenWorld::kChunkSize;
+                                      (float)cells) * world::OpenWorld::kChunkSize;
                     const float wz = ((float)ch.cy + ((float)gy + 0.5f) /
-                                      (float)world::OpenWorld::kMeshCells) *
-                                     world::OpenWorld::kChunkSize;
+                                      (float)cells) * world::OpenWorld::kChunkSize;
                     worldWater_.push_back(
                         mkInst(wx, world_.waterLevel(), wz, 0.f,
                                cell + 0.12f, 1.f, cell + 0.12f,
                                withAlpha(water, 176), 0.18f,
                                DI_MESH_QUAD, DI_FLAG_UNLIT));
                 }
+            }
+        }
+    }
+
+    // Fences, barrels, crates and lantern posts along the way into Oakhaven
+    // and around its square, spaced deterministically by the opening layout.
+    if (openWorldMode_ && openingActive_ && models_) {
+        const models::Registry* reg = models_.get();
+        (void)reg;
+        // Fence run on both sides of the path from the gate toward town.
+        const float gx = openingGateLx_, gz = openingGateLz_;
+        const float tx = openingTownLx_, tz = openingTownLz_;
+        const float dx = tx - gx, dz = tz - gz;
+        const float len = std::sqrt(dx * dx + dz * dz);
+        if (len > 1.f && fenceMesh >= 0) {
+            const float ux = dx / len, uz = dz / len;
+            const float px = -uz, pz = ux;
+            const int panels = std::min(10, (int)(len / 4.f));
+            for (int i = 0; i < panels; ++i) {
+                const float f = (float)i / (float)std::max(1, panels - 1);
+                const float lx = gx + dx * (0.35f + 0.45f * f);
+                const float lz = gz + dz * (0.35f + 0.45f * f);
+                for (int side = -1; side <= 1; side += 2) {
+                    const math::Vec3 w = localToWorld(lx + px * 5.2f * (float)side,
+                                                     lz + pz * 5.2f * (float)side,
+                                                     openingOriginX_, openingOriginZ_, openingYaw_);
+                    const float wy = world_.heightAt(w.x, w.z);
+                    if (wy < world_.waterLevel() + 0.4f) continue;
+                    float yaw2 = std::atan2(ux, uz) + openingYaw_ + 1.5708f;
+                    pushModelMesh(worldDressing_, fenceMesh, w.x, wy, w.z, yaw2,
+                                  1.f, 1.f, 1.f, 0.f, 0xFFFFFFFFu, (float)i * 0.6f);
+                }
+            }
+        }
+        // Lantern posts and storage around the town square.
+        for (int i = 0; i < 8; ++i) {
+            const float a = (float)i / 8.f * 6.2832f + 0.3f;
+            const float r = openingTownRadius_ * 0.34f;
+            const math::Vec3 w = localToWorld(tx + std::cos(a) * r, tz + std::sin(a) * r,
+                                             openingOriginX_, openingOriginZ_, openingYaw_);
+            const float wy = world_.heightAt(w.x, w.z);
+            const bool lamp = (i % 2 == 0) && lanternMesh >= 0;
+            const int m = lamp ? lanternMesh : ((i % 4 == 1) ? barrelMesh : crateMesh);
+            if (m < 0) continue;
+            pushModelMesh(worldDressing_, m, w.x, wy, w.z, a + openingYaw_,
+                          1.f, 1.f, 1.f, 0.f, 0xFFFFFFFFu, (float)i);
+            if (lamp) {
+                instAdd_.push_back(mkInst(w.x + std::cos(a + openingYaw_ + 1.5708f) * 0.6f,
+                                          wy + 2.05f, w.z - std::sin(a + openingYaw_ + 1.5708f) * 0.6f,
+                                          0.f, 1.4f, 1.4f, 1.4f,
+                                          withAlpha(rgb(255, 208, 128), 62), 0.5f,
+                                          DI_MESH_SPHERE, DI_FLAG_UNLIT, time_ * 1.8f + (float)i));
             }
         }
     }
@@ -7048,7 +7232,8 @@ const DIInstance* GameRuntime::instanceData(int32_t& opaque, int32_t& translucen
     rebuildInstances();
     instAll_.clear();
     instAll_.reserve(levelGeom_.size() + worldGeom_.size() + worldSoil_.size() +
-                     instOpaque_.size() + levelGeomTrans_.size() + worldWater_.size() +
+                     worldDressing_.size() + instOpaque_.size() + levelGeomTrans_.size() +
+                     worldWater_.size() +
                      instTrans_.size() + levelGeomAdd_.size() + instAdd_.size());
 
     if (!openWorldMode_) {
@@ -7058,6 +7243,7 @@ const DIInstance* GameRuntime::instanceData(int32_t& opaque, int32_t& translucen
         // two must never render over each other.
         instAll_.insert(instAll_.end(), worldGeom_.begin(), worldGeom_.end());
         instAll_.insert(instAll_.end(), worldSoil_.begin(), worldSoil_.end());
+        instAll_.insert(instAll_.end(), worldDressing_.begin(), worldDressing_.end());
     }
     instAll_.insert(instAll_.end(), instOpaque_.begin(), instOpaque_.end());
     opaque = (int32_t)instAll_.size();

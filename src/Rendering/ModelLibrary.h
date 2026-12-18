@@ -25,8 +25,9 @@ struct ModelVertex {
     float u, v;
     float r, g, b, a;
     float emissive;
+    float material;   // per-vertex material id (see tools/model_kit.py)
 };
-static_assert(sizeof(ModelVertex) == 52, "model vertex layout must match the ABI");
+static_assert(sizeof(ModelVertex) == 56, "model vertex layout must match the ABI");
 
 struct Part {
     std::string name;

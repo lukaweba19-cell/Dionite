@@ -1012,6 +1012,7 @@ private:
     std::vector<DIInstance> levelGeomAdd_;
     std::vector<DIInstance> worldGeom_;
     std::vector<DIInstance> worldSoil_;   // solid soil columns under ground cells
+    std::vector<DIInstance> worldDressing_; // scattered foliage, trees, rocks, fences
     std::vector<DIInstance> worldWater_;
 };
 

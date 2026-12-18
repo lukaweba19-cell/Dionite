@@ -21,8 +21,8 @@ sys.path.insert(0, str(HERE))
 
 from model_builders import _hash  # noqa: E402
 from model_builders import (BEAST_ROLES, HUMANOID_ROLES, build_beast,  # noqa: E402
-                            build_humanoid, build_rod, build_shovel, build_tool,
-                            build_weapon)
+                            build_rod, build_shovel, build_tool, build_weapon)
+from model_hero import build_humanoid, build_opening_mob  # noqa: E402
 from model_kit import Part  # noqa: E402
 from model_town import build_town_building  # noqa: E402
 from model_world import (CREATURE_KINDS, FAMILY_COLORS, PROP_IDS,  # noqa: E402
@@ -33,11 +33,11 @@ ROOT = HERE.parent
 DATA = ROOT / "assets" / "data"
 OUT = ROOT / "assets" / "models"
 MESH_BASE = 64  # DI_MODEL_MESH_BASE in src/Game/Snapshot.h
-DMESH_VERSION = 1
+DMESH_VERSION = 2
 MAGIC = b"DMSH"
 HEADER = struct.Struct("<4sIIII6fI")        # 52 bytes
 PART_HEADER = struct.Struct("<24s16sII6f")  # 72 bytes
-VERTEX = struct.Struct("<13f")              # 52 bytes
+VERTEX = struct.Struct("<14f")              # 56 bytes (material id appended)
 INDEX = struct.Struct("<I")
 
 
@@ -261,8 +261,11 @@ def write_dmesh(path, parts):
         chunks.append(PART_HEADER.pack(name, role, len(p.verts), len(p.idx),
                                        pmin[0], pmin[1], pmin[2],
                                        pmax[0], pmax[1], pmax[2]))
+    from model_kit import classify_material
     for p in parts:
         for v in p.verts:
+            if len(v) == 13:
+                v = tuple(v) + (float(classify_material(v[8:11], v[12])),)
             chunks.append(VERTEX.pack(*v))
     for p in parts:
         for i in p.idx:
@@ -345,9 +348,7 @@ def main():
         add(f"townnpc:{nid}", "townnpc", build_humanoid(TOWN_NPC_SPECS[nid], f"townnpc:{nid}"))
     for row in opening["mobs"]:
         mid = str(row["id"])
-        add(f"mob:{mid}", "mob",
-            build_creature(str(row.get("family", "Boar")), str(row.get("color", "#7d6248")),
-                           float(row.get("size", 1.0)), _hash(mid) % 4, f"mob:{mid}"))
+        add(f"mob:{mid}", "mob", build_opening_mob(mid))
 
     def creature_parts(family, variant, size, row):
         color = FAMILY_COLORS.get(family, "#8a8a94")

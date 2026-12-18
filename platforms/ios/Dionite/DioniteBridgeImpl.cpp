@@ -165,7 +165,7 @@ void releaseOneFrameButtons() {
 
 // Compile-time ABI checks: the host indexes these arrays directly.
 static_assert(sizeof(DIInstance) == 64, "DIInstance must stay 64 bytes");
-static_assert(sizeof(DIModelVertex) == 52, "DIModelVertex must stay 52 bytes");
+static_assert(sizeof(DIModelVertex) == 56, "DIModelVertex must stay 56 bytes");
 static_assert(sizeof(DIHudAbility) == 40, "DIHudAbility layout changed");
 static_assert(DI_MAX_ABILITIES == 6, "ability bar is six slots");
 static_assert(offsetof(DIInstance, rgba) == 32, "DIInstance::rgba offset changed");
@@ -786,6 +786,7 @@ int32_t dionite_model_part_mesh(int32_t meshId, DIModelVertex* outVertices,
         o.u = v.u;   o.v = v.v;
         o.r = v.r;   o.g = v.g;   o.b = v.b;   o.a = v.a;
         o.emissive = v.emissive;
+        o.material = v.material;
     }
     for (int32_t i = 0; i < idx; ++i) outIndices[i] = part->indices[(size_t)i];
     return 1;

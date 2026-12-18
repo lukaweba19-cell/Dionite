@@ -36,8 +36,8 @@ struct SceneUniforms {
 private typealias MeshData = (vertices: [Float], indices: [UInt16])
 
 enum MeshFactory {
-    /// pos3 + normal3 + uv2 + colour4 + emissive (52 bytes, matches DIModelVertex)
-    static let vertexStride = 13
+    /// pos3 + normal3 + uv2 + colour4 + emissive + material (56 bytes, matches DIModelVertex)
+    static let vertexStride = 14
 
     private static func lathe(
         _ profile: [(radius: Float, y: Float, nRadius: Float, nY: Float)],
@@ -61,7 +61,7 @@ enum MeshFactory {
                 let length = (nx * nx + ny * ny + nz * nz).squareRoot()
                 if length > 1e-5 { nx /= length; ny /= length; nz /= length }
                 vertices += [point.radius * cosine, point.y, point.radius * sine,
-                             nx, ny, nz, t, v, 1, 1, 1, 1, 0]
+                             nx, ny, nz, t, v, 1, 1, 1, 1, 0, 0]
             }
         }
 
@@ -80,7 +80,7 @@ enum MeshFactory {
 
     private static func disc(centerY: Float, radius: Float, normalY: Float,
                              segments: Int) -> MeshData {
-        var vertices: [Float] = [0, centerY, 0, 0, normalY, 0, 0.5, 0.5, 1, 1, 1, 1, 0]
+        var vertices: [Float] = [0, centerY, 0, 0, normalY, 0, 0.5, 0.5, 1, 1, 1, 1, 0, 0]
         var indices: [UInt16] = []
         for segment in 0...segments {
             let theta = Float(segment) / Float(segments) * 2.0 * Float.pi
@@ -88,7 +88,7 @@ enum MeshFactory {
             let sine = sin(theta)
             vertices += [radius * cosine, centerY, radius * sine,
                          0, normalY, 0, 0.5 + 0.5 * cosine, 0.5 + 0.5 * sine,
-                         1, 1, 1, 1, 0]
+                         1, 1, 1, 1, 0, 0]
         }
         for segment in 0..<segments {
             let first = UInt16(segment + 1)
@@ -111,10 +111,10 @@ enum MeshFactory {
 
     fileprivate static func quad() -> MeshData {
         let vertices: [Float] = [
-            -0.5, 0, -0.5, 0, 1, 0, 0, 0, 1, 1, 1, 1, 0,
-             0.5, 0, -0.5, 0, 1, 0, 1, 0, 1, 1, 1, 1, 0,
-             0.5, 0, 0.5, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0,
-            -0.5, 0, 0.5, 0, 1, 0, 0, 1, 1, 1, 1, 1, 0
+            -0.5, 0, -0.5, 0, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0,
+             0.5, 0, -0.5, 0, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0,
+             0.5, 0, 0.5, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0,
+            -0.5, 0, 0.5, 0, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0
         ]
         let indices: [UInt16] = [0, 1, 2, 0, 2, 3]
         return (vertices, indices)
@@ -144,7 +144,7 @@ enum MeshFactory {
             for (corner, uv) in zip(face.corners, uvs) {
                 vertices += [corner.x, corner.y, corner.z,
                              face.normal.x, face.normal.y, face.normal.z, uv.x, uv.y,
-                             1, 1, 1, 1, 0]
+                             1, 1, 1, 1, 0, 0]
             }
             indices += [base, base + 1, base + 2, base, base + 2, base + 3]
         }
@@ -224,6 +224,23 @@ final class GameRenderer {
     ]
     static let textureSlotCount = textureNames.count
 
+    /// Per-vertex material id 1..11 -> albedo + normal photo textures, bound
+    /// as fragment textures 2..12 (albedo) and 13..23 (normal). Index i is
+    /// material id i + 1: stone, plaster, wood, roof, metal, fabric, leather,
+    /// bark, leaves, rock, dirt. Must match materialNames order in GameRuntime.
+    static let materialTextureNames = [
+        "wall_stone.jpg", "mat_plaster_diff.jpg", "mat_wood_diff.jpg",
+        "mat_roof_diff.jpg", "mat_metal_diff.jpg", "mat_fabric_diff.jpg",
+        "mat_leather_diff.jpg", "mat_bark_diff.jpg", "mat_leaves_diff.jpg",
+        "mat_rock_diff.jpg", "mat_dirt_diff.jpg"
+    ]
+    static let materialNormalNames = [
+        "wall_stone_nor.jpg", "mat_plaster_nor.jpg", "mat_wood_nor.jpg",
+        "mat_roof_nor.jpg", "mat_metal_nor.jpg", "mat_fabric_nor.jpg",
+        "mat_leather_nor.jpg", "mat_bark_nor.jpg", "mat_leaves_nor.jpg",
+        "mat_rock_nor.jpg", "mat_dirt_nor.jpg"
+    ]
+
     private struct Mesh {
         let vertexBuffer: MTLBuffer
         let indexBuffer: MTLBuffer
@@ -240,6 +257,8 @@ final class GameRenderer {
     private var instanceBuffers: [MTLBuffer] = []
     private let textures: [MTLTexture?]
     private let normalTextures: [MTLTexture?]
+    private let materialTextures: [MTLTexture?]
+    private let materialNormals: [MTLTexture?]
     private let whiteTexture: MTLTexture
     private let artSampler: MTLSamplerState
     private var bufferCursor = 0
@@ -274,6 +293,9 @@ final class GameRenderer {
         descriptor.attributes[4].format = .float
         descriptor.attributes[4].offset = 48
         descriptor.attributes[4].bufferIndex = 0
+        descriptor.attributes[5].format = .float
+        descriptor.attributes[5].offset = 52
+        descriptor.attributes[5].bufferIndex = 0
         descriptor.layouts[0].stride = MeshFactory.vertexStride * 4
         descriptor.layouts[0].stepFunction = .perVertex
 
@@ -382,6 +404,8 @@ final class GameRenderer {
         }
         textures = loadArt(GameRenderer.textureNames)
         normalTextures = loadArt(GameRenderer.normalNames)
+        materialTextures = loadArt(GameRenderer.materialTextureNames)
+        materialNormals = loadArt(GameRenderer.materialNormalNames)
 
         // 1x1 opaque white fallback bound for untextured draws.
         let whiteDescriptor = MTLTextureDescriptor.texture2DDescriptor(
@@ -481,6 +505,7 @@ final class GameRenderer {
             floats.append(v.u); floats.append(v.v)
             floats.append(v.r); floats.append(v.g); floats.append(v.b); floats.append(v.a)
             floats.append(v.emissive)
+            floats.append(v.material)
         }
         var shorts: [UInt16] = []
         shorts.reserveCapacity(indexCount)
@@ -576,6 +601,10 @@ final class GameRenderer {
             }
         }
         encoder.setFragmentSamplerState(artSampler, index: 0)
+        let matAlbedo: [MTLTexture] = materialTextures.map { $0 ?? whiteTexture }
+        let matNormal: [MTLTexture] = materialNormals.map { $0 ?? whiteTexture }
+        encoder.setFragmentTextures(matAlbedo, range: NSRange(location: 2, length: matAlbedo.count))
+        encoder.setFragmentTextures(matNormal, range: NSRange(location: 13, length: matNormal.count))
 
         for pass in 0..<3 {
             encoder.setDepthStencilState(pass == 0 ? depthWriteState : depthReadState)

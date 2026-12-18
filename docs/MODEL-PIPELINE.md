@@ -24,8 +24,10 @@ Pipeline files:
 | File | Role |
 |---|---|
 | `tools/model_kit.py` | Geometry kit: boxes, cylinders, cones, spheres, gems, merging, transforms, RGB shading helpers |
-| `tools/model_builders.py` | Character rigs (`build_humanoid`, `build_beast`), weapons, tools, fishing rods |
-| `tools/model_world.py` | Props, resource nodes, gems, buildings, vehicles, ship stages and creatures (pets/animals/quarry) |
+| `tools/model_builders.py` | Beast rig (`build_beast`), weapons, tools, fishing rods |
+| `tools/model_hero.py` | Detailed humanoid builder (`build_humanoid`: face, layered clothing/armour, shaped limbs, gear) and bespoke opening mobs (`build_opening_mob`) |
+| `tools/model_world.py` | Props (incl. foliage, rocks, fences, barrels, crates, lantern posts), resource nodes, gems, buildings, vehicles, ship stages and creatures (pets/animals/quarry) |
+| `tools/model_town.py` | Eight bespoke Oakhaven town buildings |
 | `tools/build_models.py` | Reads the content packs, builds every model and writes `.dmesh` + `manifest.json` |
 | `scripts/check_models.py` | Coverage check: enumerates every content entry and asserts its model exists, loads and carries the right parts |
 | `scripts/ci/models.sh` | CI stage: determinism check + coverage check (job `models` in `ci.yml`) |
@@ -52,11 +54,13 @@ Mesh ids `0..5` remain the six primitive meshes (terrain quads, decals and
 effects); ids `6..63` are reserved; model part meshes use
 `DI_MODEL_MESH_BASE (64) + global part index`, assigned in manifest order.
 The iOS `GameRenderer` pulls model parts lazily through the ABI, uploads them
-with the 52-byte vertex layout, and draws them with the existing instanced
+with the 56-byte vertex layout, and draws them with the existing instanced
 pipeline. Vertex colour multiplies the instance tint; the per-vertex emissive
-channel adds to the instance emissive.
+channel adds to the instance emissive; the per-vertex material id selects the
+photo albedo + normal map pair sampled in the fragment shader (see
+"Model materials" below).
 
-## Binary format: `.dmesh` v1
+## Binary format: `.dmesh` v2
 
 All values are little-endian. One file holds every part of one model.
 
@@ -65,7 +69,7 @@ All values are little-endian. One file holds every part of one model.
 | Offset | Type | Field |
 |---|---|---|
 | 0 | `char[4]` | magic `DMSH` |
-| 4 | `uint32` | version (`1`) |
+| 4 | `uint32` | version (`2`) |
 | 8 | `uint32` | part count |
 | 12 | `uint32` | total vertices (all parts) |
 | 16 | `uint32` | total indices (all parts) |
@@ -84,10 +88,30 @@ All values are little-endian. One file holds every part of one model.
 | 48 | `float[3]` | part bounds min x, y, z |
 | 60 | `float[3]` | part bounds max x, y, z |
 
-### Vertex (52 bytes each, `totalVertices` entries, all parts in order)
+### Vertex (56 bytes each, `totalVertices` entries, all parts in order)
 
-`float px, py, pz, nx, ny, nz, u, v, r, g, b, a, emissive` (13 floats).
-Colours are `0..1`; `emissive` adds glow in the fragment shader.
+`float px, py, pz, nx, ny, nz, u, v, r, g, b, a, emissive, material` (14 floats).
+Colours are `0..1`; `emissive` adds glow in the fragment shader; UVs are in
+metres (each texture scales its UVs per material). `material` is an integer id
+stored as a float:
+
+| Id | Material | Texture pair | Textures/m | Roughness | Notes |
+|---|---|---|---|---|---|
+| 0 | none | — | — | 0.46–0.68 | emissive/unlit parts and primitives (procedural grain) |
+| 1 | stone | `wall_stone.jpg` / `_nor` | 0.55 | 0.80 | masonry, plinths, rock-built walls |
+| 2 | plaster | `mat_plaster_diff.jpg` / `mat_plaster_nor.jpg` | 0.45 | 0.86 | rendered walls, pale surfaces |
+| 3 | wood | `mat_wood_diff.jpg` / `mat_wood_nor.jpg` | 0.65 | 0.72 | planks, beams, crates, barrels, fences, tool handles |
+| 4 | roof | `mat_roof_diff.jpg` / `mat_roof_nor.jpg` | 0.55 | 0.74 | slate roof tiles, shingles, awnings |
+| 5 | metal | `mat_metal_diff.jpg` / `mat_metal_nor.jpg` | 0.85 | 0.36 | armour, blades, fittings, lamp frames |
+| 6 | fabric | `mat_fabric_diff.jpg` / `mat_fabric_nor.jpg` | 1.20 | 0.90 | clothing, cloaks, tents, banners, awnings |
+| 7 | leather | `mat_leather_diff.jpg` / `mat_leather_nor.jpg` | 1.25 | 0.62 | skin, boots, belts, packs, hide |
+| 8 | bark | `mat_bark_diff.jpg` / `mat_bark_nor.jpg` | 0.85 | 0.80 | trunks, branches, roots |
+| 9 | leaves | `mat_leaves_diff.jpg` / `mat_leaves_nor.jpg` | 0.55 | 0.78 | foliage, grass blades; wind sway + backlit translucency |
+| 10 | rock | `mat_rock_diff.jpg` / `mat_rock_nor.jpg` | 0.40 | 0.85 | boulders, stone outcrops |
+| 11 | dirt | `mat_dirt_diff.jpg` / `mat_dirt_nor.jpg` | 0.45 | 0.92 | soil banks (`DI_FLAG_TEXTURED` ground path) |
+
+Builders set `mat=` on primitives; when omitted, `model_kit.classify_material`
+derives an id from the vertex colour.
 
 ### Index (`uint32` each, `totalIndices` entries, all parts in order)
 
@@ -109,8 +133,8 @@ Part-local vertex indices (`0 .. part.vertexCount-1`). Parts have at most
 
 ## Content coverage
 
-The manifest holds **514 models / 674 parts / 279,065 vertices / 257,054
-triangles** (18 MB, 514 `.dmesh` files + `manifest.json`), one dedicated model
+The manifest holds **524 models / 684 parts / 467,406 vertices / 477,232
+triangles** (32 MB, 524 `.dmesh` files + `manifest.json`), one dedicated model
 per content entry. Every model has its own geometry: builders vary structure
 and detail per entity id (gem cut, creature markings/crest/proportions,
 weapon and rod fittings, building kit, vehicle cargo, node cluster, character
@@ -126,7 +150,7 @@ belt charm), so no two `.dmesh` files share the same vertex geometry.
 | Weapons | `weapon:<id>` | 90 | 90 |
 | Tools | `tool:<id>` | 21 | 21 (20 + the opening `tool:shovel`) |
 | Fishing rods | `rod:<id>` | 12 | 12 |
-| Props | `prop:<id>` | 25 | 25 (15 + 10 opening camp/town props) |
+| Props | `prop:<id>` | 35 | 35 (15 + 10 opening camp/town props + 10 world-dressing props) |
 | Town NPCs | `townnpc:<id>` | 5 | 5 (humanoid rig: mara, aldric, brann, vex, elowen) |
 | Opening mobs | `mob:<id>` | 2 | 2 (`mob:boar`, `mob:scavenger`) |
 | Resource nodes | `node:<id>` | 30 | 30 |
@@ -140,16 +164,18 @@ belt charm), so no two `.dmesh` files share the same vertex geometry.
 
 Props cover the 8 procedural prop ids (`boulder`, `crystal_cluster`, `pine`,
 `pillar`, `crate`, `glowcap`, `ruin_wall`, `obelisk`), the 7 runtime props
-(`shrine`, `banner`, `chest`, `brazier`, `portal`, `gold_coin`, `loot_bundle`)
-and the 10 opening props (`camp_tent`, `camp_crate`, `signpost`,
+(`shrine`, `banner`, `chest`, `brazier`, `portal`, `gold_coin`, `loot_bundle`),
+the 10 opening props (`camp_tent`, `camp_crate`, `signpost`,
 `training_dummy`, `path_marker`, `dig_mound`, `dig_hole`, `town_gate`,
-`town_well`, `town_lantern`).
+`town_well`, `town_lantern`) and the 10 world-dressing props (`grass_tuft`,
+`flowers`, `bush`, `tree_oak`, `tree_birch`, `rock_small`, `fence`, `barrel`,
+`crate_stack`, `lantern_post`).
 
 ## Opening slice models (Oakhaven)
 
 The new-player opening slice (`assets/data/opening.json`) adds 26 bespoke
 models, all built by dedicated code in `tools/model_town.py`,
-`tools/model_world.py`, `tools/model_builders.py` and `tools/build_models.py`:
+`tools/model_world.py`, `tools/model_hero.py` and `tools/build_models.py`:
 
 - **8 town buildings** (`building:town_*`, built by `build_town_building`): the
   columned `town_hall` with clock tower, the twin-awning `town_market`, the
@@ -158,24 +184,32 @@ models, all built by dedicated code in `tools/model_town.py`,
   `town_archive` with telescope, two distinct cottages (`town_house_a` timber
   and plaster with dormer, `town_house_b` low stone with thatch hip roof and
   porch) and the three-bay `town_stable` with hay loft and weather vane.
-- **5 town NPCs** (`townnpc:<id>`): full humanoid rigs with distinct spec
-  colours, headgear, shoulders and packs for Mara the vendor, Aldric the
-  warden, Brann the crafter, Vex the mechanic and Elowen the lore keeper.
-- **2 tutorial mobs** (`mob:boar`, `mob:scavenger`): single-part creature
-  models built by `build_creature` with their own family, colour and seed.
+- **5 town NPCs** (`townnpc:<id>`): full detailed humanoid rigs
+  (`build_humanoid`) with distinct spec colours, headgear, shoulder styles,
+  packs, belt gear and faces for Mara the vendor, Aldric the warden, Brann the
+  crafter, Vex the mechanic and Elowen the lore keeper.
+- **2 tutorial mobs** (`mob:boar`, `mob:scavenger`): bespoke single-part
+  creature models built by `build_opening_mob` (armoured boar with bristle
+  mane, snout, tusks and cloven hooves; plumed scavenger with layered wings,
+  curved neck, two-part beak and talons).
 - **10 props** (`prop:camp_tent` … `prop:town_lantern`) plus the
   **`tool:shovel`** the player holds while digging soil mounds.
 
 `scripts/check_models.py` requires every one of these ids and the existing
-geometry-uniqueness rule covers them: no two of the 514 models share the same
+geometry-uniqueness rule covers them: no two of the 524 models share the same
 vertex geometry.
 
 ### Dedicated models vs fallback
 
 - **Dedicated models:** every entity listed above, i.e. all current content:
   player, all 12 classes, all enemies, all bosses, faction NPCs, all 90
-  weapons, 20 tools, 12 rods, 15 props, 30 resource nodes, 12 gems, 120
-  structures, 18 vehicles, 6 ship stages, 48 pets, 60 animals and 30 quarry.
+  weapons, 21 tools, 12 rods, 35 props, 30 resource nodes, 12 gems, 128
+  structures, 18 vehicles, 6 ship stages, 48 pets, 60 animals, 30 quarry.
+  All humanoids share the detailed 6-part `build_humanoid` rig (layered
+  cuirass/tassets/tabard, pauldrons, helmet/hood/hat/crown/horns/etc. headgear,
+  face with eyes/brows/nose/mouth/ears, articulated arms with bracers and
+  gauntlets, armoured legs with boots, backpack/tool belt/weapon) with specs
+  that distinguish every archetype's silhouette and colour language.
   Runtime instances for these use model part meshes (`mesh >= 64`), including
   the third-person and first-person held weapon/tool, articulated characters,
   placed structures, pickups, chests, shrines, banners, portals, gathering
@@ -188,16 +222,43 @@ vertex geometry.
 - **Not modeled (no content key):** spots/tracks (fishing spots, hunting
   tracks) and combat/ability effects stay procedural primitives.
 
-## Dead 2D sprites removed
+## Model materials in the shader
 
-The 35 unused sprite PNGs (`hero_*`, `enemy_*`, `boss_*`, `prop_*`) were
-deleted from `assets/art/`. The six surface slots the Metal renderer samples are
-now seamless CC0 Poly Haven photo-scan PBR pairs: `ground_verdant.jpg`,
-`ground_ashen.jpg`, `ground_crypt.jpg`, `ground_frozen.jpg`, `ground_sky.jpg`
-and `wall_stone.jpg`, each with a matching `*_nor.jpg` tangent-space normal map
-(leafy_grass, burned_ground_01, mossy_rock, snow_02, sandstone_cracks,
-castle_wall_slates). `GameRenderer` binds the diffuse at texture 0 and the
-normal map at texture 1 for each slot. No code references the removed sprites.
+`GameRenderer` binds the art pairs once per frame: ground slots at fragment
+textures 0 (albedo) and 1 (normal), the 11 material pairs as arrays at
+textures 2..12 (albedo) and 13..23 (normal), in the material-id order of the
+table above. `Shaders.metal` `VertexIn` carries `material [[attribute(5)]]`
+(offset 52 of the 56-byte vertex); `fragment_instanced` selects the pair by
+material id for vertices with `material > 0.5`, samples with metre UVs times
+the per-material scale, multiplies the vertex palette by the texture's chroma
+and luminance detail, applies the normal map and per-material roughness and
+specular strength, then feeds the same hemisphere ambient, sun light, warm
+hero light, fog, ACES tonemap and gamma as the ground. Foliage (material 9)
+also sways in `vertex_instanced` with a two-frequency gust driven by scene
+time, instance phase and local height, and receives backlit translucency so
+its brightness follows the sun colour.
+
+## World dressing and shaped terrain
+
+`GameRuntime::rebuildWorldGeometry` splits every 8 m chunk cell into 2x2 4 m
+sub-tiles. Each sub-tile is a bilinear patch fitted to the height field
+corners (`DI_FLAG_GROUND_SLOPE` with slope terms in `pad1..pad3`), displaced
+in `vertex_instanced`, so the ground follows slopes, mounds and cliff edges.
+Soil columns sit under each cell. Dressing is scattered per 8 m cell by a
+deterministic hash with biome-density tables (verdant/forest high grass,
+flowers, bushes and trees; frozen sparse grass and more rock; ashen heavy
+rock; crypt sparse scrub; sky mixed), skipped in water and around Oakhaven;
+the opening layout also places fence runs, lantern posts, barrels and crates.
+
+## Surface art
+
+The 35 unused sprite PNGs were deleted from `assets/art/`. The art directory
+now holds seamless CC0 Poly Haven photo-scan PBR pairs: six ground/wall slots
+(`ground_verdant`, `ground_ashen`, `ground_crypt`, `ground_frozen`,
+`ground_sky`, `wall_stone`) and ten model materials (`mat_wood`, `mat_roof`,
+`mat_plaster`, `mat_metal`, `mat_fabric`, `mat_leather`, `mat_bark`,
+`mat_leaves`, `mat_rock`, `mat_dirt`), each with `_nor` tangent-space normal
+maps. Poly Haven assets are CC0; the files are committed in `assets/art/`.
 
 ## Verification
 
@@ -208,7 +269,9 @@ two models with identical geometry.
 - `sh scripts/ci/models.sh` — runs the pipeline and asserts determinism, then
   runs the coverage check. Wired as the `models` job in CI.
 - `tests/core_verify.cpp` and `tests/abi_verify.cpp` assert the booted model
-  registry (514 models, category counts, valid parts/indices), that runtime
-  frames contain model-part instances, and that boot fails loudly when a
-  content entry has no model or a model file is missing.
+  registry (524 models, category counts, valid parts/indices/materials), that
+  the hero has six detailed rig parts, the opening mobs are distinct models,
+  the terrain emits 4 m slope-flagged sub-tiles with dressing instances, that
+  runtime frames contain model-part instances, and that boot fails loudly when
+  a content entry has no model or a model file is missing.
 - `GameRuntime` boot fails by name on any missing or invalid model library.

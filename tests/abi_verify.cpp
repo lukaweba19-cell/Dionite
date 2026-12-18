@@ -165,7 +165,7 @@ int main() {
 
     // ---- generated 3D model library (assets/models) ----------------------
     const int modelCount = dionite_model_count();
-    check(modelCount == 514, "model library exposes 514 generated models");
+    check(modelCount == 524, "model library exposes 524 generated models");
     check(dionite_model_find("player") >= 0, "model lookup resolves the player");
     const int crusaderIdx = dionite_model_find("class:crusader");
     check(crusaderIdx >= 0, "model lookup resolves class:crusader");
@@ -214,12 +214,15 @@ int main() {
         for (uint32_t index : idx) {
             if (index >= verts.size()) inRange = false;
         }
+        bool matsOk = true;
         for (const auto& v : verts) {
             if (v.py < minY) minY = v.py;
             if (v.py > maxY) maxY = v.py;
+            if (v.material < 0.f || v.material > 11.f) matsOk = false;
         }
         check(inRange, "model indices stay inside the vertex buffer");
         check(maxY - minY > 0.1f, "model part has real world scale");
+        check(matsOk, "model vertices carry valid material ids through the 56-byte ABI vertex");
     }
 
     const int recipeCount = dionite_audio_recipe_count();

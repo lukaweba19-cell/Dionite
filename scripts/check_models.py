@@ -26,11 +26,11 @@ sys.path.insert(0, str(ROOT / "tools"))
 from model_world import PROP_IDS  # noqa: E402
 
 MAGIC = b"DMSH"
-VERSION = 1
+VERSION = 2
 MESH_BASE = 64
 HEADER = struct.Struct("<4sIIII6fI")        # 48 bytes
 PART_HEADER = struct.Struct("<24s16sII6f")  # 72 bytes
-VERTEX = struct.Struct("<13f")              # 52 bytes
+VERTEX = struct.Struct("<14f")              # 56 bytes (material id)
 INDEX = struct.Struct("<I")
 
 HUMANOID = ("torso", "head", "arm_l", "arm_r", "leg_l", "leg_r")
@@ -146,6 +146,7 @@ def main():
         errors.append(f"manifest file missing on disk: {name}")
 
     mesh_index = 0
+    mat_hist = {}
     shape_owners = {}
     for mid, row in by_id.items():
         path = MODELS / row["file"]
@@ -209,7 +210,10 @@ def main():
                 bad_vertex += 1
                 continue
             shape.update(struct.pack("<6f", *(round(x, 2) for x in vals[0:6])))
-            r, g, b, a, emissive = vals[8:13]
+            r, g, b, a, emissive, material = vals[8:14]
+            if material < -1e-4 or material > 11.0001 or abs(material - round(material)) > 1e-3:
+                bad_vertex += 1
+            mat_hist[int(round(material))] = mat_hist.get(int(round(material)), 0) + 1
             if not (-1e-4 <= r <= 1.0001 and -1e-4 <= g <= 1.0001 and
                     -1e-4 <= b <= 1.0001 and -1e-4 <= a <= 1.0001):
                 bad_vertex += 1
@@ -269,6 +273,10 @@ def main():
     print(f"MODELS OK: {len(rows)} models, {total_parts} parts, "
           f"{total_verts} vertices, {total_tris} triangles, {len(referenced_files)} files "
           f"({summary}); every content entry resolves to a loadable model")
+    from model_kit import MATERIAL_NAMES
+    mats = ", ".join(f"{MATERIAL_NAMES.get(k, str(k))} {v}"
+                     for k, v in sorted(mat_hist.items()))
+    print(f"MATERIALS: {mats}")
     return 0
 
 

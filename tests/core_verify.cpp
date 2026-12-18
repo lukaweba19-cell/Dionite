@@ -2299,7 +2299,7 @@ int main() {
         const dionite::models::Registry* reg = mr.models();
         check(reg != nullptr, "boot attaches the model registry");
         if (reg) {
-            checkf(reg->models.size() == 514,
+            checkf(reg->models.size() == 524,
                    "model library holds %zu models", reg->models.size());
             check(reg->countCategory("player") == 1 && reg->countCategory("class") == 12 &&
                   reg->countCategory("enemy") == 4 && reg->countCategory("boss") == 5 &&
@@ -2308,7 +2308,7 @@ int main() {
             check(reg->countCategory("weapon") == 90 && reg->countCategory("tool") == 21 &&
                   reg->countCategory("rod") == 12 && reg->countCategory("gem") == 12,
                   "item categories cover weapons, tools (incl. shovel), rods and gems");
-            check(reg->countCategory("prop") == 25 && reg->countCategory("node") == 30 &&
+            check(reg->countCategory("prop") == 35 && reg->countCategory("node") == 30 &&
                   reg->countCategory("building") == 128 && reg->countCategory("vehicle") == 18 &&
                   reg->countCategory("ship") == 6 && reg->countCategory("townnpc") == 5 &&
                   reg->countCategory("mob") == 2,
@@ -2317,6 +2317,7 @@ int main() {
                   reg->countCategory("quarry") == 30,
                   "creature categories cover pets, animals and quarry");
             bool allValid = true;
+            bool materialSeen[12] = { false };
             int32_t expectedMesh = dionite::models::kMeshBase;
             for (const auto& m : reg->models) {
                 if (m.parts.empty() || m.vertexCount <= 0 || m.triangleCount <= 0) allValid = false;
@@ -2331,12 +2332,36 @@ int main() {
                             !std::isfinite(v.emissive)) allValid = false;
                         if (v.r < 0.f || v.r > 1.f || v.g < 0.f || v.g > 1.f ||
                             v.b < 0.f || v.b > 1.f) allValid = false;
+                        const int mid = (int)(v.material + 0.5f);
+                        if (v.material < 0.f || v.material > 11.f || mid < 0 || mid > 11 ||
+                            std::fabs(v.material - (float)mid) > 0.001f) allValid = false;
+                        else materialSeen[mid] = true;
                     }
                 }
             }
             checkf(allValid && expectedMesh == dionite::models::kMeshBase + reg->partCount,
-                   "all %d model parts have valid buffers, colours and in-range indices",
+                   "all %d model parts have valid buffers, colours, materials and in-range indices",
                    reg->partCount);
+            check(materialSeen[3] && materialSeen[4] && materialSeen[5] && materialSeen[6] &&
+                  materialSeen[7] && materialSeen[8] && materialSeen[9] && materialSeen[10],
+                  "models use wood, roof, metal, fabric, leather, bark, leaves and rock materials");
+            const dionite::models::Model* heroModel = reg->find("player");
+            auto partVerts = [](const dionite::models::Model* m, const char* role) -> size_t {
+                if (!m) return 0;
+                for (const auto& pp : m->parts)
+                    if (pp.role == role) return pp.vertices.size();
+                return 0;
+            };
+            check(heroModel && heroModel->parts.size() == 6 &&
+                  partVerts(heroModel, "head") >= 200 && partVerts(heroModel, "torso") >= 500 &&
+                  partVerts(heroModel, "arm_r") >= 200 && partVerts(heroModel, "leg_l") >= 200,
+                  "hero model has six detailed articulated parts with face and limb geometry");
+            const dionite::models::Model* boarModel = reg->find("mob:boar");
+            const dionite::models::Model* scavModel = reg->find("mob:scavenger");
+            check(boarModel && scavModel && boarModel->vertexCount >= 1000 &&
+                  scavModel->vertexCount >= 1000 &&
+                  boarModel->vertexCount != scavModel->vertexCount,
+                  "opening mobs are distinct detailed models, not recoloured copies");
         }
 
         // A content entry whose model is gone must fail boot by name, not fall back.
@@ -2446,8 +2471,8 @@ int main() {
         wr.resize(1707, 960);
         wr.boot(saveDir + "/ws2_mesh", 0, waterSeed, false);
         wr.enterOpenWorld();
-        check(wr.openWorldMode() && wr.worldMeshCount() == 25 * 8 * 8,
-              "loaded chunks produce outdoor terrain meshes through the instance stream");
+        check(wr.openWorldMode() && wr.worldMeshCount() == 25 * 8 * 8 * 4,
+              "loaded chunks produce 4 m outdoor terrain sub-tiles through the instance stream");
         DICamera weatherCam{};
         check(wr.fillCamera(weatherCam) && std::isfinite(weatherCam.fogDensity) &&
               weatherCam.fogDensity > 0.f && wr.currentWeather() >= 0 &&
@@ -2470,6 +2495,44 @@ int main() {
                 q.mesh != DI_MESH_QUAD) finiteMesh = false;
         }
         check(finiteMesh, "every outdoor terrain cell is a finite ground quad");
+        bool slopeFlag = true, shapeSeen = false;
+        for (const auto& q : wr.worldSurfaceInstances()) {
+            if ((q.flags & DI_FLAG_GROUND_SLOPE) == 0u) slopeFlag = false;
+            if (std::fabs(q.pad1) + std::fabs(q.pad2) + std::fabs(q.pad3) > 0.01f) shapeSeen = true;
+        }
+        check(slopeFlag && shapeSeen,
+              "terrain sub-tiles carry bilinear slope terms so the ground follows the height field");
+        {
+            int dressingModels = 0;
+            const DIInstance* dall = wr.instanceData(op, tr, add);
+            const int32_t dcount = op + tr + add;
+            if (dall && wr.models()) {
+                const int32_t base = dionite::models::kMeshBase;
+                for (int32_t i = 0; i < dcount; ++i) {
+                    if ((int32_t)dall[i].mesh < base) continue;
+                    const auto* part = wr.models()->partForMesh((int32_t)dall[i].mesh);
+                    if (!part) continue;
+                    const int32_t mi = (int32_t)dall[i].mesh - base;
+                    if (mi >= 0 && mi < (int32_t)wr.models()->byMesh.size()) {
+                        const auto& pr = wr.models()->byMesh[(size_t)mi];
+                        if (pr.first >= 0 && pr.first < (int32_t)wr.models()->models.size()) {
+                            const std::string& id = wr.models()->models[(size_t)pr.first].id;
+                            if (id == "prop:grass_tuft" || id == "prop:bush" ||
+                                id == "prop:tree_oak" || id == "prop:tree_birch" ||
+                                id == "prop:rock_small" || id == "prop:flowers" ||
+                                id == "prop:pine" || id == "prop:boulder" ||
+                                id == "prop:fence" || id == "prop:lantern_post" ||
+                                id == "prop:barrel" || id == "prop:crate_stack") {
+                                ++dressingModels;
+                            }
+                        }
+                    }
+                }
+            }
+            checkf(dressingModels >= 20,
+                   "open world scatters %d wind-animated foliage, tree and rock dressing instances",
+                   dressingModels);
+        }
 
         // Water across a seam: both sides of a shared chunk boundary have
         // water quads at the one JSON water level, with overlap at the seam.

@@ -1,12 +1,12 @@
 {
  "format": "dionite-models-v1",
- "version": 1,
+ "version": 2,
  "generator": "tools/build_models.py",
  "meshBase": 64,
- "modelCount": 514,
- "partCount": 674,
- "vertexCount": 279065,
- "triangleCount": 257054,
+ "modelCount": 524,
+ "partCount": 684,
+ "vertexCount": 467406,
+ "triangleCount": 477232,
  "categories": {
   "animal": 60,
   "boss": 5,
@@ -19,7 +19,7 @@
   "npc": 5,
   "pet": 48,
   "player": 1,
-  "prop": 25,
+  "prop": 35,
   "quarry": 30,
   "rod": 12,
   "ship": 6,
@@ -2476,6 +2476,116 @@
    "id": "prop:town_lantern",
    "category": "prop",
    "file": "prop_town_lantern.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:grass_tuft",
+   "category": "prop",
+   "file": "prop_grass_tuft.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:flowers",
+   "category": "prop",
+   "file": "prop_flowers.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:bush",
+   "category": "prop",
+   "file": "prop_bush.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:tree_oak",
+   "category": "prop",
+   "file": "prop_tree_oak.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:tree_birch",
+   "category": "prop",
+   "file": "prop_tree_birch.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:rock_small",
+   "category": "prop",
+   "file": "prop_rock_small.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:fence",
+   "category": "prop",
+   "file": "prop_fence.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:barrel",
+   "category": "prop",
+   "file": "prop_barrel.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:crate_stack",
+   "category": "prop",
+   "file": "prop_crate_stack.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:lantern_post",
+   "category": "prop",
+   "file": "prop_lantern_post.dmesh",
    "parts": [
     {
      "name": "main",
