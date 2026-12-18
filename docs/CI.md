@@ -54,6 +54,19 @@ as an artifact. Run `49736745189` passed both profiles: the small phone logged
 card, the large phone logged `cols=4 rows=3 content=380` with all twelve cards
 visible, and both saved `version=5 classId=11` with an empty `crash.log`.
 
+After the UI test, the large-phone profile also captures close-up model
+previews from the running app: it terminates the game, relaunches it with
+`SIMCTL_CHILD_DIONITE_PREVIEW=hero` and then `=boar` (the app skips auth and
+class select, boots the crusader in the opening camp, pauses the simulation and
+frames the hero or a spawned opening boar through the runtime's
+`startModelPreview` / `dionite_model_preview` path), waits up to 150 s for the
+`Model preview active: <name> mode=N` log marker, lets the renderer settle for
+8 s and saves `05-hero-closeup.png` / `06-boar-closeup.png` via
+`simctl io screenshot`. The `checks.txt` file asserts each screenshot exists
+and is larger than 20 KB, that the preview log marker appeared, and that no
+preview crash log was written. The evidence branch and artifact carry both
+screenshots and the per-preview logs.
+
 ## Verification status
 
 The WS14 pass (skill verbs, open-world population, authored campaign layouts)

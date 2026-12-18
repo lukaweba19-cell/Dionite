@@ -23,7 +23,9 @@ from model_builders import _hash  # noqa: E402
 from model_builders import (BEAST_ROLES, HUMANOID_ROLES, build_beast,  # noqa: E402
                             build_rod, build_shovel, build_tool, build_weapon)
 from model_hero import build_humanoid, build_opening_mob  # noqa: E402
+from model_import import find_override  # noqa: E402
 from model_kit import Part  # noqa: E402
+from model_sculpt import build_sculpted_boar, build_sculpted_hero  # noqa: E402
 from model_town import build_town_building  # noqa: E402
 from model_world import (CREATURE_KINDS, FAMILY_COLORS, PROP_IDS,  # noqa: E402
                          build_building, build_creature, build_gem_model,
@@ -32,6 +34,7 @@ from model_world import (CREATURE_KINDS, FAMILY_COLORS, PROP_IDS,  # noqa: E402
 ROOT = HERE.parent
 DATA = ROOT / "assets" / "data"
 OUT = ROOT / "assets" / "models"
+OVERRIDES = ROOT / "assets" / "models_src"  # authored .obj/.gltf/.glb overrides
 MESH_BASE = 64  # DI_MODEL_MESH_BASE in src/Game/Snapshot.h
 DMESH_VERSION = 2
 MAGIC = b"DMSH"
@@ -283,14 +286,28 @@ def main():
     ship_ids = re.findall(r'add\("(ship_[a-z_]+)"', ship_src)
 
     models = []  # (id, category, [Part])
+    overrides = []  # (id, source file)
 
     def add(mid, category, parts):
+        # Authored models in assets/models_src take priority over the built-in
+        # builder for the same model id (see tools/model_import.py).
+        over_parts, over_src = find_override(mid, OVERRIDES)
+        if over_parts:
+            models.append((mid, category, over_parts))
+            overrides.append((mid, over_src.name))
+            return
         models.append((mid, category, parts))
 
-    add("player", "player", build_humanoid(PLAYER_SPEC, "player"))
+    # Reference sculpted models: the hero (player + default Crusader class)
+    # and the opening boar use the smooth-mesh pipeline; every other model
+    # keeps its existing builder until it is hand-rebuilt the same way.
+    add("player", "player", build_sculpted_hero(PLAYER_SPEC, "player"))
     for row in classes:
         cid = row["id"]
-        add(f"class:{cid}", "class", build_humanoid(CLASS_SPECS[cid], f"class:{cid}"))
+        if cid == "crusader":
+            add(f"class:{cid}", "class", build_sculpted_hero(CLASS_SPECS[cid], f"class:{cid}"))
+        else:
+            add(f"class:{cid}", "class", build_humanoid(CLASS_SPECS[cid], f"class:{cid}"))
 
     for row in catalogues["enemyArchetypes"]:
         eid = row["id"]
@@ -348,7 +365,8 @@ def main():
         add(f"townnpc:{nid}", "townnpc", build_humanoid(TOWN_NPC_SPECS[nid], f"townnpc:{nid}"))
     for row in opening["mobs"]:
         mid = str(row["id"])
-        add(f"mob:{mid}", "mob", build_opening_mob(mid))
+        parts = build_sculpted_boar() if mid == "boar" else build_opening_mob(mid)
+        add(f"mob:{mid}", "mob", parts)
 
     def creature_parts(family, variant, size, row):
         color = FAMILY_COLORS.get(family, "#8a8a94")
@@ -410,6 +428,10 @@ def main():
           f"{total_verts} vertices, {total_tris} triangles -> {OUT.relative_to(ROOT)}")
     for category, count in sorted(cats.items()):
         print(f"  {category:9s} {count}")
+    if overrides:
+        print(f"IMPORTED OVERRIDES: {len(overrides)} from {OVERRIDES.relative_to(ROOT)}")
+        for mid, src in overrides:
+            print(f"  {mid} <- {src}")
 
 
 if __name__ == "__main__":

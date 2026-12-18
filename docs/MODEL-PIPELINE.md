@@ -28,9 +28,14 @@ Pipeline files:
 | `tools/model_hero.py` | Detailed humanoid builder (`build_humanoid`: face, layered clothing/armour, shaped limbs, gear) and bespoke opening mobs (`build_opening_mob`) |
 | `tools/model_world.py` | Props (incl. foliage, rocks, fences, barrels, crates, lantern posts), resource nodes, gems, buildings, vehicles, ship stages and creatures (pets/animals/quarry) |
 | `tools/model_town.py` | Eight bespoke Oakhaven town buildings |
-| `tools/build_models.py` | Reads the content packs, builds every model and writes `.dmesh` + `manifest.json` |
+| `tools/model_smooth.py` | Smooth-mesh toolkit: `lathe`, `loft`, `sweep`, `torus`, `ellipsoid`, Catmull-Rom spines, `subdivide` (Catmull-Clark), `warp`/`xform_geo`/`mirror_x`/`merge_geo`, and `bake()` (smooth or crease-split normals, metre UVs, vertex shading, material id) |
+| `tools/model_import.py` | External model importer: OBJ (+MTL) and glTF/GLB (`load_obj_parts`, `load_gltf_parts`, `load_parts`) plus `find_override()` for per-model source overrides |
+| `tools/model_sculpt.py`, `tools/model_sculpt_hero.py`, `tools/model_sculpt_boar.py` | Hand-sculpted reference models: the heroic knight (`player`, `class:crusader`) and the opening `mob:boar` |
+| `assets/models_src/` | Optional authored-model overrides: `<slug>.obj`/`.glb`/`.gltf` + optional `<slug>.json` sidecar (directory is created on demand) |
+| `tools/build_models.py` | Reads the content packs, applies any authored override, builds every model and writes `.dmesh` + `manifest.json` |
 | `scripts/check_models.py` | Coverage check: enumerates every content entry and asserts its model exists, loads and carries the right parts |
-| `scripts/ci/models.sh` | CI stage: determinism check + coverage check (job `models` in `ci.yml`) |
+| `scripts/ci/model_pipeline.py` | Self-test: smooth toolkit winding/smoothness, OBJ/GLB round trip and override lookup, hero + boar reference-model thresholds |
+| `scripts/ci/models.sh` | CI stage: determinism check + coverage check + pipeline self-test (job `models` in `ci.yml`) |
 
 ## Model library and runtime loading
 
@@ -118,6 +123,67 @@ derives an id from the vertex colour.
 Part-local vertex indices (`0 .. part.vertexCount-1`). Parts have at most
 65,535 vertices so the host can widen to 16-bit index buffers.
 
+## Smooth sculpt route, importer and reference models
+
+Alongside the primitive kit (`tools/model_kit.py`), models can be authored as
+raw smooth geometry with `tools/model_smooth.py`:
+
+- **Curved surfaces:** `lathe` (revolved profiles with Catmull-Rom
+  `smooth_profile`), `loft` (superellipse or custom `section_fn(t)` swept along
+a Catmull-Rom spine), `sweep` (variable-radius tubes along splines), `torus`,
+`ellipsoid` and Catmull-Clark `subdivide`. Geometry is warped with `warp`
+(folds, pleats, muscle/belly volumes, hand-sculpted faces) and placed with
+`xform_geo`/`mirror_x`/`merge_geo`.
+- **Baking:** `bake()` turns raw geometry into the 56-byte vertex stream with
+  position-keyed smooth normals by default, optional `crease_deg` split
+  normals, metre-scale UVs and a `color_fn(x, y, z)` vertex gradient so
+  creases and highlights live in the mesh shading. It accepts quad/n-gon cages
+  (for example straight from `subdivide`) and fan-triangulates them.
+- **Reference sculpts:** `tools/model_sculpt_hero.py` hand-builds the hero as
+  six rig parts: warped lathe breastplate with keel, emblem and gorget;
+lofted pauldrons; a swept pleated cloak and mantle cowl; belt, buckle and
+pouches; pleated tunic skirt, tassets and tabards; a sculpted face (nose,
+  brow, eyes, ears, moustache, beard) inside an open-face helmet with cheek
+  and nasal guards and a crest fin; lofted sleeves, couter, ridged vambraces
+  and gloved hands with fingers; cuisses, knee cops, greaves and turned boots
+  with straps. `tools/model_sculpt_boar.py` builds the boar's humped lofted
+  body with belly sag, haunches, shoulder masses, a lofted head with nose disc,
+  nostrils, lips, jaw, curved tusks, eyes with lids and brows, ears, a layered
+  bristle mane and tail tuft, four jointed legs with calloused knees and
+  cloven two-toe hooves with dewclaws, plus a studded leather collar and
+  brass medallion. `build_models.py` uses these builders for `player`,
+  `class:crusader` and `mob:boar`; the other 521 models keep the existing
+  builders and rigs.
+- **Primitive shapes still come from the kit** for the other 521 models; the
+  reference models keep the same rig roles (`torso`, `head`, `arm_l`, `arm_r`,
+  `leg_l`, `leg_r` for the hero; single `main` part for the boar), so the
+  runtime's walk/attack/cast/hop/lunge/bite animation hooks are unchanged.
+
+### Loading models authored outside the kit
+
+`tools/model_import.py` imports OBJ and glTF/GLB files directly into the same
+`(verts, indices)` 14-float vertex stream:
+
+- **OBJ:** `v`, `vt`, `vn`, triangle/quad/n-gon `f` (positive or negative
+  indices), `o`/`g` groups, `usemtl` and basic `mtllib` colours.
+- **glTF 2.0 / GLB:** node hierarchy with matrix or TRS transforms into model
+  space, indexed/non-indexed triangle, strip and fan primitives, POSITION /
+  NORMAL / TEXCOORD_0, all index component types, per-material
+  `baseColorFactor` and material names; external, data-URI and embedded GLB
+  buffers.
+- **Rig roles:** group/node/mesh names matching a rig role (`torso`, `head`,
+  `arm_l`, `arm_r`, `leg_l`, `leg_r`, `leg_bl`, `leg_br`, `main`) become parts
+  with that role, so imported humanoids and beasts animate through the
+  existing runtime rig. Other names fall into `main`.
+
+To replace a model in the build, drop `assets/models_src/<slug>.(obj|glb|gltf)`
+where `<slug>` is the model id with non-alphanumerics replaced by `_`
+(`class:crusader` → `class_crusader`, `mob:boar` → `mob_boar`). An optional
+`<slug>.json` sidecar can set `color`, `material`, `scale`, `unitsToMetres`,
+`offset` and `rotate` (radians). `tools/build_models.py` checks for an
+override for every model id before running the built-in builders and prints
+an `IMPORTED OVERRIDES` summary.
+
 ## Rig conventions
 
 - Humanoid models (player, 12 classes, enemies `grunt`/`brute`/`ranged`,
@@ -125,16 +191,20 @@ Part-local vertex indices (`0 .. part.vertexCount-1`). Parts have at most
   `leg_l`, `leg_r`. Pivots: torso at the waist, head at the neck, arms at the
   shoulders (geometry hangs to about -0.62), legs at the hips (hang to -0.80).
   The runtime places each part with walk stride, bob, attack thrust, cast arm
-  raise and tool swing offsets.
+  raise and tool swing offsets. `player` and `class:crusader` use the smooth
+  reference sculpt; the other humanoids use `build_humanoid`.
 - Beast model (`enemy:stalker`): 6 parts `torso`, `head`, `leg_l`, `leg_r`
   (front hips), `leg_bl`, `leg_br` (rear hips), legs hang to -0.50.
 - All other models are a single part named `main` with role `main`, base at
   y = 0 (ground) and real-world scale (about 1 unit = 1 metre).
+- `mob:boar` is the sculpted single-part reference beast (role `main`, 23k
+  verts); its hop, lunge and bite effects still drive the whole part in the
+  runtime.
 
 ## Content coverage
 
-The manifest holds **524 models / 684 parts / 465,495 vertices / 474,382
-triangles** (32 MB, 524 `.dmesh` files + `manifest.json`), one dedicated model
+The manifest holds **524 models / 684 parts / 558,788 vertices / 633,786
+triangles** (39 MB, 524 `.dmesh` files + `manifest.json`), one dedicated model
 per content entry. Every model has its own geometry: builders vary structure
 and detail per entity id (gem cut, creature markings/crest/proportions,
 weapon and rod fittings, building kit, vehicle cargo, node cluster, character
@@ -188,10 +258,11 @@ models, all built by dedicated code in `tools/model_town.py`,
   (`build_humanoid`) with distinct spec colours, headgear, shoulder styles,
   packs, belt gear and faces for Mara the vendor, Aldric the warden, Brann the
   crafter, Vex the mechanic and Elowen the lore keeper.
-- **2 tutorial mobs** (`mob:boar`, `mob:scavenger`): bespoke single-part
-  creature models built by `build_opening_mob` (armoured boar with bristle
-  mane, snout, tusks and cloven hooves; plumed scavenger with layered wings,
-  curved neck, two-part beak and talons).
+- **2 tutorial mobs** (`mob:boar`, `mob:scavenger`): the boar is the
+  hand-sculpted reference model from `tools/model_sculpt_boar.py` (humped
+  body, bristle mane, tusks, cloven hooves, studded collar); the plumed
+  scavenger is built by `build_opening_mob` (layered wings, curved neck,
+  two-part beak and talons).
 - **10 props** (`prop:camp_tent` … `prop:town_lantern`) plus the
   **`tool:shovel`** the player holds while digging soil mounds.
 
@@ -205,8 +276,10 @@ vertex geometry.
   player, all 12 classes, all enemies, all bosses, faction NPCs, all 90
   weapons, 21 tools, 12 rods, 35 props, 30 resource nodes, 12 gems, 128
   structures, 18 vehicles, 6 ship stages, 48 pets, 60 animals, 30 quarry.
-  All humanoids share the detailed 6-part `build_humanoid` rig (layered
-  cuirass/tassets/tabard, pauldrons, helmet/hood/hat/crown/horns/etc. headgear,
+  All humanoids share the detailed 6-part humanoid rig (`player` and
+  `class:crusader` use the smooth reference sculpt; the rest use
+  `build_humanoid`: layered clothing, pauldrons, helmet/hood/hat/crown/horns/
+  etc. headgear,
   face with eyes/brows/nose/mouth/ears, articulated arms with bracers and
   gauntlets, armoured legs with boots, backpack/tool belt/weapon) with specs
   that distinguish every archetype's silhouette and colour language.

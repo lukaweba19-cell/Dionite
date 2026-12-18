@@ -2202,10 +2202,66 @@ void GameRuntime::cameraLook(float deltaYawDeg, float deltaPitchDeg) {
 void GameRuntime::toggleCameraView() { camera_.toggleFirstPerson(); }
 bool GameRuntime::firstPersonCamera() const { return camera_.firstPerson(); }
 
+void GameRuntime::startModelPreview(const std::string& which) {
+    if (!bootDone_) return;
+    if (!openingActive_) enterOpening();
+    paused_ = true;
+    enemies_.clear();
+    pickups_.clear();
+    effects_.clear();
+    player_.setPosition(openingSpawn_);
+    camera_ = player::GameCamera();
+    player::CameraConfig& cfg = camera_.config();
+    cfg.fovYRad = 0.95f;
+    cfg.minPitchDeg = -35.f;
+    cfg.maxPitchDeg = 65.f;
+    camera_.applyLook(24.f - camera_.yawDeg(), 6.f - camera_.pitchDeg());
+    if (which == "boar") {
+        previewMode_ = 2;
+        // Place one opening boar on the flat camp ground in front of the
+        // spawn, facing +Z toward the camera.
+        const math::Vec3 pos{ openingSpawn_.x, world_.heightAt(openingSpawn_.x, openingSpawn_.z + 3.1f),
+                              openingSpawn_.z + 3.1f };
+        const OpeningMobDef* def = nullptr;
+        for (const auto& m : openingMobDefs_)
+            if (m.id == "boar") { def = &m; break; }
+        if (!def && !openingMobDefs_.empty()) def = &openingMobDefs_[0];
+        if (def) {
+            spawnOpeningMob(*def, pos, "preview");
+            Enemy& en = enemies_.back();
+            en.e.position = pos;
+            en.e.targetDir = math::Vec3{ 0.f, 0.f, 1.f };
+            en.e.stats.state = combat::AIState::Idle;
+            en.e.stats.speed = 0.f;
+            en.e.stats.aggroRange = 0.f;
+            en.animPhase = 0.35f;
+            en.attackAnim = 0.f;
+        }
+        previewFocus_ = pos;
+        cfg.distance = 3.0f;
+        cfg.pivotHeight = 0.82f;
+    } else {
+        previewMode_ = 1;
+        cfg.distance = 2.25f;
+        cfg.pivotHeight = 0.98f;
+    }
+    followCamera(1.f, true);
+}
+
 // Follow the player with the 3D camera. In the open world the eye is kept
 // above the terrain; in dungeon rooms the orbit arm is pulled in before a wall
 // so the third-person view is never blocked by level geometry.
 void GameRuntime::followCamera(float dt, bool snap) {
+    if (previewMode_ == 1) {
+        camera_.follow(player_.position(), snap ? 1.f : dt, rng_);
+        return;
+    }
+    if (previewMode_ == 2) {
+        camera_.follow(previewFocus_, snap ? 1.f : dt, rng_);
+        const math::Vec3 cp = camera_.position();
+        camera_.clampAboveGround(world_.heightAt(cp.x, cp.z), 0.25f);
+        return;
+    }
     if (snap) camera_.follow(player_.position(), 1.f, rng_);
     else     camera_.follow(player_.position(), dt, rng_);
     if (openWorldMode_) {
@@ -6709,7 +6765,7 @@ void GameRuntime::rebuildInstances() {
     }
 
     // ---- player -----------------------------------------------------------
-    if (!dead_) {
+    if (!dead_ && previewMode_ != 2) {
         const math::Vec3 pp = player_.position();
         math::Vec3 aim = player_.aimDir(); aim.y = 0;
         const float yaw = (aim.length() > 1e-3f) ? std::atan2(aim.x, aim.z) : 0.f;

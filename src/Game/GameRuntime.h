@@ -98,6 +98,12 @@ public:
     void setAbility(int slot, bool pressed);
     void clickToMove(const math::Vec3& world);
     void cameraPan(float deltaDeg);
+    /// Verification showcase: freeze the simulation and frame either the hero
+    /// ("hero") or the opening boar ("boar") in a close-up 3D view. Used by
+    /// the simulator evidence step; normal play never calls it.
+    void startModelPreview(const std::string& which);
+    int modelPreviewMode() const { return previewMode_; }
+
     /// 3D orbit look: rotate the third-person camera (or first-person view).
     void cameraLook(float deltaYawDeg, float deltaPitchDeg);
     /// Switch between the third-person orbit camera and first-person view.
@@ -737,6 +743,8 @@ private:
     // -- Runtime objects ----------------------------------------------------
     player::PlayerController player_;
     player::GameCamera camera_;
+    int previewMode_ = 0;          // 0 off, 1 hero close-up, 2 boar close-up
+    math::Vec3 previewFocus_{};    // boar focus point for preview mode 2
     player::AbilityRegistry soulAbilities_;
     progression::PlayerLoadout loadout_{progression::ClassId::Crusader};
     progression::LoadoutManager loadoutMgr_;

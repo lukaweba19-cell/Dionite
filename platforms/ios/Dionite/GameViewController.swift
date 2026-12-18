@@ -33,6 +33,7 @@ final class GameViewController: UIViewController, MTKViewDelegate {
     private var lastUploadAt: CFTimeInterval = 0
     private var lastSpireBest: Int32 = -1
     private var lastLoggedBridgeError = ""
+    private var previewMode = ""   // "hero" or "boar" when launched by the evidence step
     private var loggedFirstTick = false
     private var loggedFirstAudio = false
     private var loggedFirstFrame = false
@@ -130,6 +131,16 @@ final class GameViewController: UIViewController, MTKViewDelegate {
         AppLog.shared.info("beginSession signedIn=\(GameService.shared.isSignedIn) "
             + "offline=\(GameService.shared.isOfflineMode) saveDir=\(saveDir) "
             + "saveExists=\(DioniteBridge.saveExists(in: saveDir))")
+
+        // Verification showcase: skip auth and class select, boot the crusader
+        // in the opening camp and frame the hero or the boar close up.
+        let requestedPreview = ProcessInfo.processInfo.environment["DIONITE_PREVIEW"] ?? ""
+        if requestedPreview == "hero" || requestedPreview == "boar" {
+            previewMode = requestedPreview
+            AppLog.shared.info("Model preview requested: \(requestedPreview)")
+            boot(classId: 0, hasSave: false)
+            return
+        }
 
         if GameService.shared.isSignedIn {
             showLoading(text: "Restoring your save…")
@@ -276,6 +287,13 @@ final class GameViewController: UIViewController, MTKViewDelegate {
         loggedFirstHud = false
         lastLoggedBridgeError = ""
         lastFrameTime = CACurrentMediaTime()
+        if previewMode.isEmpty == false {
+            let mode = bridge.modelPreview(previewMode)
+            hud.isHidden = true
+            moveStick.isHidden = true
+            menu.isHidden = true
+            AppLog.shared.info("Model preview active: \(previewMode) mode=\(mode)")
+        }
         AppLog.shared.info("Boot OK; starting simulation")
     }
 

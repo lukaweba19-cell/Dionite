@@ -2353,15 +2353,45 @@ int main() {
                 return 0;
             };
             check(heroModel && heroModel->parts.size() == 6 &&
-                  partVerts(heroModel, "head") >= 200 && partVerts(heroModel, "torso") >= 500 &&
-                  partVerts(heroModel, "arm_r") >= 200 && partVerts(heroModel, "leg_l") >= 200,
-                  "hero model has six detailed articulated parts with face and limb geometry");
+                  partVerts(heroModel, "head") >= 3000 && partVerts(heroModel, "torso") >= 8000 &&
+                  partVerts(heroModel, "arm_r") >= 1500 && partVerts(heroModel, "leg_l") >= 2500,
+                  "hero model has six sculpted articulated parts with face and limb geometry");
             const dionite::models::Model* boarModel = reg->find("mob:boar");
             const dionite::models::Model* scavModel = reg->find("mob:scavenger");
-            check(boarModel && scavModel && boarModel->vertexCount >= 1000 &&
+            check(boarModel && scavModel && boarModel->vertexCount >= 18000 &&
                   scavModel->vertexCount >= 1000 &&
                   boarModel->vertexCount != scavModel->vertexCount,
-                  "opening mobs are distinct detailed models, not recoloured copies");
+                  "opening mobs are distinct detailed models, not recoloured copies (boar is the sculpted reference)");
+            // Smooth-mesh proof in the loaded runtime data: the hero and boar
+            // must carry dense, curved, smoothly shaded surfaces, not just the
+            // six axis-aligned face normals of a box-like primitive mesh.
+            auto curvedPart = [](const dionite::models::Part* p) -> bool {
+                if (!p || p->vertices.size() < 3000) return false;
+                std::vector<uint32_t> dirs;
+                dirs.reserve(p->vertices.size());
+                for (const auto& v : p->vertices) {
+                    const float len = std::sqrt(v.nx * v.nx + v.ny * v.ny + v.nz * v.nz);
+                    if (len < 0.98f || len > 1.02f) return false;
+                    const uint32_t x = (uint32_t)std::max(0L, std::min(255L, std::lround(v.nx * 60.f) + 128L));
+                    const uint32_t y = (uint32_t)std::max(0L, std::min(255L, std::lround(v.ny * 60.f) + 128L));
+                    const uint32_t z = (uint32_t)std::max(0L, std::min(255L, std::lround(v.nz * 60.f) + 128L));
+                    dirs.push_back((x << 16) | (y << 8) | z);
+                }
+                std::sort(dirs.begin(), dirs.end());
+                dirs.erase(std::unique(dirs.begin(), dirs.end()), dirs.end());
+                return dirs.size() >= 60;
+            };
+            const dionite::models::Part* heroTorso = nullptr;
+            if (heroModel)
+                for (const auto& pp : heroModel->parts) if (pp.role == "torso") heroTorso = &pp;
+            check(heroTorso && curvedPart(heroTorso),
+                  "hero torso has smooth, curved normals in many directions (sculpted mesh, not a primitive)");
+            check(boarModel && boarModel->parts.size() == 1 && boarModel->parts[0].role == "main" &&
+                  curvedPart(&boarModel->parts[0]),
+                  "boar keeps its single main rig part with a dense curved sculpted surface");
+            const dionite::models::Model* crusModel = reg->find("class:crusader");
+            check(crusModel && crusModel->vertexCount == heroModel->vertexCount,
+                  "class:crusader uses the same sculpted reference hero as player");
         }
 
         // A content entry whose model is gone must fail boot by name, not fall back.

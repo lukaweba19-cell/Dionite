@@ -314,6 +314,40 @@ run_profile() {
         done < "$OUT/$profile-pngs.txt"
     fi
 
+    # Close-up model previews (large phone only): relaunch the already built
+    # app with DIONITE_PREVIEW=hero|boar, wait for the preview log marker, then
+    # capture the running game so the sculpted hero and boar can be inspected.
+    if [ "$profile" = "large" ] && [ "$status" -eq 0 ]; then
+        for pv in hero boar; do
+            if [ "$pv" = "boar" ]; then shot="06-boar-closeup.png"; else shot="05-hero-closeup.png"; fi
+            xcrun simctl terminate "$udid" com.dionite.shatteredwilds >/dev/null 2>&1 || true
+            sleep 1
+            : > "$dir/preview-$pv-launch.txt"
+            env SIMCTL_CHILD_DIONITE_PREVIEW="$pv" xcrun simctl launch "$udid" com.dionite.shatteredwilds \
+                >> "$dir/preview-$pv-launch.txt" 2>&1 || true
+            waited=0
+            while [ "$waited" -lt 150 ]; do
+                if [ -n "$app_data" ] && grep -q "Model preview active: $pv" "$app_data/Documents/Logs/dionite.log" 2>/dev/null; then
+                    break
+                fi
+                sleep 2
+                waited=$((waited + 2))
+            done
+            sleep 8
+            xcrun simctl io "$udid" screenshot "$dir/screenshots/$shot" > "$dir/preview-$pv-shot.txt" 2>&1 || true
+            if [ -n "$app_data" ] && [ -f "$app_data/Documents/Logs/dionite.log" ]; then
+                cp "$app_data/Documents/Logs/dionite.log" "$dir/preview-$pv-dionite.log" 2>/dev/null || true
+            fi
+            if [ -f "$app_data/Documents/Logs/crash.log" ] && grep -q "CRASH" "$app_data/Documents/Logs/crash.log" 2>/dev/null; then
+                cp "$app_data/Documents/Logs/crash.log" "$dir/preview-$pv-crash.log" 2>/dev/null || true
+            fi
+            phase "$profile: model preview $pv captured after ${waited}s"
+            publish_evidence
+            xcrun simctl terminate "$udid" com.dionite.shatteredwilds >/dev/null 2>&1 || true
+            sleep 1
+        done
+    fi
+
     # Crash reports are written asynchronously by ReportCrash; give it a moment
     # and check both the user and system DiagnosticReports directories.
     sleep 5
@@ -421,6 +455,28 @@ sys.exit(0 if ok else 1)
             RESULT_FAIL=1
         fi
     done
+
+    if [ "$profile" = "large" ]; then
+        for pv in hero boar; do
+            if [ "$pv" = "boar" ]; then shot="06-boar-closeup.png"; else shot="05-hero-closeup.png"; fi
+            if [ -f "$dir/screenshots/$shot" ] && [ "$(wc -c < "$dir/screenshots/$shot" | tr -d ' ')" -gt 20000 ]; then
+                echo "OK screenshot: $shot ($(wc -c < "$dir/screenshots/$shot" | tr -d ' ') bytes)" >> "$checks"
+            else
+                echo "FAIL screenshot: $shot missing or too small" >> "$checks"
+                RESULT_FAIL=1
+            fi
+            if grep -q "Model preview active: $pv mode=[12]" "$dir/preview-$pv-dionite.log" 2>/dev/null; then
+                echo "OK log: model preview $pv active" >> "$checks"
+            else
+                echo "FAIL log: model preview $pv never became active" >> "$checks"
+                RESULT_FAIL=1
+            fi
+            if [ -f "$dir/preview-$pv-crash.log" ] && grep -q "CRASH" "$dir/preview-$pv-crash.log"; then
+                echo "FAIL crash during model preview $pv" >> "$checks"
+                RESULT_FAIL=1
+            fi
+        done
+    fi
 
     if [ -f "$dir/app-Info-keys.txt" ] && \
        grep -q "^UIFileSharingEnabled=true$" "$dir/app-Info-keys.txt" && \

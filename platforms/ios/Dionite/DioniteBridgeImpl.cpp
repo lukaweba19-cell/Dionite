@@ -312,6 +312,11 @@ int32_t dionite_camera_first_person(void) noexcept {
     return (g_rt && g_rt->firstPersonCamera()) ? 1 : 0;
 }
 
+int32_t dionite_model_preview(const char* which) noexcept {
+    if (g_rt && which) g_rt->startModelPreview(std::string(which));
+    return g_rt ? g_rt->modelPreviewMode() : 0;
+}
+
 void dionite_interact(void) noexcept { if (g_rt) g_rt->interact(); }
 void dionite_use_potion(void) noexcept { if (g_rt) g_rt->usePotion(); }
 

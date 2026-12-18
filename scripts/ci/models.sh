@@ -33,4 +33,7 @@ PY
 echo "== model coverage check =="
 python3 scripts/check_models.py
 
+echo "== model pipeline self-test (smooth mesh, importer, reference sculpts) =="
+python3 scripts/ci/model_pipeline.py
+
 echo "MODELS OK"

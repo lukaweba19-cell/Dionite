@@ -75,6 +75,9 @@ void dionite_camera_look(float deltaYawDeg, float deltaPitchDeg) DI_NOEXCEPT;
 void dionite_camera_toggle(void) DI_NOEXCEPT;
 // 1 when the first-person camera is active.
 int32_t dionite_camera_first_person(void) DI_NOEXCEPT;
+// Verification showcase: frame the hero ("hero") or the opening boar ("boar")
+// close up with the simulation paused. Returns 1 (hero), 2 (boar) or 0 (off).
+int32_t dionite_model_preview(const char* which) DI_NOEXCEPT;
 void dionite_interact(void) DI_NOEXCEPT;
 void dionite_use_potion(void) DI_NOEXCEPT;
 

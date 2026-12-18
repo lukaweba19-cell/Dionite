@@ -135,6 +135,10 @@ final class DioniteBridge {
     }
     func toggleCameraView() { dionite_camera_toggle() }
     var firstPersonCamera: Bool { dionite_camera_first_person() != 0 }
+    @discardableResult
+    func modelPreview(_ which: String) -> Int32 {
+        which.withCString { dionite_model_preview($0) }
+    }
     func interact() { dionite_interact() }
     func usePotion() { dionite_use_potion() }
 
