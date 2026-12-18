@@ -13,7 +13,7 @@
 // textures are sampled with mirrored world-space UVs. There is no
 // sprite/billboard path.
 //
-// SceneUniforms must match `struct Scene` in Shaders.metal (144 bytes).
+// SceneUniforms must match `struct Scene` in Shaders.metal (208 bytes).
 // ============================================================================
 import Metal
 import MetalKit
@@ -23,6 +23,7 @@ import simd
 
 struct SceneUniforms {
     var viewProj = matrix_identity_float4x4
+    var invViewProj = matrix_identity_float4x4
     var eye: SIMD4<Float> = .zero       // xyz = camera position, w = time
     var sun: SIMD4<Float> = .zero       // xyz = direction to sun, w = intensity
     var sunColor: SIMD4<Float> = .zero  // rgb = sun colour, w = ambient
@@ -209,11 +210,17 @@ final class GameRenderer {
     static let maxInstances = 24_000
 
     /// Surface-atlas order; texture indices in DIInstance.pad0 match this table
-    /// (see src/Game/GameRuntime.cpp; 0..4 ground, 5 wall). All other visible
-    /// objects are 3D meshes and need no texture.
+    /// (see src/Game/GameRuntime.cpp; 0..4 ground, 5 wall). Each slot binds the
+    /// photo-scan diffuse at texture 0 and its tangent-space normal map
+    /// (`<name>_nor.jpg`) at texture 1. All other visible objects are 3D meshes
+    /// and need no texture.
     static let textureNames = [
         "ground_verdant.jpg", "ground_ashen.jpg", "ground_crypt.jpg",
         "ground_frozen.jpg", "ground_sky.jpg", "wall_stone.jpg"
+    ]
+    static let normalNames = [
+        "ground_verdant_nor.jpg", "ground_ashen_nor.jpg", "ground_crypt_nor.jpg",
+        "ground_frozen_nor.jpg", "ground_sky_nor.jpg", "wall_stone_nor.jpg"
     ]
     static let textureSlotCount = textureNames.count
 
@@ -226,10 +233,13 @@ final class GameRenderer {
     private let device: MTLDevice
     private var primitiveMeshes: [Mesh] = []
     private let pipelines: [MTLRenderPipelineState]
+    private let skyPipeline: MTLRenderPipelineState
     private let depthWriteState: MTLDepthStencilState
     private let depthReadState: MTLDepthStencilState
+    private let skyDepthState: MTLDepthStencilState
     private var instanceBuffers: [MTLBuffer] = []
     private let textures: [MTLTexture?]
+    private let normalTextures: [MTLTexture?]
     private let whiteTexture: MTLTexture
     private let artSampler: MTLSamplerState
     private var bufferCursor = 0
@@ -240,7 +250,9 @@ final class GameRenderer {
     init?(device: MTLDevice, pixelFormat: MTLPixelFormat, depthFormat: MTLPixelFormat) {
         guard let library = device.makeDefaultLibrary(),
               let vertexFunction = library.makeFunction(name: "vertex_instanced"),
-              let fragmentFunction = library.makeFunction(name: "fragment_instanced") else {
+              let fragmentFunction = library.makeFunction(name: "fragment_instanced"),
+              let skyVertex = library.makeFunction(name: "vertex_sky"),
+              let skyFragment = library.makeFunction(name: "fragment_sky") else {
             return nil
         }
 
@@ -293,6 +305,18 @@ final class GameRenderer {
         }
         pipelines = built
 
+        // Sky pipeline: full-screen triangle, no depth write, tested as always
+        // so it fills the background before the instanced geometry.
+        let skyDescriptor = MTLRenderPipelineDescriptor()
+        skyDescriptor.vertexFunction = skyVertex
+        skyDescriptor.fragmentFunction = skyFragment
+        skyDescriptor.colorAttachments[0].pixelFormat = pixelFormat
+        skyDescriptor.depthAttachmentPixelFormat = depthFormat
+        guard let builtSky = try? device.makeRenderPipelineState(descriptor: skyDescriptor) else {
+            return nil
+        }
+        skyPipeline = builtSky
+
         let depthDescriptor = MTLDepthStencilDescriptor()
         depthDescriptor.depthCompareFunction = .lessEqual
         depthDescriptor.isDepthWriteEnabled = true
@@ -305,6 +329,13 @@ final class GameRenderer {
         }
         depthWriteState = writeState
         depthReadState = readState
+
+        depthDescriptor.depthCompareFunction = .always
+        depthDescriptor.isDepthWriteEnabled = false
+        guard let skyState = device.makeDepthStencilState(descriptor: depthDescriptor) else {
+            return nil
+        }
+        skyDepthState = skyState
 
         let factories: [() -> MeshData] = [
             MeshFactory.quad, MeshFactory.box, MeshFactory.capsule,
@@ -336,17 +367,21 @@ final class GameRenderer {
             .SRGB: false,
             .generateMipmaps: true
         ]
-        var loadedTextures: [MTLTexture?] = []
-        loadedTextures.reserveCapacity(GameRenderer.textureNames.count)
-        for name in GameRenderer.textureNames {
-            guard let url = artRoot?.appendingPathComponent(name),
-                  let texture = try? textureLoader.newTexture(URL: url, options: textureOptions) else {
-                loadedTextures.append(nil)
-                continue
+        func loadArt(_ names: [String]) -> [MTLTexture?] {
+            var loaded: [MTLTexture?] = []
+            loaded.reserveCapacity(names.count)
+            for name in names {
+                guard let url = artRoot?.appendingPathComponent(name),
+                      let texture = try? textureLoader.newTexture(URL: url, options: textureOptions) else {
+                    loaded.append(nil)
+                    continue
+                }
+                loaded.append(texture)
             }
-            loadedTextures.append(texture)
+            return loaded
         }
-        textures = loadedTextures
+        textures = loadArt(GameRenderer.textureNames)
+        normalTextures = loadArt(GameRenderer.normalNames)
 
         // 1x1 opaque white fallback bound for untextured draws.
         let whiteDescriptor = MTLTextureDescriptor.texture2DDescriptor(
@@ -364,7 +399,7 @@ final class GameRenderer {
         samplerDescriptor.mipFilter = .linear
         samplerDescriptor.sAddressMode = .repeat
         samplerDescriptor.tAddressMode = .repeat
-        samplerDescriptor.maxAnisotropy = 4
+        samplerDescriptor.maxAnisotropy = 8
         guard let sampler = device.makeSamplerState(descriptor: samplerDescriptor) else {
             return nil
         }
@@ -474,6 +509,18 @@ final class GameRenderer {
             return
         }
 
+        // Sky background first: full-screen triangle with no depth write.
+        withUnsafeBytes(of: scene) { raw in
+            if let base = raw.baseAddress {
+                encoder.setVertexBytes(base, length: raw.count, index: 2)
+                encoder.setFragmentBytes(base, length: raw.count, index: 2)
+            }
+        }
+        encoder.setDepthStencilState(skyDepthState)
+        encoder.setRenderPipelineState(skyPipeline)
+        encoder.setCullMode(.none)
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+
         syncModelMeshes()
         let slots = GameRenderer.meshBase + modelPartCount
         let ranges: [(start: Int, end: Int)] = [
@@ -546,6 +593,11 @@ final class GameRenderer {
                     encoder.setFragmentTexture(art, index: 0)
                 } else {
                     encoder.setFragmentTexture(whiteTexture, index: 0)
+                }
+                if let normal = normalTextures[texture] {
+                    encoder.setFragmentTexture(normal, index: 1)
+                } else {
+                    encoder.setFragmentTexture(whiteTexture, index: 1)
                 }
                 encoder.drawIndexedPrimitives(type: .triangle,
                                               indexCount: target.indexCount,

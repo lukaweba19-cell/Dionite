@@ -6248,9 +6248,13 @@ void GameRuntime::rebuildWorldGeometry() {
                                             0.f, groundTexForBiome(biome.id)));
                 // Solid soil column under the surface cell so stepped hills
                 // stay watertight from any third-person camera angle.
+                // Textured cliff sides so stepped hills read as earth and
+                // stone banks instead of flat colour blocks.
                 worldSoil_.push_back(mkInst(wx, h - 10.f, wz, 0.f,
                                             cell + 0.14f, 9.97f, cell + 0.14f,
-                                            riser, 0.02f, DI_MESH_BOX, 0u));
+                                            riser, 0.02f, DI_MESH_BOX,
+                                            DI_FLAG_TEXTURED,
+                                            0.f, groundTexForBiome(biome.id)));
             }
         }
         if (ch.hasWater) {

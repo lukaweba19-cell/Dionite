@@ -42,20 +42,23 @@ private enum EventKind: Int32 {
 // MARK: - Theme
 
 enum Theme {
-    static let void = UIColor(red: 0.020, green: 0.020, blue: 0.020, alpha: 1)
-    static let panel = UIColor(red: 0.063, green: 0.063, blue: 0.078, alpha: 0.94)
-    static let stone = UIColor(red: 0.227, green: 0.212, blue: 0.196, alpha: 1)
-    static let gold = UIColor(red: 0.647, green: 0.522, blue: 0.298, alpha: 1)
-    static let goldBright = UIColor(red: 0.878, green: 0.729, blue: 0.427, alpha: 1)
-    static let textPrimary = UIColor(red: 0.894, green: 0.863, blue: 0.827, alpha: 1)
-    static let textSecondary = UIColor(red: 0.639, green: 0.620, blue: 0.588, alpha: 1)
-    static let textMuted = UIColor(red: 0.431, green: 0.408, blue: 0.384, alpha: 1)
-    static let health = UIColor(red: 0.863, green: 0.149, blue: 0.149, alpha: 1)
-    static let healthDark = UIColor(red: 0.361, green: 0.055, blue: 0.055, alpha: 1)
-    static let resource = UIColor(red: 0.145, green: 0.388, blue: 0.922, alpha: 1)
-    static let resourceDark = UIColor(red: 0.055, green: 0.145, blue: 0.361, alpha: 1)
-    static let xp = UIColor(red: 0.984, green: 0.749, blue: 0.141, alpha: 1)
-    static let danger = UIColor(red: 0.863, green: 0.200, blue: 0.278, alpha: 1)
+    // Modern stylised look: deep blue glass panels, crisp white type and vivid
+    // warm accents. One palette is shared by the HUD, menus and sheets.
+    static let void = UIColor(red: 0.035, green: 0.050, blue: 0.090, alpha: 1)
+    static let panel = UIColor(red: 0.070, green: 0.100, blue: 0.165, alpha: 0.84)
+    static let stone = UIColor(white: 1.0, alpha: 0.16)
+    static let gold = UIColor(red: 1.000, green: 0.720, blue: 0.240, alpha: 1)
+    static let goldBright = UIColor(red: 1.000, green: 0.860, blue: 0.450, alpha: 1)
+    static let textPrimary = UIColor(red: 0.970, green: 0.980, blue: 1.000, alpha: 1)
+    static let textSecondary = UIColor(red: 0.720, green: 0.780, blue: 0.880, alpha: 1)
+    static let textMuted = UIColor(red: 0.480, green: 0.540, blue: 0.640, alpha: 1)
+    static let health = UIColor(red: 1.000, green: 0.280, blue: 0.340, alpha: 1)
+    static let healthDark = UIColor(red: 0.300, green: 0.080, blue: 0.120, alpha: 1)
+    static let resource = UIColor(red: 0.200, green: 0.620, blue: 1.000, alpha: 1)
+    static let resourceDark = UIColor(red: 0.060, green: 0.180, blue: 0.360, alpha: 1)
+    static let xp = UIColor(red: 1.000, green: 0.800, blue: 0.220, alpha: 1)
+    static let danger = UIColor(red: 1.000, green: 0.260, blue: 0.360, alpha: 1)
+    static let fire = UIColor(red: 1.000, green: 0.380, blue: 0.240, alpha: 1)
 
     static func rarity(_ value: Int32) -> UIColor {
         switch value {
@@ -69,20 +72,24 @@ enum Theme {
     }
 
     static func display(_ size: CGFloat) -> UIFont {
-        return UIFont(name: "Georgia-Bold", size: size) ?? UIFont.boldSystemFont(ofSize: size)
+        return UIFont(name: "AvenirNextCondensed-Heavy", size: size)
+            ?? UIFont(name: "AvenirNext-Bold", size: size)
+            ?? UIFont.systemFont(ofSize: size, weight: .heavy)
     }
 
     static func body(_ size: CGFloat) -> UIFont {
-        return UIFont(name: "Georgia", size: size) ?? UIFont.systemFont(ofSize: size)
+        return UIFont(name: "AvenirNext-Medium", size: size)
+            ?? UIFont.systemFont(ofSize: size, weight: .medium)
     }
 
     static func mono(_ size: CGFloat) -> UIFont {
-        return UIFont.monospacedSystemFont(ofSize: size, weight: .semibold)
+        return UIFont.monospacedSystemFont(ofSize: size, weight: .bold)
     }
 
-    /// Shared ornate panel treatment: stone hairline over a gold inner edge.
+    /// Shared panel treatment: rounded glass card with a soft white hairline.
     static func decorate(_ view: UIView, cornerRadius: CGFloat = 6) {
-        view.layer.cornerRadius = cornerRadius
+        view.layer.cornerRadius = max(cornerRadius, 10)
+        view.layer.cornerCurve = .continuous
         view.layer.borderWidth = 1
         view.layer.borderColor = stone.cgColor
         view.layer.masksToBounds = true
@@ -107,9 +114,9 @@ final class OrbView: UIView {
         well.clipsToBounds = true
         addSubview(well)
         well.addSubview(fill)
-        gloss.backgroundColor = UIColor(white: 1, alpha: 0.10)
+        gloss.backgroundColor = UIColor(white: 1, alpha: 0.18)
         well.addSubview(gloss)
-        layer.borderColor = Theme.gold.cgColor
+        layer.borderColor = UIColor(white: 1.0, alpha: 0.30).cgColor
         layer.borderWidth = 2
         layer.cornerRadius = 8
     }
@@ -167,9 +174,9 @@ final class AbilitySlotView: UIView {
         cooldownLabel.textColor = Theme.goldBright
         surface.addSubview(cooldownLabel)
 
-        readyRing.layer.cornerRadius = 8
-        readyRing.layer.borderWidth = 1.5
-        readyRing.layer.borderColor = Theme.gold.cgColor
+        readyRing.layer.cornerRadius = 12
+        readyRing.layer.borderWidth = 2
+        readyRing.layer.borderColor = Theme.goldBright.cgColor
         readyRing.isUserInteractionEnabled = false
         addSubview(readyRing)
 
@@ -223,14 +230,14 @@ private final class ToastView: UIView {
     init(text: String, tint: UIColor) {
         super.init(frame: .zero)
         backgroundColor = Theme.panel.withAlphaComponent(0.92)
-        Theme.decorate(self, cornerRadius: 4)
+        Theme.decorate(self, cornerRadius: 14)
         layer.borderColor = tint.cgColor
 
         stripe.backgroundColor = tint
         addSubview(stripe)
 
         label.text = text
-        label.font = Theme.body(14)
+        label.font = Theme.display(15)
         label.textColor = Theme.textPrimary
         label.textAlignment = .center
         label.numberOfLines = 2
@@ -244,7 +251,7 @@ private final class ToastView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        stripe.frame = CGRect(x: 0, y: 0, width: 3, height: bounds.height)
+        stripe.frame = CGRect(x: 0, y: 0, width: 5, height: bounds.height)
         label.frame = bounds.insetBy(dx: 12, dy: 4)
     }
 }
@@ -303,10 +310,12 @@ final class HUDView: UIView {
 
     // Opening slice: tutorial card + NPC dialogue panel.
     private let tutorialCard = UIView()
+    private let tutorialAccent = UIView()
     private let tutorialTitle = UILabel()
     private let tutorialObjective = UILabel()
     private let tutorialHint = UILabel()
     private let dialoguePanel = UIView()
+    private let dialogueAccent = UIView()
     private let dialogueSpeaker = UILabel()
     private let dialogueRole = UILabel()
     private let dialogueText = UILabel()
@@ -429,7 +438,7 @@ final class HUDView: UIView {
     private func buildStaticUI() {
         levelBadge.backgroundColor = Theme.panel
         levelBadge.layer.borderColor = Theme.gold.cgColor
-        levelBadge.layer.borderWidth = 2
+        levelBadge.layer.borderWidth = 2.5
         levelBadge.layer.cornerRadius = 28
         addSubview(levelBadge)
 
@@ -492,10 +501,10 @@ final class HUDView: UIView {
         questCard.backgroundColor = Theme.panel
         Theme.decorate(questCard, cornerRadius: 5)
         addSubview(questCard)
-        questTitle.font = Theme.display(13)
+        questTitle.font = Theme.display(14)
         questTitle.textColor = Theme.goldBright
-        questObjective.font = Theme.mono(12)
-        questObjective.textColor = Theme.textSecondary
+        questObjective.font = Theme.body(13)
+        questObjective.textColor = Theme.textPrimary
         questObjective.adjustsFontSizeToFitWidth = true
         questObjective.minimumScaleFactor = 0.7
         questCard.addSubview(questTitle)
@@ -534,16 +543,18 @@ final class HUDView: UIView {
         }
 
         configureCircle(fireButton, diameter: 78, title: "FIRE")
-        fireButton.titleLabel?.font = Theme.display(14)
-        fireButton.backgroundColor = Theme.danger
-        fireButton.layer.borderColor = Theme.gold.cgColor
+        fireButton.titleLabel?.font = Theme.display(17)
+        fireButton.backgroundColor = Theme.fire
+        fireButton.setTitleColor(.white, for: .normal)
+        fireButton.layer.borderColor = UIColor(white: 1.0, alpha: 0.65).cgColor
+        fireButton.layer.borderWidth = 3
         fireButton.addTarget(self, action: #selector(fireDown), for: .touchDown)
         fireButton.addTarget(self, action: #selector(fireUp),
                              for: [.touchUpInside, .touchUpOutside, .touchCancel])
         addSubview(fireButton)
 
         configureCircle(dashButton, diameter: 64, title: "DASH")
-        dashButton.titleLabel?.font = Theme.display(11)
+        dashButton.titleLabel?.font = Theme.display(13)
         dashButton.backgroundColor = Theme.panel
         dashButton.addTarget(self, action: #selector(dashDown), for: .touchDown)
         dashButton.addTarget(self, action: #selector(dashUp),
@@ -567,52 +578,58 @@ final class HUDView: UIView {
         deathOverlay.addGestureRecognizer(rise)
 
         // Tutorial card: title, current objective and a control hint.
-        tutorialCard.backgroundColor = Theme.panel
-        Theme.decorate(tutorialCard, cornerRadius: 6)
+        tutorialCard.backgroundColor = Theme.panel.withAlphaComponent(0.90)
+        Theme.decorate(tutorialCard, cornerRadius: 16)
+        tutorialCard.layer.borderColor = Theme.gold.withAlphaComponent(0.65).cgColor
         tutorialCard.isHidden = true
         tutorialCard.isUserInteractionEnabled = false
         addSubview(tutorialCard)
-        tutorialTitle.font = Theme.display(14)
+        tutorialAccent.backgroundColor = Theme.goldBright
+        tutorialCard.addSubview(tutorialAccent)
+        tutorialTitle.font = Theme.display(16)
         tutorialTitle.textColor = Theme.goldBright
         tutorialTitle.adjustsFontSizeToFitWidth = true
         tutorialTitle.minimumScaleFactor = 0.75
         tutorialCard.addSubview(tutorialTitle)
-        tutorialObjective.font = Theme.body(13)
+        tutorialObjective.font = Theme.body(15)
         tutorialObjective.textColor = Theme.textPrimary
         tutorialObjective.numberOfLines = 2
         tutorialCard.addSubview(tutorialObjective)
-        tutorialHint.font = Theme.body(11)
+        tutorialHint.font = Theme.body(12)
         tutorialHint.textColor = Theme.textSecondary
         tutorialHint.numberOfLines = 2
         tutorialCard.addSubview(tutorialHint)
 
         // NPC dialogue panel: speaker, role, line text and up to four options.
-        dialoguePanel.backgroundColor = Theme.panel
-        Theme.decorate(dialoguePanel, cornerRadius: 8)
+        dialoguePanel.backgroundColor = Theme.panel.withAlphaComponent(0.94)
+        Theme.decorate(dialoguePanel, cornerRadius: 18)
+        dialoguePanel.layer.borderColor = Theme.gold.withAlphaComponent(0.65).cgColor
         dialoguePanel.isHidden = true
         addSubview(dialoguePanel)
-        dialogueSpeaker.font = Theme.display(17)
+        dialogueAccent.backgroundColor = Theme.goldBright
+        dialoguePanel.addSubview(dialogueAccent)
+        dialogueSpeaker.font = Theme.display(20)
         dialogueSpeaker.textColor = Theme.goldBright
         dialoguePanel.addSubview(dialogueSpeaker)
         dialogueRole.font = Theme.body(12)
-        dialogueRole.textColor = Theme.textSecondary
+        dialogueRole.textColor = Theme.gold
         dialogueRole.textAlignment = .right
         dialoguePanel.addSubview(dialogueRole)
-        dialogueText.font = Theme.body(14)
+        dialogueText.font = Theme.body(15)
         dialogueText.textColor = Theme.textPrimary
         dialogueText.numberOfLines = 4
         dialoguePanel.addSubview(dialogueText)
         for index in 0..<4 {
             let button = UIButton(type: .system)
             button.tag = index
-            button.titleLabel?.font = Theme.display(13)
+            button.titleLabel?.font = Theme.display(15)
             button.setTitleColor(Theme.textPrimary, for: .normal)
-            button.backgroundColor = Theme.void.withAlphaComponent(0.55)
+            button.backgroundColor = UIColor(white: 1.0, alpha: 0.08)
             button.contentHorizontalAlignment = .left
-            button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
-            button.layer.borderColor = Theme.stone.cgColor
+            button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 14, bottom: 0, right: 14)
+            button.layer.borderColor = UIColor(white: 1.0, alpha: 0.18).cgColor
             button.layer.borderWidth = 1
-            button.layer.cornerRadius = 5
+            button.layer.cornerRadius = 10
             button.isHidden = true
             button.addTarget(self, action: #selector(dialogueOptionTapped(_:)), for: .touchUpInside)
             dialoguePanel.addSubview(button)
@@ -623,9 +640,9 @@ final class HUDView: UIView {
     }
 
     private func configureCircle(_ button: UIButton, diameter: CGFloat, title: String) {
-        button.backgroundColor = Theme.panel
-        button.layer.borderColor = Theme.gold.cgColor
-        button.layer.borderWidth = 1.5
+        button.backgroundColor = Theme.panel.withAlphaComponent(0.82)
+        button.layer.borderColor = UIColor(white: 1.0, alpha: 0.32).cgColor
+        button.layer.borderWidth = 2
         button.layer.cornerRadius = diameter / 2
         button.setTitle(title, for: .normal)
         button.setTitleColor(Theme.textPrimary, for: .normal)
@@ -690,22 +707,24 @@ final class HUDView: UIView {
 
         let tutorialWidth = min(430, width - 32)
         tutorialCard.frame = CGRect(x: (width - tutorialWidth) / 2, y: 236,
-                                    width: tutorialWidth, height: 88)
-        tutorialTitle.frame = CGRect(x: 12, y: 8, width: tutorialWidth - 24, height: 20)
-        tutorialObjective.frame = CGRect(x: 12, y: 30, width: tutorialWidth - 24, height: 24)
-        tutorialHint.frame = CGRect(x: 12, y: 56, width: tutorialWidth - 24, height: 26)
+                                    width: tutorialWidth, height: 92)
+        tutorialAccent.frame = CGRect(x: 0, y: 0, width: 6, height: 92)
+        tutorialTitle.frame = CGRect(x: 18, y: 8, width: tutorialWidth - 36, height: 22)
+        tutorialObjective.frame = CGRect(x: 18, y: 32, width: tutorialWidth - 36, height: 24)
+        tutorialHint.frame = CGRect(x: 18, y: 58, width: tutorialWidth - 36, height: 26)
 
         let dialogueWidth = min(560, width - 32)
-        let dialogueHeight: CGFloat = 222
+        let dialogueHeight: CGFloat = 244
         dialoguePanel.frame = CGRect(x: (width - dialogueWidth) / 2,
                                      y: max(70, height - dialogueHeight - 92),
                                      width: dialogueWidth, height: dialogueHeight)
-        dialogueSpeaker.frame = CGRect(x: 16, y: 10, width: dialogueWidth - 210, height: 24)
-        dialogueRole.frame = CGRect(x: dialogueWidth - 206, y: 13, width: 190, height: 18)
-        dialogueText.frame = CGRect(x: 16, y: 38, width: dialogueWidth - 32, height: 62)
+        dialogueAccent.frame = CGRect(x: 0, y: 0, width: 6, height: dialogueHeight)
+        dialogueSpeaker.frame = CGRect(x: 20, y: 12, width: dialogueWidth - 214, height: 26)
+        dialogueRole.frame = CGRect(x: dialogueWidth - 206, y: 16, width: 186, height: 18)
+        dialogueText.frame = CGRect(x: 20, y: 42, width: dialogueWidth - 40, height: 64)
         for (index, button) in dialogueButtons.enumerated() {
-            button.frame = CGRect(x: 16, y: 106 + CGFloat(index) * 28,
-                                  width: dialogueWidth - 32, height: 25)
+            button.frame = CGRect(x: 20, y: 110 + CGFloat(index) * 31,
+                                  width: dialogueWidth - 40, height: 27)
         }
 
         healthOrb.frame = CGRect(x: 16, y: height - 250, width: 86, height: 86)

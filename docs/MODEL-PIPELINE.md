@@ -191,9 +191,13 @@ vertex geometry.
 ## Dead 2D sprites removed
 
 The 35 unused sprite PNGs (`hero_*`, `enemy_*`, `boss_*`, `prop_*`) were
-deleted from `assets/art/`; only the six textures the Metal renderer samples
-(`ground_verdant/ashen/crypt/frozen/sky.jpg`, `wall_stone.jpg`) remain, and no
-code references the removed files.
+deleted from `assets/art/`. The six surface slots the Metal renderer samples are
+now seamless CC0 Poly Haven photo-scan PBR pairs: `ground_verdant.jpg`,
+`ground_ashen.jpg`, `ground_crypt.jpg`, `ground_frozen.jpg`, `ground_sky.jpg`
+and `wall_stone.jpg`, each with a matching `*_nor.jpg` tangent-space normal map
+(leafy_grass, burned_ground_01, mossy_rock, snow_02, sandstone_cracks,
+castle_wall_slates). `GameRenderer` binds the diffuse at texture 0 and the
+normal map at texture 1 for each slot. No code references the removed sprites.
 
 ## Verification
 

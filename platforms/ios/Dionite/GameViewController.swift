@@ -719,6 +719,7 @@ final class GameViewController: UIViewController, MTKViewDelegate {
     private func buildScene(_ frame: FrameSnapshot) -> SceneUniforms {
         var scene = SceneUniforms()
         scene.viewProj = frame.viewProjection
+        scene.invViewProj = simd_inverse(frame.viewProjection)
 
         let camera = frame.camera
         scene.eye = SIMD4<Float>(camera.pos.0, camera.pos.1, camera.pos.2, camera.time)
