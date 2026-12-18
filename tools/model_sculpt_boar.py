@@ -17,16 +17,18 @@ from model_sculpt import (add, band, clamp, ell, gauss, interp_keys, mixc,
 
 
 def _boar_palette():
+    # Deep woodland browns: the outdoor sun, ACES tonemap and the leather
+    # albedo all lift the hide, so the base palette stays dark and warm.
     return {
-        "hide": hex_rgb("#7a5a42"),
-        "hide_dark": hex_rgb("#4a3424"),
-        "belly": hex_rgb("#a88a68"),
-        "bristle": hex_rgb("#3a2a1e"),
-        "bristle_hi": hex_rgb("#6a5137"),
+        "hide": hex_rgb("#523a28"),
+        "hide_dark": hex_rgb("#2b1c13"),
+        "belly": hex_rgb("#7d6146"),
+        "bristle": hex_rgb("#1d1510"),
+        "bristle_hi": hex_rgb("#42311f"),
         "tusk": hex_rgb("#efe6cc"),
-        "hoof": hex_rgb("#231d1a"),
-        "nose": hex_rgb("#5a3f34"),
-        "leather": hex_rgb("#3a281c"),
+        "hoof": hex_rgb("#15110e"),
+        "nose": hex_rgb("#3e2c23"),
+        "leather": hex_rgb("#241810"),
         "brass": hex_rgb("#c8963c"),
     }
 
@@ -306,20 +308,22 @@ def _leg(main, p, x, z_top, front=True):
     hide = p["hide"]
     dark = p["hoof"]
     if front:
-        spine = [(x, 0.820, z_top + 0.00), (x, 0.640, z_top + 0.055),
-                 (x, 0.470, z_top + 0.030), (x, 0.330, z_top - 0.010),
-                 (x, 0.140, z_top + 0.000), (x, 0.090, z_top + 0.020)]
-        radii = [(0.140, 0.155), (0.112, 0.128), (0.097, 0.107),
-                 (0.072, 0.080), (0.082, 0.088), (0.066, 0.072)]
-        haunch = ((x * 0.80, 0.745, z_top - 0.02), (0.168, 0.255, 0.215))
+        # Shoulder -> forearm -> forward knee -> slim cannon -> fetlock -> pastern
+        spine = [(x, 0.820, z_top + 0.00), (x, 0.640, z_top + 0.050),
+                 (x, 0.480, z_top + 0.062), (x, 0.330, z_top + 0.005),
+                 (x, 0.145, z_top + 0.012), (x, 0.092, z_top + 0.040)]
+        radii = [(0.152, 0.170), (0.110, 0.126), (0.090, 0.100),
+                 (0.065, 0.073), (0.081, 0.086), (0.061, 0.067)]
+        haunch = ((x * 0.78, 0.750, z_top - 0.02), (0.176, 0.268, 0.228))
     else:
-        spine = [(x, 0.830, z_top - 0.00), (x, 0.650, z_top - 0.085),
-                 (x, 0.470, z_top - 0.150), (x, 0.320, z_top - 0.095),
-                 (x, 0.140, z_top - 0.075), (x, 0.090, z_top - 0.045)]
-        radii = [(0.150, 0.170), (0.125, 0.145), (0.094, 0.108),
-                 (0.068, 0.078), (0.080, 0.088), (0.065, 0.072)]
-        haunch = ((x * 0.82, 0.765, z_top - 0.02), (0.180, 0.275, 0.235))
-    leg = sm.sweep(spine, radii, seg=20, steps=4, ref=(0.0, 1.0, 0.0), exp=2.25)
+        # Haunch -> thigh -> angled hock -> slim cannon -> fetlock -> pastern
+        spine = [(x, 0.830, z_top - 0.00), (x, 0.660, z_top - 0.095),
+                 (x, 0.495, z_top - 0.190), (x, 0.325, z_top - 0.118),
+                 (x, 0.145, z_top - 0.076), (x, 0.092, z_top - 0.040)]
+        radii = [(0.158, 0.178), (0.123, 0.143), (0.089, 0.101),
+                 (0.063, 0.073), (0.079, 0.084), (0.060, 0.066)]
+        haunch = ((x * 0.80, 0.765, z_top - 0.02), (0.192, 0.292, 0.246))
+    leg = sm.sweep(spine, radii, seg=22, steps=5, ref=(0.0, 1.0, 0.0), exp=2.25)
 
     def leg_col(vx, vy, vz):
         col = _hide_grad(p, vx, vy, vz)
@@ -330,15 +334,15 @@ def _leg(main, p, x, z_top, front=True):
     ell(main, haunch[0], haunch[1], hide, MAT_LEATHER, seg=26, rings=14,
         color_fn=lambda vx, vy, vz: _hide_grad(p, vx, vy, vz))
     # knee / hock bulge (sits inside the leg so there is no ball seam)
-    ell(main, (x, 0.468 if front else 0.470, z_top + (0.022 if front else -0.140)),
-        (0.052, 0.062, 0.050), shade(hide, 0.88), MAT_LEATHER, seg=16, rings=9)
+    ell(main, (x, 0.480 if front else 0.495, z_top + (0.062 if front else -0.190)),
+        (0.046, 0.055, 0.045), shade(hide, 0.92), MAT_LEATHER, seg=16, rings=9)
     # fetlock tuft
-    zf = z_top + (0.0 if front else -0.075)
+    zf = z_top + (0.012 if front else -0.076)
     for k in range(3):
         _bristle(main, (x + (k - 1) * 0.030, 0.160, zf - 0.070), 0.10 + 0.015 * k,
                  0.25, (k - 1) * 0.25, p, base_r=0.018, seg=6)
     # cloven hoof: two toes with a dark cleft, sole flat on y = 0
-    zh = z_top + (0.052 if front else -0.050)
+    zh = z_top + (0.058 if front else -0.046)
     for s in (-1.0, 1.0):
         tx = x + s * 0.039
         toe = sm.sweep([(tx, 0.096, zh - 0.006), (tx + s * 0.003, 0.048, zh + 0.006),
@@ -346,7 +350,7 @@ def _leg(main, p, x, z_top, front=True):
                        [(0.039, 0.058), (0.046, 0.068), (0.050, 0.080)],
                        seg=18, steps=3, ref=(0.0, 1.0, 0.0), exp=3.4)
         add(main, toe, dark, MAT_NONE,
-            color_fn=lambda vx, vy, vz: mixc(dark, (0.36, 0.31, 0.26), smoothstep(0.09, 0.01, vy) * 0.55))
+            color_fn=lambda vx, vy, vz: mixc(dark, (0.15, 0.12, 0.10), smoothstep(0.09, 0.01, vy) * 0.55))
     # dewclaws at the back of the fetlock
     for s in (-1.0, 1.0):
         add(main, sm.sweep([(x + s * 0.036, 0.128, zf - 0.068), (x + s * 0.042, 0.088, zf - 0.092),
@@ -357,11 +361,14 @@ def _leg(main, p, x, z_top, front=True):
 
 def _build_mane(main, p):
     # centre line of the crest from forehead over the hump to the rump
-    crest = [(1.02, 1.225), (0.94, 1.262), (0.86, 1.282), (0.76, 1.315),
-             (0.64, 1.345), (0.50, 1.365), (0.36, 1.385), (0.22, 1.380),
-             (0.08, 1.350), (-0.06, 1.312), (-0.20, 1.272), (-0.34, 1.228),
-             (-0.48, 1.185), (-0.62, 1.140), (-0.76, 1.085), (-0.88, 1.030)]
+    # Crest starts behind the forehead (between the ears) so no stray spikes
+    # sit above the eyes; it runs over the hump down to the rump.
+    crest = [(0.88, 1.275), (0.80, 1.300), (0.70, 1.328), (0.60, 1.350),
+             (0.48, 1.368), (0.36, 1.385), (0.22, 1.380), (0.08, 1.350),
+             (-0.06, 1.312), (-0.20, 1.272), (-0.34, 1.228), (-0.48, 1.185),
+             (-0.62, 1.140), (-0.76, 1.085), (-0.88, 1.030)]
     samples = sm.catmull(crest, samples=3)
+    nz = samples[0][0] - samples[-1][0]
     # centre mohawk row: sunk into the crest so no base seam shows
     n = 19
     for i in range(n):
@@ -371,29 +378,31 @@ def _build_mane(main, p):
         z = samples[k][0] + (samples[k + 1][0] - samples[k][0]) * u
         y = samples[k][1] + (samples[k + 1][1] - samples[k][1]) * u - 0.060
         t = i / (n - 1)
-        length = 0.095 + 0.235 * math.sin(min(1.0, t * 1.18) * math.pi) ** 0.80
+        length = 0.060 + 0.285 * math.sin(min(1.0, t * 1.16) * math.pi) ** 0.72
         if t > 0.80:
             length *= 0.62 + 0.38 * (1.0 - t) / 0.20
-        jitter = math.sin(i * 2.7) * 0.024
+        jitter = math.sin(i * 2.7) * 0.026
         _bristle(main, (0.012 * math.sin(i * 2.1), y, z), length + jitter,
-                 0.72 + 0.16 * math.sin(i * 1.3), 0.09 * math.sin(i * 1.9), p,
-                 base_r=0.050 + 0.008 * math.sin(t * math.pi),
+                 0.74 + 0.16 * math.sin(i * 1.3), 0.10 * math.sin(i * 1.9), p,
+                 base_r=0.044 + 0.008 * math.sin(t * math.pi),
                  seg=8, color_k=1.0 + 0.12 * math.sin(i * 3.1))
-    # flanking rows on the crown, neck and hump (staggered, tucked close so
-    # the mane reads as one thick crest instead of scattered spikes)
+    # Dense flanking rows: three tucked rows per side make one thick brush
+    # crest instead of a thin comb of spikes.
+    z_front = samples[0][0]
     for s in (-1.0, 1.0):
         for row, (xoff, lscale, count, zspan, zshift) in enumerate(
-                ((0.070, 0.68, 11, 1.24, 0.020), (0.130, 0.42, 8, 0.90, 0.050))):
+                ((0.042, 0.64, 14, 1.18, 0.000), (0.084, 0.52, 12, 1.18, 0.030),
+                 (0.132, 0.36, 9, 0.86, 0.060))):
             for i in range(count):
                 t = i / (count - 1.0)
-                z = 0.92 - t * zspan - zshift + 0.015 * math.sin(i * 2.4)
-                kk = min(len(samples) - 2, max(0, int((1.02 - z) / 1.9 * (len(samples) - 1))))
-                yk = samples[kk][1] - 0.078 - row * 0.026
-                length = (0.10 + 0.17 * math.sin(min(1.0, t * 1.25) * math.pi) ** 0.7) * lscale
-                _bristle(main, (s * xoff * (0.9 + 0.25 * t), yk, z), length, 0.74,
-                         s * (0.34 + 0.16 * row) * (0.85 + 0.22 * math.sin(i * 1.9)), p,
-                         base_r=(0.036 if row == 0 else 0.029), seg=7,
-                         color_k=0.95 + 0.09 * math.sin(i * 2.3))
+                z = z_front - zshift - t * zspan + 0.018 * math.sin(i * 2.4)
+                kk = min(len(samples) - 2, max(0, int((z_front - z) / nz * (len(samples) - 1))))
+                yk = samples[kk][1] - 0.072 - row * 0.024
+                length = (0.085 + 0.175 * math.sin(min(1.0, t * 1.22) * math.pi) ** 0.7) * lscale
+                _bristle(main, (s * xoff * (0.9 + 0.25 * t), yk, z), length, 0.76,
+                         s * (0.26 + 0.14 * row) * (0.85 + 0.22 * math.sin(i * 1.9)), p,
+                         base_r=(0.033 if row == 0 else (0.030 if row == 1 else 0.027)), seg=7,
+                         color_k=0.92 + 0.10 * math.sin(i * 2.3 + row))
         # cheek and jowl ruff
         for i in range(6):
             t = i / 5.0

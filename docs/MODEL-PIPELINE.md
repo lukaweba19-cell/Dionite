@@ -149,9 +149,11 @@ pouches; pleated tunic skirt, tassets and tabards; a sculpted face (nose,
   with straps. `tools/model_sculpt_boar.py` builds the boar's humped lofted
   body with belly sag, haunches, shoulder masses, a lofted head with nose disc,
   nostrils, lips, jaw, curved tusks, eyes with lids and brows, ears, a layered
-  bristle mane and tail tuft, four jointed legs with calloused knees and
-  cloven two-toe hooves with dewclaws, plus a studded leather collar and
-  brass medallion. `build_models.py` uses these builders for `player`,
+  bristle mane (three flanking rows per side starting behind the ears) and
+  tail tuft, four jointed legs bent at the knee / hock with calloused joints,
+  fetlock tufts and cloven two-toe hooves with dewclaws, plus a studded
+  leather collar and brass medallion. A dark woodland hide palette keeps the
+  tan leather albedo from washing the boar out in full sun. `build_models.py` uses these builders for `player`,
   `class:crusader` and `mob:boar`; the other 521 models keep the existing
   builders and rigs.
 - **Primitive shapes still come from the kit** for the other 521 models; the
@@ -197,13 +199,13 @@ an `IMPORTED OVERRIDES` summary.
   (front hips), `leg_bl`, `leg_br` (rear hips), legs hang to -0.50.
 - All other models are a single part named `main` with role `main`, base at
   y = 0 (ground) and real-world scale (about 1 unit = 1 metre).
-- `mob:boar` is the sculpted single-part reference beast (role `main`, 23k
+- `mob:boar` is the sculpted single-part reference beast (role `main`, 25k
   verts); its hop, lunge and bite effects still drive the whole part in the
   runtime.
 
 ## Content coverage
 
-The manifest holds **524 models / 684 parts / 558,788 vertices / 633,786
+The manifest holds **524 models / 684 parts / 561,008 vertices / 637,674
 triangles** (39 MB, 524 `.dmesh` files + `manifest.json`), one dedicated model
 per content entry. Every model has its own geometry: builders vary structure
 and detail per entity id (gem cut, creature markings/crest/proportions,

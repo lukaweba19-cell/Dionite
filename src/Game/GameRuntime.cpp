@@ -2238,11 +2238,11 @@ void GameRuntime::startModelPreview(const std::string& which) {
             en.attackAnim = 0.f;
         }
         previewFocus_ = pos;
-        cfg.distance = 3.0f;
-        cfg.pivotHeight = 0.82f;
+        cfg.distance = 2.85f;
+        cfg.pivotHeight = 0.80f;
     } else {
         previewMode_ = 1;
-        cfg.distance = 2.25f;
+        cfg.distance = 1.95f;
         cfg.pivotHeight = 0.98f;
     }
     followCamera(1.f, true);
