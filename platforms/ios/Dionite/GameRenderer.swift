@@ -603,8 +603,8 @@ final class GameRenderer {
         encoder.setFragmentSamplerState(artSampler, index: 0)
         let matAlbedo: [MTLTexture] = materialTextures.map { $0 ?? whiteTexture }
         let matNormal: [MTLTexture] = materialNormals.map { $0 ?? whiteTexture }
-        encoder.setFragmentTextures(matAlbedo, range: NSRange(location: 2, length: matAlbedo.count))
-        encoder.setFragmentTextures(matNormal, range: NSRange(location: 13, length: matNormal.count))
+        encoder.setFragmentTextures(matAlbedo, range: 2..<(2 + matAlbedo.count))
+        encoder.setFragmentTextures(matNormal, range: 13..<(13 + matNormal.count))
 
         for pass in 0..<3 {
             encoder.setDepthStencilState(pass == 0 ? depthWriteState : depthReadState)
