@@ -85,7 +85,12 @@ public:
     /// Fraction (0..1) through the next fixed step, for render interpolation.
     float interpolationAlpha() const { return interpolationAlpha_; }
     void resize(int width, int height);
-    void setPaused(bool p) { paused_ = p; }
+    void setPaused(bool p) {
+        // A model preview holds its simulated frame: an app-lifecycle resume
+        // must not restart the simulation under the captured pose.
+        if (previewMode_ != 0 && !p) return;
+        paused_ = p;
+    }
     bool paused() const { return paused_; }
     static constexpr int kVersion = 6;
     static constexpr int kSaveSlots = 6;

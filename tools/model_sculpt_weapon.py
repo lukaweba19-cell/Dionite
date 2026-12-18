@@ -3,8 +3,9 @@
 Built with model_smooth.py as the reference weapon: a beveled, fullered diamond
 blade, curved gold crossguard with sapphire cabochons, wire-bound crimson grip
 and a faceted pommel.  Origin is the grip centre (the palm); the blade runs
-along +Y and the flat of the blade faces +Z so the runtime's held-item
-placement (hand point + hero yaw, no extra rotation) shows it upright in hand.
+mostly along +Y (leaning 14 degrees outward in +X so it clears the pauldron)
+and the flat of the blade faces +Z so the runtime's held-item placement (hand
+point + hero yaw, no extra rotation) shows it upright in hand.
 """
 import math
 
@@ -79,7 +80,10 @@ def _build_blade(main, p):
         col = mixc(col, p["steel_dk"], groove * 0.55)
         return col
 
-    add(main, geo, p["steel"], MAT_METAL, crease=34.0, color_fn=blade_col)
+    # MAT_NONE keeps the blade on the vertex-colour/steel shading path: the
+    # metal photo texture used for the hero's gold plate would otherwise turn
+    # the polished steel into the same hammered gold leaf as the armour.
+    add(main, geo, p["steel"], MAT_NONE, crease=34.0, color_fn=blade_col)
 
 
 def _build_guard(main, p):
@@ -177,6 +181,18 @@ def _build_pommel(main, p):
             emissive=0.20, seg=18, rings=10)
 
 
+def _tilt_outward(part, deg):
+    """Lean the blade away from the body (+X) about the grip origin."""
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    verts = []
+    for v in part.verts:
+        x, y, z, nx, ny, nz = v[0], v[1], v[2], v[3], v[4], v[5]
+        verts.append((x * c + y * s, -x * s + y * c, z,
+                      nx * c + ny * s, -nx * s + ny * c, nz) + tuple(v[6:]))
+    part.verts = verts
+
+
 def build_sculpted_oathblade():
     """Build the hero's sculpted held sword as one 'main' Part (grip at origin)."""
     p = _oath_palette()
@@ -185,4 +201,8 @@ def build_sculpted_oathblade():
     _build_guard(main, p)
     _build_grip(main, p)
     _build_pommel(main, p)
+    # Held upright beside the pauldron the blade would hide behind the shoulder;
+    # leaning it 14 degrees outward clears the armour in the close-up and gives
+    # the attack/cast silhouette a readable sword line.
+    _tilt_outward(main, 14.0)
     return [main]

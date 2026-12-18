@@ -262,11 +262,11 @@ bool pushFigureModel(std::vector<DIInstance>& out, const models::Registry* reg,
         if (right) {
             // Kept small enough that the shoulder cap stays under the pauldron
             // (the rig translates parts; large offsets would open a seam).
-            armZ += attack * 0.20f * s + swing * 0.32f * s;
-            armY += attack * 0.14f * s;
-            armX += attack * 0.05f * s;
+            armZ += attack * 0.26f * s + swing * 0.32f * s;
+            armY += attack * 0.16f * s;
+            armX += attack * 0.06f * s;
         } else {
-            armZ -= attack * 0.10f * s;
+            armZ -= attack * 0.12f * s;
         }
         if (cast > 0.f) {
             armY += cast * 0.16f * s;
@@ -1286,6 +1286,10 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
                        const std::string& contentDir, int slot) {
     bootDone_ = false;
     bootError_.clear();
+    previewMode_ = 0;
+    previewPose_.clear();
+    previewFocus_ = math::Vec3{0.f, 0.f, 0.f};
+    paused_ = false;
     duelMode_ = false;
     duelResumePending_ = false;
     duelSavedEnemies_.clear();
@@ -2333,8 +2337,9 @@ void GameRuntime::startModelPreview(const std::string& which) {
                     std::min(1.f, attackAnim_ / 0.26f), std::min(1.f, castAnim_ / 0.40f),
                     0.f, 0.f, std::sqrt(dx * dx + dz * dz), 0.f);
         } else if (heroAttack) {
-            // Face three-quarter to the camera, then fire one real shot.
-            inputAim_ = cameraInputFor(baseYaw - 12.f);
+            // Turn three-quarter to the camera so the raised sword arm reads
+            // in profile, then fire one real shot.
+            inputAim_ = cameraInputFor(baseYaw + 50.f);
             stepFixed(kFixedDt);
             rebuildInstances();
             inputFire_ = true;

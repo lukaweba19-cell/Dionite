@@ -161,8 +161,10 @@ pouches; pleated tunic skirt, tassets and tabards; a sculpted face (nose,
   hero holds: a diamond-section, fullered steel blade with a convex taper, a
   curved gold crossguard with leaf-tipped quillons and sapphire cabochons, a
   spiral-wrapped crimson grip with gold ferrules and a faceted pommel with
-  gems; its origin is the grip centre, the blade runs along +Y and the flat
-  faces +Z, so the runtime's held-item placement shows it upright in the hand.
+  gems; its origin is the grip centre, the blade runs along +Y leaning 14°
+  outward (+X) so it clears the pauldron, the flat faces +Z, and the blade
+  uses vertex-colour steel shading so it does not pick up the gold plate
+  metal texture. The runtime's held-item placement shows it upright in hand.
   `build_models.py` uses these builders for `player`, `class:crusader`,
   `mob:boar` and `weapon:oathblade`; the other 523 models keep the existing
   builders and rigs.

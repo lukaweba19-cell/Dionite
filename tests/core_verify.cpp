@@ -2421,6 +2421,10 @@ int main() {
             checkf(mr.modelPreviewMode() == 4 &&
                    attackPose.find("attack=1.00") != std::string::npos,
                    "hero_attack preview holds a simulated firing pose (%s)", attackPose.c_str());
+            // Lifecycle resume (AppDelegate calls setPaused(false) on becoming
+            // active) must not restart the simulation under a held preview.
+            mr.setPaused(false);
+            check(mr.paused(), "lifecycle resume does not unpause a held model preview");
             mr.startModelPreview("hero_cast");
             const std::string castPose = mr.modelPreviewPose();
             checkf(mr.modelPreviewMode() == 5 &&
