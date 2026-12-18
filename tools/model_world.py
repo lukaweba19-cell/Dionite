@@ -83,53 +83,53 @@ def build_prop(kind):
     elif kind == "grass_tuft":
         base_cols = [(0.30, 0.52, 0.20), (0.38, 0.60, 0.22), (0.24, 0.44, 0.18),
                      (0.44, 0.58, 0.24), (0.33, 0.48, 0.16)]
-        for k in range(11):
-            a = k / 11.0 * math.tau + 0.4 * (k % 3)
-            r = 0.06 + 0.14 * ((k * 7) % 5) / 5.0
-            hh = 0.26 + 0.22 * ((k * 3) % 4) / 4.0
-            part.place(make_cone(0.036 + 0.012 * (k % 3), hh, seg=5,
+        for k in range(7):
+            a = k / 7.0 * math.tau + 0.4 * (k % 3)
+            r = 0.07 + 0.15 * ((k * 3) % 5) / 5.0
+            hh = 0.28 + 0.24 * ((k * 3) % 4) / 4.0
+            part.place(make_cone(0.045 + 0.016 * (k % 3), hh, seg=4,
                                  color=shade(base_cols[k % 5], 0.9 + 0.08 * (k % 4)),
                                  mat=MAT_LEAVES),
                        offset=(math.cos(a) * r, 0.0, math.sin(a) * r),
                        rot=(math.sin(a) * 0.42, a, -math.cos(a) * 0.42))
     elif kind == "flowers":
-        for k in range(5):
-            a = k / 5.0 * math.tau + 0.3
-            r = 0.07 + 0.10 * (k % 2)
+        for k in range(4):
+            a = k / 4.0 * math.tau + 0.3
+            r = 0.07 + 0.12 * (k % 2)
             hh = 0.28 + 0.14 * (k % 3)
             col = [(0.95, 0.80, 0.30), (0.94, 0.54, 0.62), (0.86, 0.88, 0.98),
                    (0.96, 0.62, 0.28)][k % 4]
-            part.place(make_cyl(0.014, 0.011, hh, seg=5, color=(0.30, 0.50, 0.20), mat=MAT_LEAVES),
+            part.place(make_cyl(0.014, 0.011, hh, seg=4, color=(0.30, 0.50, 0.20), mat=MAT_LEAVES),
                        offset=(math.cos(a) * r, 0.0, math.sin(a) * r))
-            part.place(make_sphere(0.055, seg=7, rings=4, color=col, mat=MAT_NONE),
+            part.place(make_sphere(0.06, seg=6, rings=3, color=col, mat=MAT_NONE),
                        offset=(math.cos(a) * r, hh + 0.02, math.sin(a) * r),
                        scale=(1.0, 0.45, 1.0))
-            part.place(make_sphere(0.026, seg=6, rings=4, color=(0.98, 0.86, 0.36), mat=MAT_NONE),
+            part.place(make_sphere(0.028, seg=5, rings=3, color=(0.98, 0.86, 0.36), mat=MAT_NONE),
                        offset=(math.cos(a) * r, hh + 0.05, math.sin(a) * r))
-        for k in range(4):
-            a = k * 1.57 + 0.8
-            part.place(make_sphere(0.07, seg=7, rings=4, color=(0.28, 0.48, 0.20), mat=MAT_LEAVES),
-                       offset=(math.cos(a) * 0.18, 0.06, math.sin(a) * 0.18), scale=(1.0, 0.35, 1.0))
+        for k in range(3):
+            a = k * 2.09 + 0.8
+            part.place(make_sphere(0.085, seg=6, rings=3, color=(0.28, 0.48, 0.20), mat=MAT_LEAVES),
+                       offset=(math.cos(a) * 0.17, 0.06, math.sin(a) * 0.17), scale=(1.0, 0.35, 1.0))
     elif kind == "bush":
         leaf = (0.22, 0.44, 0.20)
-        for k in range(7):
-            a = k / 7.0 * math.tau
+        for k in range(5):
+            a = k / 5.0 * math.tau
             r = 0.20 + 0.10 * ((k * 5) % 3) / 2.0
-            hh = 0.36 + 0.16 * (k % 3)
-            part.place(make_sphere(0.32 + 0.05 * (k % 2), seg=10, rings=6,
+            hh = 0.38 + 0.16 * (k % 3)
+            part.place(make_sphere(0.36 + 0.05 * (k % 2), seg=8, rings=5,
                                    color=shade(leaf, 0.84 + 0.10 * (k % 3)), mat=MAT_LEAVES),
                        offset=(math.cos(a) * r, hh, math.sin(a) * r), scale=(1.0, 0.82, 1.0))
-        part.place(make_sphere(0.38, seg=10, rings=6, color=shade(leaf, 1.06), mat=MAT_LEAVES),
-                   offset=(0.0, 0.60, 0.0), scale=(1.0, 0.78, 1.0))
-        for k in range(4):
-            a = k * 1.57 + 0.5
-            part.place(make_cyl(0.045, 0.03, 0.42, seg=7, color=(0.36, 0.26, 0.16), mat=MAT_BARK),
+        part.place(make_sphere(0.40, seg=9, rings=5, color=shade(leaf, 1.06), mat=MAT_LEAVES),
+                   offset=(0.0, 0.62, 0.0), scale=(1.0, 0.78, 1.0))
+        for k in range(3):
+            a = k * 2.09 + 0.5
+            part.place(make_cyl(0.05, 0.03, 0.42, seg=5, color=(0.36, 0.26, 0.16), mat=MAT_BARK),
                        offset=(math.cos(a) * 0.14, 0.0, math.sin(a) * 0.14),
                        rot=(math.sin(a) * 0.35, 0.0, -math.cos(a) * 0.35))
-        for k in range(5):
-            a = k * 1.26
-            part.place(make_sphere(0.045, seg=6, rings=4, color=(0.80, 0.22, 0.24), mat=MAT_NONE),
-                       offset=(math.cos(a) * 0.36, 0.52 + 0.08 * (k % 2), math.sin(a) * 0.34))
+        for k in range(4):
+            a = k * 1.57
+            part.place(make_sphere(0.05, seg=5, rings=3, color=(0.80, 0.22, 0.24), mat=MAT_NONE),
+                       offset=(math.cos(a) * 0.36, 0.54 + 0.08 * (k % 2), math.sin(a) * 0.34))
     elif kind == "tree_oak":
         bark = (0.36, 0.27, 0.19)
         leaf = (0.22, 0.46, 0.20)
@@ -137,25 +137,23 @@ def build_prop(kind):
                    offset=(0.0, 0.0, 0.0))
         part.place(make_cyl(0.52, 0.30, 0.34, seg=11, color=shade(bark, 0.86), mat=MAT_BARK),
                    offset=(0.0, 0.0, 0.0))
-        for k in range(6):
-            a = k / 6.0 * math.tau
-            part.place(make_cone(0.11, 0.42, seg=6, color=shade(bark, 0.8), mat=MAT_BARK),
+        for k in range(4):
+            a = k / 4.0 * math.tau
+            part.place(make_cone(0.13, 0.46, seg=5, color=shade(bark, 0.8), mat=MAT_BARK),
                        offset=(math.cos(a) * 0.40, 0.06, math.sin(a) * 0.40),
                        rot=(math.sin(a) * 1.0, 0.0, -math.cos(a) * 1.0))
         for k in range(4):
             a = k / 4.0 * math.tau + 0.4
-            part.place(make_cyl(0.12, 0.06, 1.25, seg=8, color=bark, mat=MAT_BARK),
+            part.place(make_cyl(0.12, 0.06, 1.25, seg=6, color=bark, mat=MAT_BARK),
                        offset=(math.cos(a) * 0.22, 1.62, math.sin(a) * 0.22),
                        rot=(math.sin(a) * 0.72, 0.0, -math.cos(a) * 0.72))
-            part.place(make_sphere(0.62 + 0.08 * (k % 2), seg=12, rings=7,
+            part.place(make_sphere(0.68 + 0.08 * (k % 2), seg=8, rings=5,
                                    color=shade(leaf, 0.86 + 0.10 * (k % 3)), mat=MAT_LEAVES),
                        offset=(math.cos(a) * 0.98, 2.72 + 0.16 * (k % 2), math.sin(a) * 0.98),
                        scale=(1.0, 0.80, 1.0))
-            part.place(make_sphere(0.42, seg=10, rings=6, color=shade(leaf, 1.10), mat=MAT_LEAVES),
-                       offset=(math.cos(a) * 0.48, 2.42, math.sin(a) * 0.48), scale=(1.05, 0.8, 1.0))
-        part.place(make_sphere(0.92, seg=14, rings=8, color=leaf, mat=MAT_LEAVES),
+        part.place(make_sphere(0.96, seg=10, rings=6, color=leaf, mat=MAT_LEAVES),
                    offset=(0.0, 3.32, 0.0), scale=(1.0, 0.80, 1.0))
-        part.place(make_sphere(0.60, seg=12, rings=7, color=shade(leaf, 1.12), mat=MAT_LEAVES),
+        part.place(make_sphere(0.64, seg=8, rings=5, color=shade(leaf, 1.12), mat=MAT_LEAVES),
                    offset=(0.28, 3.78, -0.14), scale=(1.0, 0.78, 1.0))
     elif kind == "tree_birch":
         bark = (0.84, 0.82, 0.76)
@@ -169,31 +167,29 @@ def build_prop(kind):
             yy = 0.40 + 0.36 * k
             part.place(make_box((0.11, 0.045, 0.03), color=(0.20, 0.18, 0.16), mat=MAT_BARK),
                        offset=(math.cos(a) * 0.125, yy, math.sin(a) * 0.125), rot=(0.0, -a + 1.57, 0.08))
-        for k in range(5):
-            a = k / 5.0 * math.tau + 0.6
-            yy = 2.15 + 0.24 * k
-            part.place(make_cyl(0.065, 0.03, 1.05, seg=7, color=shade(bark, 0.92), mat=MAT_BARK),
+        for k in range(4):
+            a = k / 4.0 * math.tau + 0.6
+            yy = 2.25 + 0.30 * k
+            part.place(make_cyl(0.065, 0.03, 1.05, seg=6, color=shade(bark, 0.92), mat=MAT_BARK),
                        offset=(math.cos(a) * 0.10, yy, math.sin(a) * 0.10),
                        rot=(math.sin(a) * 0.85, 0.0, -math.cos(a) * 0.85))
-            part.place(make_sphere(0.44 + 0.06 * (k % 2), seg=10, rings=6,
+            part.place(make_sphere(0.50 + 0.06 * (k % 2), seg=8, rings=5,
                                    color=shade(leaf, 0.88 + 0.10 * (k % 3)), mat=MAT_LEAVES),
                        offset=(math.cos(a) * 0.78, yy + 0.74, math.sin(a) * 0.78),
                        scale=(1.0, 0.82, 1.0))
-        part.place(make_sphere(0.62, seg=12, rings=7, color=shade(leaf, 1.05), mat=MAT_LEAVES),
+        part.place(make_sphere(0.70, seg=9, rings=5, color=shade(leaf, 1.05), mat=MAT_LEAVES),
                    offset=(0.0, 3.62, 0.0), scale=(1.0, 0.82, 1.0))
-        part.place(make_sphere(0.40, seg=10, rings=6, color=shade(leaf, 1.16), mat=MAT_LEAVES),
-                   offset=(-0.14, 4.10, 0.12), scale=(1.0, 0.85, 1.0))
     elif kind == "rock_small":
         rock = (0.46, 0.45, 0.46)
-        part.place(make_sphere(0.30, seg=10, rings=6, color=rock, mat=MAT_ROCK),
+        part.place(make_sphere(0.30, seg=8, rings=5, color=rock, mat=MAT_ROCK),
                    offset=(0.0, 0.16, 0.0), scale=(1.05, 0.70, 0.92))
-        part.place(make_sphere(0.19, seg=9, rings=5, color=shade(rock, 0.86), mat=MAT_ROCK),
+        part.place(make_sphere(0.19, seg=7, rings=4, color=shade(rock, 0.86), mat=MAT_ROCK),
                    offset=(0.26, 0.08, 0.10), scale=(1.0, 0.72, 0.95))
-        part.place(make_sphere(0.15, seg=9, rings=5, color=shade(rock, 1.10), mat=MAT_ROCK),
+        part.place(make_sphere(0.15, seg=7, rings=4, color=shade(rock, 1.10), mat=MAT_ROCK),
                    offset=(-0.22, 0.06, -0.12), scale=(1.0, 0.76, 0.9))
         part.place(make_box((0.12, 0.16, 0.10), color=shade(rock, 0.92), mat=MAT_ROCK),
                    offset=(0.06, 0.30, -0.06), rot=(0.2, 0.5, 0.15))
-        part.place(make_sphere(0.16, seg=8, rings=4, color=(0.26, 0.38, 0.18), mat=MAT_LEAVES),
+        part.place(make_sphere(0.16, seg=6, rings=3, color=(0.26, 0.38, 0.18), mat=MAT_LEAVES),
                    offset=(-0.10, 0.26, 0.12), scale=(1.0, 0.35, 0.9))
     elif kind == "fence":
         wood = (0.48, 0.35, 0.22)

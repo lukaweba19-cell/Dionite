@@ -133,7 +133,7 @@ Part-local vertex indices (`0 .. part.vertexCount-1`). Parts have at most
 
 ## Content coverage
 
-The manifest holds **524 models / 684 parts / 467,406 vertices / 477,232
+The manifest holds **524 models / 684 parts / 465,495 vertices / 474,382
 triangles** (32 MB, 524 `.dmesh` files + `manifest.json`), one dedicated model
 per content entry. Every model has its own geometry: builders vary structure
 and detail per entity id (gem cut, creature markings/crest/proportions,

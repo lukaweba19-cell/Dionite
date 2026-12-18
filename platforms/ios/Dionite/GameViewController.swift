@@ -23,6 +23,7 @@ final class GameViewController: UIViewController, MTKViewDelegate {
     private var classSelect: ClassSelectView?
 
     private var lastFrameTime: CFTimeInterval = 0
+    private var gpuFrameInFlight = false
     private var booted = false
     private var saveDir = ""
     private var lastHud = DIHud()
@@ -595,6 +596,11 @@ final class GameViewController: UIViewController, MTKViewDelegate {
     }
 
     func draw(in view: MTKView) {
+        // Keep at most one frame in flight: if the GPU is still working on the
+        // previous frame (slow simulator or heavy scene), skip this tick instead
+        // of blocking the main thread in currentDrawable, which would starve
+        // touch, lifecycle and accessibility events.
+        if gpuFrameInFlight { return }
         let now = CACurrentMediaTime()
         var delta = Float(now - lastFrameTime)
         lastFrameTime = now
@@ -669,6 +675,10 @@ final class GameViewController: UIViewController, MTKViewDelegate {
                 }
             }
             encoder.endEncoding()
+        }
+        gpuFrameInFlight = true
+        commandBuffer.addCompletedHandler { [weak self] _ in
+            DispatchQueue.main.async { self?.gpuFrameInFlight = false }
         }
         commandBuffer.present(drawable)
         commandBuffer.commit()

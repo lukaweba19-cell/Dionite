@@ -6237,16 +6237,16 @@ void GameRuntime::rebuildWorldGeometry() {
     auto densityFor = [](const std::string& id) -> BiomeDensity {
         auto has = [&](const char* k) { return id.find(k) != std::string::npos; };
         if (has("verdant") || has("meadow") || has("forest") || has("grove"))
-            return { 0.90f, 0.22f, 0.24f, 0.20f, 0.07f, 0.30f };
+            return { 0.62f, 0.12f, 0.12f, 0.09f, 0.07f, 0.20f };
         if (has("frozen") || has("snow") || has("ice") || has("frost"))
-            return { 0.07f, 0.00f, 0.02f, 0.08f, 0.14f, 0.05f };
+            return { 0.07f, 0.00f, 0.02f, 0.06f, 0.12f, 0.05f };
         if (has("ashen") || has("volcan") || has("burn") || has("cinder"))
-            return { 0.05f, 0.00f, 0.04f, 0.03f, 0.34f, 0.10f };
+            return { 0.05f, 0.00f, 0.03f, 0.02f, 0.28f, 0.10f };
         if (has("crypt") || has("marsh") || has("fallow") || has("dead") || has("blight"))
-            return { 0.14f, 0.02f, 0.10f, 0.06f, 0.20f, 0.18f };
+            return { 0.16f, 0.02f, 0.08f, 0.05f, 0.18f, 0.18f };
         if (has("sky") || has("high") || has("cloud") || has("aether"))
-            return { 0.38f, 0.12f, 0.09f, 0.06f, 0.16f, 0.12f };
-        return { 0.48f, 0.10f, 0.13f, 0.11f, 0.11f, 0.20f };
+            return { 0.40f, 0.10f, 0.08f, 0.05f, 0.14f, 0.12f };
+        return { 0.50f, 0.08f, 0.11f, 0.08f, 0.10f, 0.20f };
     };
     const char* treeIds[3] = { "prop:tree_oak", "prop:tree_birch", "prop:pine" };
     int treeMeshes[3] = { -1, -1, -1 };
@@ -6338,7 +6338,7 @@ void GameRuntime::rebuildWorldGeometry() {
                     (cxw - openingTown_.x) * (cxw - openingTown_.x) +
                     (czw - openingTown_.z) * (czw - openingTown_.z) <
                     (openingTownRadius_ + 5.f) * (openingTownRadius_ + 5.f);
-                for (int slot = 0; slot < 3; ++slot) {
+                for (int slot = 0; slot < 2; ++slot) {
                     const int seed = ch.cx * 7381 + ch.cy * 4133 + gx * 131 + gy * 17 + slot * 7;
                     const float r1 = hash01(seed, 1, 11);
                     const float r2 = hash01(seed, 2, 23);
@@ -6359,22 +6359,23 @@ void GameRuntime::rebuildWorldGeometry() {
                     const float total = dens.grass + dens.flowers + dens.bush + dens.trees + dens.rocks;
                     float pick = r3 * total;
                     if ((pick -= dens.grass) < 0.f) {
-                        if (slot > 1 && r4 > 0.55f) continue;
-                        mesh = (r4 < 0.16f && flowerMesh >= 0 && dens.flowers > 0.01f)
+                        mesh = (slot == 0 && r4 < 0.14f && flowerMesh >= 0 && dens.flowers > 0.01f)
                                    ? flowerMesh : grassMesh;
                         sc = 0.85f + r4 * 0.75f;
                     } else if ((pick -= dens.flowers) < 0.f) {
                         mesh = (r4 > 0.35f) ? flowerMesh : grassMesh;
                         sc = 0.9f + r4 * 0.5f;
                     } else if ((pick -= dens.bush) < 0.f) {
+                        if (slot > 0) continue;
                         mesh = bushMesh;
                         sc = 0.8f + r4 * 0.7f;
                     } else if ((pick -= dens.trees) < 0.f) {
-                        if (slot == 0) continue; // at most one big tree per 8 m cell
+                        if (slot != 0) continue; // at most one big tree per 8 m cell
                         const int ti = (int)(r4 * 2.99f);
                         mesh = treeMeshes[ti];
                         sc = 0.85f + r2 * 0.55f;
                     } else {
+                        if (slot > 0 && r4 > 0.45f) continue;
                         mesh = (r4 > 0.72f && slot == 0) ? -1 : rockMesh;
                         if (mesh < 0) mesh = (treeMeshes[0] >= 0) ? rockMesh : -1;
                         sc = 0.7f + r4 * 0.9f;
