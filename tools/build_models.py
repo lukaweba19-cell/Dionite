@@ -50,14 +50,15 @@ INDEX = struct.Struct("<I")
 
 PLAYER_SPEC = {
     "primary": "#5d6c8a", "secondary": "#333a4c", "metal": "#b9c0ce",
-    "accent": "#d8a94e", "glow": "#ffd88a", "skin": "#d2a37c", "cloak": "#7a2e36",
+    "accent": "#d8a94e",     "glow": "#ffd88a", "skin": "#d2a37c", "cloak": "#64242c", "jewel": "#24638f",
     "bulk": 1.05, "headgear": "helm", "shoulders": "plate", "cape": True,
 }
 
 CLASS_SPECS = {
     "crusader": {
-        "primary": "#c8ccd8", "secondary": "#6b1d24", "metal": "#d8b25c",
-        "accent": "#e8c66a", "glow": "#ffe19a", "skin": "#d0a27c", "cloak": "#8a2630",
+        "primary": "#bcc2cf", "secondary": "#4f151b", "metal": "#d4ad58",
+        "accent": "#e8c66a", "glow": "#ffe19a", "skin": "#c99a74", "cloak": "#5f1921",
+        "jewel": "#24638f",
         "bulk": 1.12, "headgear": "helm", "shoulders": "plate", "cape": True,
     },
     "necromancer": {

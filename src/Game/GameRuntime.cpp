@@ -2242,7 +2242,7 @@ void GameRuntime::startModelPreview(const std::string& which) {
         cfg.pivotHeight = 0.80f;
     } else {
         previewMode_ = 1;
-        cfg.distance = 1.95f;
+        cfg.distance = 2.25f;
         cfg.pivotHeight = 0.98f;
     }
     followCamera(1.f, true);

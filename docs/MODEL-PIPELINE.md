@@ -205,7 +205,7 @@ an `IMPORTED OVERRIDES` summary.
 
 ## Content coverage
 
-The manifest holds **524 models / 684 parts / 561,008 vertices / 637,674
+The manifest holds **524 models / 684 parts / 561,224 vertices / 637,738
 triangles** (39 MB, 524 `.dmesh` files + `manifest.json`), one dedicated model
 per content entry. Every model has its own geometry: builders vary structure
 and detail per entity id (gem cut, creature markings/crest/proportions,

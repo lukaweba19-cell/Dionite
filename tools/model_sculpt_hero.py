@@ -31,6 +31,9 @@ def _palette(spec):
         "glow": hex_rgb(spec.get("glow", "#ffd88a")),
         "skin": hex_rgb(spec.get("skin", "#d2a37c")),
         "cloak": hex_rgb(spec.get("cloak", spec.get("secondary", "#7a2e36"))),
+        # Cabochon jewels: a saturated stone that stays coloured under full sun
+        # (pale glow tints blow out to white after the tonemap).
+        "jewel": hex_rgb(spec.get("jewel", "#24638f")),
         "bulk": float(spec.get("bulk", 1.0)),
     }
 
@@ -43,6 +46,7 @@ def _palette(spec):
 def _build_torso(torso, p, seed_text):
     prim, sec, metal, accent = p["primary"], p["secondary"], p["metal"], p["accent"]
     glow, cloak, b = p["glow"], p["cloak"], p["bulk"]
+    jewel = p["jewel"]
     metal_dark = shade(metal, 0.66)
     dark_leather = shade(sec, 0.5)
 
@@ -117,8 +121,10 @@ def _build_torso(torso, p, seed_text):
     # Chest emblem: gold bezel with glowing cabochon and wing plates
     ell(torso, (0.0, 0.405, 0.232 * b), (0.060, 0.076, 0.020), accent, MAT_METAL,
         seg=22, rings=12, crease=50)
-    ell(torso, (0.0, 0.405, 0.246 * b), (0.036, 0.050, 0.022), glow, MAT_NONE,
-        emissive=0.45, seg=20, rings=12)
+    ell(torso, (0.0, 0.405, 0.246 * b), (0.036, 0.050, 0.022), jewel, MAT_NONE,
+        emissive=0.16, seg=20, rings=12,
+        color_fn=lambda x, y, z: mixc(shade(jewel, 1.35), shade(jewel, 0.55),
+                                      clamp(math.hypot((x - 0.0) * 1.1, (y - 0.415) * 1.0) * 14.0)))
     for s in (-1.0, 1.0):
         ell(torso, (s * 0.098, 0.462, 0.214 * b), (0.062, 0.020, 0.014), accent,
             MAT_METAL, rot=(0.0, 0.0, s * 0.42), seg=16, rings=8)
@@ -191,8 +197,8 @@ def _build_torso(torso, p, seed_text):
     for s in (-1.0, 1.0):
         ell(torso, (s * 0.185 * b, 0.525, 0.168 * b), (0.040, 0.040, 0.018), accent,
             MAT_METAL, seg=18, rings=10)
-        ell(torso, (s * 0.185 * b, 0.525, 0.181 * b), (0.020, 0.020, 0.012), glow,
-            MAT_NONE, emissive=0.35, seg=14, rings=8)
+        ell(torso, (s * 0.185 * b, 0.525, 0.181 * b), (0.020, 0.020, 0.012), jewel,
+            MAT_NONE, emissive=0.12, seg=14, rings=8)
     add(torso, sm.sweep([(-0.185 * b, 0.512, 0.176 * b), (-0.09, 0.478, 0.212 * b),
                          (0.0, 0.462, 0.226 * b), (0.09, 0.478, 0.212 * b),
                          (0.185 * b, 0.512, 0.176 * b)],
@@ -207,8 +213,8 @@ def _build_torso(torso, p, seed_text):
     # Buckle: layered rounded diamond with gem
     ell(torso, (0.0, 0.036, 0.166 * b), (0.060, 0.072, 0.022), accent, MAT_METAL,
         seg=20, rings=12, crease=50)
-    ell(torso, (0.0, 0.036, 0.180 * b), (0.033, 0.043, 0.016), glow, MAT_NONE,
-        emissive=0.35, seg=16, rings=9)
+    ell(torso, (0.0, 0.036, 0.180 * b), (0.033, 0.043, 0.016), jewel, MAT_NONE,
+        emissive=0.12, seg=16, rings=9)
     for s in (-1.0, 1.0):
         ell(torso, (s * 0.096 * b, 0.030, 0.160 * b), (0.022, 0.052, 0.014), accent,
             MAT_METAL, seg=14, rings=8)
@@ -260,8 +266,8 @@ def _build_torso(torso, p, seed_text):
             color_fn=lambda x, y, z: mixc(shade(metal, 0.86), brighten(metal, 1.10), clamp(z * 6.0 + 0.35)))
         ell(torso, (s * 0.200 * b, -0.302, 0.142), (0.074, 0.020, 0.014), accent, MAT_METAL,
             rot=(0.0, 0.0, s * 0.10), seg=16, rings=8)
-        ell(torso, (s * 0.150 * b, -0.292, 0.150), (0.022, 0.022, 0.012), glow, MAT_NONE,
-            emissive=0.3, seg=12, rings=6)
+        ell(torso, (s * 0.150 * b, -0.292, 0.150), (0.022, 0.022, 0.012), jewel, MAT_NONE,
+            emissive=0.10, seg=12, rings=6)
         # rear leather flap
         ell(torso, (s * 0.205 * b, -0.170, -0.125), (0.085, 0.165, 0.028), dark_leather,
             MAT_LEATHER, rot=(-0.06, 0.0, s * 0.08), seg=18, rings=10)
@@ -302,8 +308,8 @@ def _build_torso(torso, p, seed_text):
             accent, MAT_METAL)
     ell(torso, (0.0, -0.20, 0.216 * b), (0.030, 0.040, 0.012), accent, MAT_METAL,
         seg=16, rings=8)
-    ell(torso, (0.0, -0.20, 0.226 * b), (0.016, 0.023, 0.010), glow, MAT_NONE,
-        emissive=0.3, seg=12, rings=6)
+    ell(torso, (0.0, -0.20, 0.226 * b), (0.016, 0.023, 0.010), jewel, MAT_NONE,
+        emissive=0.12, seg=12, rings=6)
     back_tab = sm.loft([(0.0, 0.0, -0.160 * b), (0.0, -0.15, -0.202 * b),
                         (0.0, -0.32, -0.240 * b)],
                        lambda t: {"rx": 0.070 + 0.018 * t, "ry": 0.011, "exp": 5.0},
@@ -369,8 +375,8 @@ def _build_torso(torso, p, seed_text):
         ccol = [accent, glow, metal][(h >> 3) % 3]
         ell(torso, (side * 0.142 * b, -0.075, 0.168 * b), (0.030, 0.036, 0.016), ccol,
             MAT_METAL, seg=14, rings=8)
-        ell(torso, (side * 0.142 * b, -0.075, 0.180 * b), (0.016, 0.020, 0.010), glow,
-            MAT_NONE, emissive=0.3, seg=12, rings=6)
+        ell(torso, (side * 0.142 * b, -0.075, 0.180 * b), (0.016, 0.020, 0.010), jewel,
+            MAT_NONE, emissive=0.10, seg=12, rings=6)
 
 
 # ---------------------------------------------------------------------------
@@ -454,22 +460,27 @@ def _build_head(head, p):
     # ---- Eyes -------------------------------------------------------------
     for s in (-1.0, 1.0):
         ex = s * 0.058
-        ell(head, (ex, 0.268, 0.151), (0.021, 0.017, 0.014), (0.90, 0.88, 0.82), MAT_NONE,
+        # Deep-set eyes: small muted sclera, a coloured iris and a large dark
+        # pupil that fills most of the opening, under a lower upper lid.
+        ell(head, (ex, 0.267, 0.150), (0.018, 0.0135, 0.012), (0.74, 0.70, 0.64), MAT_NONE,
             seg=18, rings=10)
-        ell(head, (ex * 0.97, 0.267, 0.161), (0.0105, 0.0105, 0.007), glow, MAT_NONE,
-            emissive=0.55, seg=14, rings=8)
-        ell(head, (ex * 0.97, 0.267, 0.167), (0.0048, 0.0052, 0.004), (0.07, 0.06, 0.06),
+        iris_col = mixc(p["jewel"], (0.14, 0.12, 0.10), 0.40)
+        ell(head, (ex * 0.97, 0.266, 0.159), (0.0100, 0.0098, 0.0060), iris_col, MAT_NONE,
+            emissive=0.0, seg=14, rings=8)
+        ell(head, (ex * 0.97, 0.266, 0.1635), (0.0056, 0.0058, 0.0040), (0.04, 0.035, 0.03),
             MAT_NONE, seg=10, rings=6)
+        ell(head, (ex * 0.97 - 0.0030, 0.2695, 0.1665), (0.0017, 0.0017, 0.0012), (0.95, 0.95, 0.95),
+            MAT_NONE, seg=8, rings=5)
         # upper eyelid fold
-        add(head, sm.sweep([(ex - 0.026, 0.277, 0.148), (ex, 0.285, 0.160),
-                            (ex + 0.026, 0.276, 0.148)],
-                           [0.006, 0.0085, 0.006], seg=8, steps=3),
-            shade(skin, 0.86), MAT_NONE)
+        add(head, sm.sweep([(ex - 0.026, 0.274, 0.148), (ex, 0.2805, 0.160),
+                            (ex + 0.026, 0.273, 0.148)],
+                           [0.0065, 0.009, 0.0065], seg=8, steps=3),
+            shade(skin, 0.82), MAT_NONE)
         # lower lid
-        add(head, sm.sweep([(ex - 0.023, 0.257, 0.150), (ex, 0.253, 0.158),
-                            (ex + 0.023, 0.257, 0.150)],
+        add(head, sm.sweep([(ex - 0.023, 0.2565, 0.150), (ex, 0.2535, 0.158),
+                            (ex + 0.023, 0.2565, 0.150)],
                            [0.0045, 0.005, 0.0045], seg=8, steps=3),
-            shade(skin, 0.9), MAT_NONE)
+            shade(skin, 0.88), MAT_NONE)
         # eyebrow
         add(head, sm.sweep([(ex - 0.029 * (1.0 if s > 0 else -1.0), 0.300, 0.156),
                             (ex, 0.309, 0.170),
