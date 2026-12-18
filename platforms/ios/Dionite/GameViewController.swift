@@ -300,6 +300,8 @@ final class GameViewController: UIViewController, MTKViewDelegate {
         }
         hud.onPotion = { [weak self] in self?.bridge.usePotion() }
         hud.onInteract = { [weak self] in self?.bridge.interact() }
+        hud.onDialogueUse = { [weak self] option in _ = self?.bridge.dialogueUse(option) }
+        hud.onDialogueClose = { [weak self] in self?.bridge.dialogueClose() }
         hud.onRespawn = { [weak self] in self?.bridge.respawn() }
         hud.onMenu = { [weak self] in
             guard let self = self else { return }

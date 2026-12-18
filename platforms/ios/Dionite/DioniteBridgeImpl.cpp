@@ -209,9 +209,10 @@ int32_t dionite_boot(const DIBootParams* params) noexcept {
         if (params->width > 0 && params->height > 0) {
             g_rt->resize((int)params->width, (int)params->height);
         }
-        // The game opens outdoors in the streamed open world. The old dungeon
+        // The game opens in the streamed 3D world at the Dawnshore camp, with
+        // the opening tutorial and Oakhaven town live. The old dungeon
         // campaign is no longer the starting experience.
-        g_rt->enterOpenWorld();
+        g_rt->enterOpening();
         refreshFrame();
         return 1;
     } catch (const std::exception& e) {
@@ -314,6 +315,36 @@ int32_t dionite_camera_first_person(void) noexcept {
 void dionite_interact(void) noexcept { if (g_rt) g_rt->interact(); }
 void dionite_use_potion(void) noexcept { if (g_rt) g_rt->usePotion(); }
 
+// -- Opening slice: NPC dialogue ---------------------------------------------
+
+int32_t dionite_dialogue_option_count(void) noexcept {
+    return g_rt ? g_rt->dialogueOptionCount() : 0;
+}
+const char* dionite_dialogue_option(int32_t index) noexcept {
+    static std::string cache;
+    cache.clear();
+    if (!g_rt) return "";
+    cache = g_rt->dialogueOption((int)index);
+    return cache.c_str();
+}
+int32_t dionite_dialogue_use(int32_t option) noexcept {
+    if (!g_rt) return 0;
+    const bool ok = g_rt->dialogueUse((int)option);
+    g_hudValid = false;
+    return ok ? 1 : 0;
+}
+int32_t dionite_dialogue_next(void) noexcept {
+    if (!g_rt) return 0;
+    const bool ok = g_rt->dialogueNext();
+    g_hudValid = false;
+    return ok ? 1 : 0;
+}
+void dionite_dialogue_close(void) noexcept {
+    if (!g_rt) return;
+    g_rt->dialogueClose();
+    g_hudValid = false;
+}
+
 // -- Meta / flow -------------------------------------------------------------
 
 void dionite_respawn(void) noexcept { if (g_rt) g_rt->respawn(); }
@@ -361,6 +392,12 @@ const char* dionite_hud_text(int32_t field) noexcept {
         case DI_HUD_TEXT_QUEST_OBJECTIVE: return g_hud.questObjective;
         case DI_HUD_TEXT_BOSS:            return g_hud.bossName;
         case DI_HUD_TEXT_PROMPT:          return g_hud.prompt;
+        case DI_HUD_TEXT_TUTORIAL_TITLE:  return g_hud.tutorialTitle;
+        case DI_HUD_TEXT_TUTORIAL_OBJECTIVE: return g_hud.tutorialObjective;
+        case DI_HUD_TEXT_TUTORIAL_HINT:   return g_hud.tutorialHint;
+        case DI_HUD_TEXT_DIALOGUE_SPEAKER: return g_hud.dialogueSpeaker;
+        case DI_HUD_TEXT_DIALOGUE_ROLE:   return g_hud.dialogueRole;
+        case DI_HUD_TEXT_DIALOGUE_TEXT:   return g_hud.dialogueText;
         default:                          return "";
     }
 }

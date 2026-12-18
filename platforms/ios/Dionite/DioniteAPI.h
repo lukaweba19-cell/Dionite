@@ -26,7 +26,7 @@
 extern "C" {
 #endif
 
-#define DIONITE_ABI_VERSION 4
+#define DIONITE_ABI_VERSION 5
 
 #ifdef __cplusplus
 #define DI_NOEXCEPT noexcept
@@ -77,6 +77,15 @@ void dionite_camera_toggle(void) DI_NOEXCEPT;
 int32_t dionite_camera_first_person(void) DI_NOEXCEPT;
 void dionite_interact(void) DI_NOEXCEPT;
 void dionite_use_potion(void) DI_NOEXCEPT;
+
+// -- Opening slice: NPC dialogue ---------------------------------------------
+// Opening a dialogue happens through dionite_interact() next to a villager;
+// the host reads speaker/text/options from DIHud and chooses with _use().
+int32_t     dionite_dialogue_option_count(void) DI_NOEXCEPT;
+const char* dionite_dialogue_option(int32_t index) DI_NOEXCEPT;
+int32_t     dionite_dialogue_use(int32_t option) DI_NOEXCEPT;
+int32_t     dionite_dialogue_next(void) DI_NOEXCEPT;
+void        dionite_dialogue_close(void) DI_NOEXCEPT;
 
 // -- Meta / flow -------------------------------------------------------------
 

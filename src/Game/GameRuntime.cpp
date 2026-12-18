@@ -159,6 +159,11 @@ int modelMeshId(const models::Registry* reg, const std::string& modelId, const c
     return reg ? reg->meshIdFor(modelId, role) : -1;
 }
 
+float distXZ(const math::Vec3& a, const math::Vec3& b) {
+    const float dx = a.x - b.x, dz = a.z - b.z;
+    return std::sqrt(dx * dx + dz * dz);
+}
+
 void pushModelMesh(std::vector<DIInstance>& out, int meshId,
                    float x, float y, float z, float yaw,
                    float sx, float sy, float sz, float emissiveAdd = 0.f,
@@ -1390,6 +1395,13 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
         }
         models_ = std::move(reg);
     }
+    {
+        std::string openingError;
+        if (!loadOpeningContent(openingError)) {
+            bootError_ = "opening: " + openingError;
+            return;
+        }
+    }
 
     const int classCount = (int)progression::ClassRegistry::instance().all().size();
     classId_ = std::max(0, std::min(std::max(0, classCount - 1), classId));
@@ -1437,6 +1449,7 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
         playSeconds_ = 0.f;
         assetSeed_ = (uint32_t)(campaignSeed_ * 2654435761ull) ^ 0x9e3779b9u;
         props_.clear();
+        resetOpeningState();
         buildLoadout();
     }
     if (restored) applySavedLoadout();
@@ -2293,7 +2306,7 @@ void GameRuntime::stepFixed(float dt) {
     world_.update(player_.position().x, player_.position().z);
     if (worldRevision_ != world_.streamRevision()) {
         rebuildWorldGeometry();
-        if (openWorldMode_) populateOpenWorld();
+        if (openWorldMode_ && !openingActive_) populateOpenWorld();
         worldRevision_ = world_.streamRevision();
     }
     const int weatherBiome = openWorldMode_
@@ -2368,6 +2381,17 @@ void GameRuntime::stepFixed(float dt) {
         return;
     }
 
+    // An open NPC dialogue pauses movement and combat; the camera, effects and
+    // NPC reaction timers keep running so the 3D scene stays alive.
+    if (openWorldMode_ && dialogueNpc_ >= 0) {
+        for (auto& npc : openingNpcs_)
+            if (npc.react > 0.f) npc.react = std::max(0.f, npc.react - dt);
+        followCamera(dt);
+        updateEffects(dt);
+        updateAudioState(dt);
+        return;
+    }
+
     updateMovement(dt);
     updateCombat(dt);
     updateEnemies(dt);
@@ -2376,6 +2400,7 @@ void GameRuntime::stepFixed(float dt) {
     updateEffects(dt);
     updatePickups(dt);
     updateInteraction();
+    if (openWorldMode_ && openingActive_) updateOpening(dt);
 
     // slow out-of-combat recovery
     if (noHitTimer_ > 3.f && player_.stats().health < player_.stats().maxHealth)
@@ -2432,6 +2457,8 @@ void GameRuntime::updateMovement(float dt) {
             in.clickToMove = true;
             in.hasMouseWorld = true;
             in.mouseWorld = aim;
+            in.navClick = true;
+            in.navWorld = aim;
         } else if (navPath_.empty()) {
             hasNavGoal_ = false;
         }
@@ -2496,8 +2523,17 @@ void GameRuntime::updateMovement(float dt) {
             }
         }
         player_.setPosition(math::Vec3(tx, world_.heightAt(tx, tz), tz));
-        hasNavGoal_ = false;
-        navPath_.clear();
+        // Click-to-move outdoors stays live until the destination is reached,
+        // so one tap actually walks the hero across the streamed terrain.
+        if (hasNavGoal_) {
+            const math::Vec3 ppNow = player_.position();
+            const float gx = pendingClickPos_.x - ppNow.x;
+            const float gz = pendingClickPos_.z - ppNow.z;
+            if (gx * gx + gz * gz <= 0.36f) {
+                hasNavGoal_ = false;
+                navPath_.clear();
+            }
+        }
     } else if (!walkableWorld(after)) {
         const math::Vec3 sx{after.x, 0.f, before.z};
         const math::Vec3 sz{before.x, 0.f, after.z};
@@ -3125,6 +3161,7 @@ void GameRuntime::updateEnemies(float dtGame) {
                 p->ownerTag = "enemy";
             });
         if (!walkableWorld(en.e.position)) en.e.position = before;
+        if (openWorldMode_) en.e.position.y = world_.heightAt(en.e.position.x, en.e.position.z);
 
         if (attacked && !en.e.stats.ranged) {
             math::Vec3 d = pp - en.e.position; d.y = 0;
@@ -3447,6 +3484,7 @@ void GameRuntime::killEnemy(size_t idx) {
     }
 
     ++kills_;
+    if (en.openingMob) onOpeningMobKilled(en);
     const float manaOnKill = loot::statOf(gearStats_, "manaOnKill");
     if (manaOnKill > 0.f)
         resource_.current = std::min(resource_.maximum, resource_.current + manaOnKill);
@@ -3642,6 +3680,22 @@ void GameRuntime::updateInteraction() {
     const math::Vec3 pp = player_.position();
 
     if (openWorldMode_) {
+        if (openingActive_) {
+            if (dialogueNpc_ >= 0) { prompt_ = "Dialogue open"; return; }
+            for (const auto& npc : openingNpcs_)
+                if (distXZ(npc.pos, pp) < 3.4f) { prompt_ = "Talk to " + npc.name; return; }
+            for (const auto& d : openingDigSites_)
+                if (!d.dug && distXZ(d.pos, pp) < 3.2f) { prompt_ = "Dig with shovel"; return; }
+            const auto& allN = gathering::nodes();
+            for (size_t i = 0; i < gatherSpots_.size() && i < gatherSiteIndices_.size(); ++i) {
+                if (distXZ(gatherSpots_[i], pp) >= 4.5f) continue;
+                const int ni = gatherSiteIndices_[i];
+                const std::string nm = (ni >= 0 && ni < (int)allN.size())
+                    ? allN[(size_t)ni].name : std::string("resources");
+                prompt_ = "Gather " + nm;
+                return;
+            }
+        }
         for (const auto& poi : worldPois_) {
             if (poi.claimed) continue;
             if ((poi.pos - pp).length() > 4.f) continue;
@@ -3671,6 +3725,49 @@ void GameRuntime::interact() {
     const math::Vec3 pp = player_.position();
 
     if (openWorldMode_) {
+        if (openingActive_) {
+            // Interact toggles an open dialogue shut (also used by key E).
+            if (dialogueNpc_ >= 0) { dialogueClose(); return; }
+            // Oakhaven townsfolk, soil mounds and harvestable nodes are the
+            // opening slice's real world interactions.
+            for (size_t i = 0; i < openingNpcs_.size(); ++i)
+                if (distXZ(openingNpcs_[i].pos, pp) < 3.4f) { openDialogue((int)i); return; }
+            if (!digging_) {
+                for (size_t i = 0; i < openingDigSites_.size(); ++i) {
+                    if (openingDigSites_[i].dug) continue;
+                    if (distXZ(openingDigSites_[i].pos, pp) < 3.2f) { startDig((int)i); return; }
+                }
+            }
+            if (!gathering_.busy()) {
+                const auto& allN = gathering::nodes();
+                const auto& tools = gathering::toolDefs();
+                for (size_t i = 0; i < gatherSpots_.size() && i < gatherSiteIndices_.size(); ++i) {
+                    if (distXZ(gatherSpots_[i], pp) >= 4.5f) continue;
+                    const int nodeIndex = gatherSiteIndices_[i];
+                    if (nodeIndex < 0 || nodeIndex >= (int)allN.size()) continue;
+                    const auto& node = allN[(size_t)nodeIndex];
+                    // Swap to an owned tool of the right family automatically.
+                    const bool wrongTool = !gathering_.equippedDef() ||
+                                           gathering_.equippedDef()->family != node.toolFamily ||
+                                           gathering_.equippedDef()->tier < node.requiredTier;
+                    if (wrongTool) {
+                        for (int t = 0; t < (int)tools.size(); ++t) {
+                            const auto& td = tools[(size_t)t];
+                            if (td.family != node.toolFamily || td.tier < node.requiredTier) continue;
+                            if (gathering_.toolOwned(t) && !gathering_.toolBroken(t)) {
+                                gathering_.equipTool(t);
+                                break;
+                            }
+                        }
+                    }
+                    if (gatherCan(nodeIndex)) gatherBegin(nodeIndex);
+                    else toast(DI_EVENT_INFO, "%s", gathering_.status().empty()
+                                                   ? "Cannot gather here right now"
+                                                   : gathering_.status().c_str());
+                    return;
+                }
+            }
+        }
         // POIs are the outdoor interaction. A claim pays once and is remembered
         // by chunk/POI key, so reloading never lets the same camp pay twice.
         for (auto& poi : worldPois_) {
@@ -6355,6 +6452,7 @@ void GameRuntime::rebuildInstances() {
             pal.glow = rgb(255, 150, 60);
             weaponKind = 11;
         }
+        if (en.openingMob) pal.quadruped = true;
         if (en.hitFlash > 0.f) {
             const float k = 1.f + en.hitFlash * 2.2f;
             pal.cloth = shade(pal.cloth, k);
@@ -6372,10 +6470,29 @@ void GameRuntime::rebuildInstances() {
             }
         }
         const std::string enemyHeld = (!boss && arch == 2) ? std::string("weapon:longbow") : std::string();
-        pushFigure(instOpaque_, models_.get(), enemyModel, enemyHeld,
-                   math::Vec3{ en.e.position.x, baseY, en.e.position.z },
-                   yaw, pal, scale, en.animPhase, en.walkBlend, attack, 0.f, 0.f,
-                   weaponKind, -1, rgb(200, 204, 214));
+        bool openingPushed = false;
+        if (en.openingMob && !en.modelId.empty()) {
+            const int mobMesh = modelMeshId(models_.get(), en.modelId, "main");
+            if (mobMesh >= 0) {
+                // Opening mobs use their own creature models: hopping stride
+                // plus a forward lunge when they bite.
+                math::Vec3 ld = en.e.targetDir; ld.y = 0.f;
+                const float ll = ld.length();
+                const float lx = (ll > 1e-3f ? ld.x / ll : 0.f) * attack * 0.45f * scale;
+                const float lz = (ll > 1e-3f ? ld.z / ll : 0.f) * attack * 0.45f * scale;
+                const float hop = std::fabs(std::sin(en.animPhase)) * 0.045f * scale + attack * 0.18f * scale;
+                pushModelMesh(instOpaque_, mobMesh,
+                              en.e.position.x + lx, baseY + hop, en.e.position.z + lz,
+                              yaw, scale, scale, scale, 0.f, 0xFFFFFFFFu, en.animPhase);
+                openingPushed = true;
+            }
+        }
+        if (!openingPushed) {
+            pushFigure(instOpaque_, models_.get(), enemyModel, enemyHeld,
+                       math::Vec3{ en.e.position.x, baseY, en.e.position.z },
+                       yaw, pal, scale, en.animPhase, en.walkBlend, attack, 0.f, 0.f,
+                       weaponKind, -1, rgb(200, 204, 214));
+        }
         const float shadowW = scale * (pal.quadruped ? 1.30f : 0.90f);
         instTrans_.push_back(mkSoftShadow(en.e.position.x, baseY + 0.028f, en.e.position.z,
                                           shadowW, shadowW * 0.72f, boss ? 145 : 105));
@@ -6433,10 +6550,14 @@ void GameRuntime::rebuildInstances() {
         const float attack = std::min(1.f, attackAnim_ / 0.26f);
         const float cast = std::min(1.f, castAnim_ / 0.40f);
         // Gathering swing: one chop cycle per harvest, driven by progress.
-        const bool gatheringNow = gathering_.phase() == gathering::Phase::Gathering;
-        const float swing = gatheringNow
-            ? 0.30f + 0.70f * std::fabs(std::sin((float)gathering_.progress() * 9.42f))
-            : 0.f;
+        // Digging drives the same arm cycle plus the dedicated shovel model.
+        const bool diggingNow = digging_ && digSite_ >= 0;
+        const bool gatheringNow = gathering_.phase() == gathering::Phase::Gathering || diggingNow;
+        const float swing = diggingNow
+            ? 0.30f + 0.70f * std::fabs(std::sin(digTimer_ * 9.0f))
+            : gatheringNow
+                ? 0.30f + 0.70f * std::fabs(std::sin((float)gathering_.progress() * 9.42f))
+                : 0.f;
         const auto* tool = gathering_.equippedDef();
         const int toolFamily = (gatheringNow && tool) ? (int)tool->family : -1;
         const int weaponKind = (int)weapon_.kind;
@@ -6450,9 +6571,12 @@ void GameRuntime::rebuildInstances() {
         pal.glow = rgb(255, 226, 150);
         pal.cloak = (classId_ % 3 == 0);
 
+        const std::string heldByPlayer = diggingNow
+            ? std::string("tool:shovel")
+            : ((toolFamily >= 0 && tool) ? ("tool:" + tool->id) : ("weapon:" + weapon_.id));
         if (camera_.firstPerson()) {
             // First person: show the held weapon / tool in front of the eye.
-            const std::string held = (toolFamily >= 0 && tool) ? ("tool:" + tool->id) : ("weapon:" + weapon_.id);
+            const std::string& held = heldByPlayer;
             const int heldMesh = modelMeshId(models_.get(), held, "main");
             if (heldMesh >= 0) {
                 const math::Vec3 f = camera_.forwardHoriz();
@@ -6504,7 +6628,7 @@ void GameRuntime::rebuildInstances() {
             }
             }
         } else {
-            const std::string heldId = (toolFamily >= 0 && tool) ? ("tool:" + tool->id) : ("weapon:" + weapon_.id);
+            const std::string& heldId = heldByPlayer;
             const std::string playerModel = classDef_ ? ("class:" + classDef_->codename) : std::string("player");
             pushFigure(instOpaque_, models_.get(), playerModel, heldId, pp, yaw, pal, 1.05f,
                        heroWalkPhase_, heroWalkBlend_, attack, cast, swing, weaponKind, toolFamily, weaponCol);
@@ -6610,6 +6734,137 @@ void GameRuntime::rebuildInstances() {
                                       2.4f, 1.f, 2.4f,
                                       withAlpha(mimic ? rgb(226, 60, 60) : rgb(250, 200, 90), 65),
                                       0.30f, DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 2.f));
+        }
+    }
+
+    // ---- opening slice: camp, path, Oakhaven town, townsfolk and soil ------
+    if (openWorldMode_ && openingActive_) {
+        const math::Vec3 ppNow = player_.position();
+        // Path markers: passed markers dim, the next one glows and pulses.
+        const bool pathStep = !openingComplete_ && tutorialStep_ < (int)openingSteps_.size() &&
+                              openingSteps_[(size_t)tutorialStep_].id == "path";
+        for (size_t i = 0; i < openingMarkers_.size(); ++i) {
+            const math::Vec3& m = openingMarkers_[(size_t)i].pos;
+            const int mid = modelMeshId(models_.get(), "prop:path_marker", "main");
+            const bool passed = pathStep ? (i < (size_t)tutorialMarkers_) : openingComplete_;
+            const uint32_t tint = passed ? rgb(150, 160, 150) : 0xFFFFFFFFu;
+            const bool next = pathStep && i == (size_t)tutorialMarkers_;
+            const float em = passed ? 0.05f : (next ? 0.9f : 0.35f);
+            if (mid >= 0)
+                pushModelMesh(instOpaque_, mid, m.x, m.y, m.z, 0.f, 1.f, 1.f, 1.f, em, tint, openingMarkerPhase_);
+            instTrans_.push_back(mkSoftShadow(m.x, m.y + 0.03f, m.z, 0.55f, 0.55f, 80));
+            if (!passed) {
+                const uint32_t ring = next ? rgb(255, 222, 130) : rgb(120, 220, 190);
+                instAdd_.push_back(mkInst(m.x, m.y + 0.04f, m.z, 0.f, 2.2f, 1.f, 2.2f,
+                                          withAlpha(ring, next ? 95 : 45), 0.35f,
+                                          DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, openingMarkerPhase_));
+            }
+        }
+        // Town buildings: one bespoke model each, placed on the terrain.
+        for (const auto& b : openingBuildings_) {
+            const int mid = modelMeshId(models_.get(), "building:" + b.id, "main");
+            if (mid < 0) continue;
+            pushModelMesh(instOpaque_, mid, b.pos.x, b.pos.y, b.pos.z, b.rotY + openingYaw_,
+                          b.scale, b.scale, b.scale, 0.f);
+            instTrans_.push_back(mkSoftShadow(b.pos.x, b.pos.y + 0.035f, b.pos.z,
+                                              5.2f * b.scale, 3.6f * b.scale, 95));
+        }
+        // Camp set, gate, well and lanterns.
+        for (const auto& p : openingProps_) {
+            const int mid = modelMeshId(models_.get(), "prop:" + p.model, "main");
+            if (mid < 0) continue;
+            pushModelMesh(instOpaque_, mid, p.pos.x, p.pos.y, p.pos.z, p.rotY + openingYaw_,
+                          p.scale, p.scale, p.scale, 0.f);
+            const float sw = (p.model == "town_gate" ? 2.6f : 0.75f) * p.scale;
+            instTrans_.push_back(mkSoftShadow(p.pos.x, p.pos.y + 0.03f, p.pos.z, sw, sw * 0.7f, 85));
+            if (p.model == "town_lantern") {
+                instAdd_.push_back(mkInst(p.pos.x, p.pos.y + 2.08f * p.scale, p.pos.z, 0.f,
+                                          1.5f, 1.5f, 1.5f, withAlpha(rgb(255, 214, 130), 70), 0.5f,
+                                          DI_MESH_SPHERE, DI_FLAG_UNLIT, time_ * 2.f + p.lx));
+            }
+        }
+        // Soil dig sites: mound becomes an open hole once dug, with flying
+        // soil clods and a widening progress ring while the shovel works.
+        for (size_t i = 0; i < openingDigSites_.size(); ++i) {
+            const OpeningDigSite& d = openingDigSites_[(size_t)i];
+            const int mid = modelMeshId(models_.get(), d.dug ? "prop:dig_hole" : "prop:dig_mound", "main");
+            if (mid >= 0)
+                pushModelMesh(instOpaque_, mid, d.pos.x, d.pos.y, d.pos.z, 0.3f + 0.7f * (float)i,
+                              1.f, 1.f, 1.f, 0.f);
+            instTrans_.push_back(mkSoftShadow(d.pos.x, d.pos.y + 0.03f, d.pos.z, 0.95f, 0.85f, 80));
+            const bool diggingHere = digging_ && digSite_ == (int)i;
+            if (!d.dug || diggingHere) {
+                instAdd_.push_back(mkInst(d.pos.x, d.pos.y + 0.04f, d.pos.z, 0.f, 1.9f, 1.f, 1.9f,
+                                          withAlpha(rgb(255, 196, 110), diggingHere ? 120 : 55), 0.4f,
+                                          DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 1.4f));
+                if (diggingHere) {
+                    for (int k = 0; k < 4; ++k) {
+                        const float t = std::fmod(digTimer_ * 2.4f + (float)k * 0.25f, 1.f);
+                        const float a = (float)k * 1.57f + digTimer_ * 2.f;
+                        instTrans_.push_back(mkInst(d.pos.x + std::cos(a) * 0.35f * t,
+                                                    d.pos.y + 0.75f * t - 0.35f * t * t,
+                                                    d.pos.z + std::sin(a) * 0.35f * t, 0.f,
+                                                    0.14f, 0.14f, 0.14f, rgb(122, 94, 64), 0.f,
+                                                    DI_MESH_BOX, 0u, 0.f));
+                    }
+                    const float pr = 0.6f + 1.0f * digProgress();
+                    instAdd_.push_back(mkInst(d.pos.x, d.pos.y + 0.05f, d.pos.z, 0.f, pr, 1.f, pr,
+                                              withAlpha(rgb(255, 224, 150), 110), 0.5f,
+                                              DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 3.f));
+                }
+            }
+        }
+        // Townsfolk: uniquely modelled figures that turn to the player when
+        // close and visibly react (hop, arm wave, ring, spark) to any talk or
+        // service interaction.
+        for (size_t i = 0; i < openingNpcs_.size(); ++i) {
+            const OpeningNpc& npc = openingNpcs_[(size_t)i];
+            const float react = std::max(0.f, std::min(1.f, npc.react));
+            const float hop = std::fabs(std::sin(react * 3.14159f * 2.f)) * 0.28f * react;
+            const float dx = ppNow.x - npc.pos.x, dz = ppNow.z - npc.pos.z;
+            float yaw = npc.rotY + openingYaw_;
+            if (dx * dx + dz * dz < 36.f) yaw = std::atan2(dx, dz);
+            const float idlePhase = time_ * 1.3f + (float)i * 1.7f;
+            const float wave = react * 1.2f + 0.12f * std::sin(idlePhase);
+            FigurePalette pal;
+            pal.skin = rgb(206, 166, 126);
+            pal.cloth = rgb(96, 132, 104);
+            pal.clothDark = rgb(52, 74, 60);
+            pal.trim = rgb(206, 172, 96);
+            pal.metal = rgb(160, 164, 174);
+            pal.glow = rgb(255, 226, 150);
+            const std::string modelId = "townnpc:" + npc.id;
+            pushFigure(instOpaque_, models_.get(), modelId, std::string(),
+                       math::Vec3(npc.pos.x, npc.pos.y + hop, npc.pos.z), yaw, pal, 1.08f,
+                       idlePhase, 0.0f, 0.f, 0.f, wave, -1, -1, rgb(255, 220, 140));
+            instTrans_.push_back(mkSoftShadow(npc.pos.x, npc.pos.y + 0.03f, npc.pos.z, 0.72f, 0.52f, 95));
+            const bool nearNpc = (dx * dx + dz * dz) < 3.4f * 3.4f;
+            if (nearNpc || react > 0.02f) {
+                const uint32_t col = react > 0.02f ? rgb(255, 224, 140) : rgb(150, 230, 190);
+                const float rr = react > 0.02f ? 2.1f + react * 0.9f : 1.9f;
+                instAdd_.push_back(mkInst(npc.pos.x, npc.pos.y + 0.04f, npc.pos.z, 0.f, rr, 1.f, rr,
+                                          withAlpha(col, react > 0.02f ? 95 : 40), 0.35f,
+                                          DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 1.6f));
+            }
+            if (react > 0.02f) {
+                instAdd_.push_back(mkInst(npc.pos.x, npc.pos.y + 2.35f + react * 0.35f, npc.pos.z, 0.f,
+                                          0.30f, 0.44f, 0.30f, withAlpha(rgb(255, 232, 150), 230), 0.9f,
+                                          DI_MESH_BOX, DI_FLAG_UNLIT, time_ * 6.f));
+            }
+        }
+        // Town square ring while the player still has to meet the townsfolk.
+        if (!openingComplete_ && tutorialStep_ < (int)openingSteps_.size() &&
+            openingSteps_[(size_t)tutorialStep_].id == "town") {
+            instAdd_.push_back(mkInst(openingTown_.x, openingTown_.y + 0.035f, openingTown_.z, 0.f,
+                                      6.0f, 1.f, 6.0f, withAlpha(rgb(120, 220, 170), 34), 0.30f,
+                                      DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 0.7f));
+        }
+        // Green harvest rings mark the opening's tree and rock nodes.
+        for (size_t i = 0; i < gatherSpots_.size(); ++i) {
+            const math::Vec3& g = gatherSpots_[i];
+            instAdd_.push_back(mkInst(g.x, g.y + 0.04f, g.z, 0.f, 3.0f, 1.f, 3.0f,
+                                      withAlpha(rgb(130, 210, 130), 38), 0.30f,
+                                      DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 0.8f + (float)i));
         }
     }
 
@@ -6888,9 +7143,63 @@ bool GameRuntime::fillHud(DIHud& out) const {
             : planetActive_ ? planet_.name
                             : std::string(regionArt(region_).name.c_str()));
 
+    out.openingActive = openingActive_ ? 1 : 0;
+    out.openingComplete = openingComplete_ ? 1 : 0;
+    out.tutorialTotal = (int)openingSteps_.size();
+    out.tutorialStep = std::min(tutorialStep_, (int)openingSteps_.size());
+    {
+        int talkedCount = 0;
+        for (const auto& n : openingNpcs_) if (n.talked) ++talkedCount;
+        out.tutorialNpcTalked = talkedCount;
+        out.tutorialNpcTotal = (int)openingNpcs_.size();
+    }
+    out.dialogueOpen = dialogueNpc_ >= 0 ? 1 : 0;
+    out.digActive = digging_ ? 1 : 0;
+    out.digProgress = digProgress();
+    out.openingQuestState = openingQuestState_;
+    out.openingQuestKills = openingQuestKills_;
+    out.openingQuestKillTarget = openingQuestKillTarget_;
+    out.openingQuestDigs = openingQuestDigs_;
+    out.openingQuestDigTarget = openingQuestDigTarget_;
+    if (openingActive_) {
+        copyStr(out.regionName, sizeof(out.regionName), zoneName_ + " — " + townName_);
+        if (!openingComplete_ && tutorialStep_ < (int)openingSteps_.size()) {
+            const OpeningStep& s = openingSteps_[(size_t)tutorialStep_];
+            copyStr(out.tutorialTitle, sizeof(out.tutorialTitle), s.title);
+            copyStr(out.tutorialObjective, sizeof(out.tutorialObjective), openingObjectiveText());
+            copyStr(out.tutorialHint, sizeof(out.tutorialHint), s.hint);
+        } else {
+            copyStr(out.tutorialTitle, sizeof(out.tutorialTitle), "Tutorial complete");
+        }
+        if (openingQuestState_ == 0) {
+            copyStr(out.questTitle, sizeof(out.questTitle), std::string("Meet Warden Aldric"));
+            copyStr(out.questObjective, sizeof(out.questObjective), "Oakhaven's town hall square");
+        } else if (openingQuestState_ == 1) {
+            copyStr(out.questTitle, sizeof(out.questTitle), openingQuestTitle_);
+            char qbuf[128];
+            std::snprintf(qbuf, sizeof(qbuf), "Beasts %d/%d, Soil %d/%d",
+                          openingQuestKills_, openingQuestKillTarget_,
+                          openingQuestDigs_, openingQuestDigTarget_);
+            copyStr(out.questObjective, sizeof(out.questObjective), qbuf);
+        } else {
+            copyStr(out.questTitle, sizeof(out.questTitle), openingQuestTitle_);
+            copyStr(out.questObjective, sizeof(out.questObjective), "Complete — Oakhaven is in your debt");
+        }
+        if (dialogueNpc_ >= 0 && dialogueNpc_ < (int)openingNpcs_.size()) {
+            const OpeningNpc& npc = openingNpcs_[(size_t)dialogueNpc_];
+            copyStr(out.dialogueSpeaker, sizeof(out.dialogueSpeaker), npc.name);
+            copyStr(out.dialogueRole, sizeof(out.dialogueRole), npc.title);
+            copyStr(out.dialogueText, sizeof(out.dialogueText), dialogueTextLine());
+            const auto opts = dialogueOptionsFor(dialogueNpc_);
+            out.dialogueOptionCount = std::min(4, (int)opts.size());
+            for (int i = 0; i < out.dialogueOptionCount; ++i)
+                copyStr(out.dialogueOptions[i], sizeof(out.dialogueOptions[i]), opts[(size_t)i]);
+        }
+    }
+
     const QuestTrack* q = nullptr;
     for (const auto& t : quests_) if (!t.done) { q = &t; break; }
-    if (q) {
+    if (q && !openingActive_) {
         copyStr(out.questTitle, sizeof(out.questTitle), q->title);
         char buf[112];
         const char* verb = q->objective == "kill"   ? "Slain"
@@ -7297,6 +7606,45 @@ bool GameRuntime::loadSave() {
             bazaarHealthBonus_ = std::max(0, j["bazaar_bonus"].value("hp", 0));
             bazaarResourceBonus_ = std::max(0, j["bazaar_bonus"].value("res", 0));
         }
+        // Opening slice progress. Saves written before the opening existed
+        // keep veteran status: the tutorial reads as finished.
+        resetOpeningState();
+        if (const auto oit = j.find("opening"); oit != j.end() && oit->is_object()) {
+            const auto& o = *oit;
+            openingRestored_ = true;
+            openingComplete_ = o.value("complete", 0) != 0;
+            tutorialStep_ = std::max(0, o.value("step", 0));
+            openingQuestState_ = std::max(0, std::min(2, o.value("questState", 0)));
+            openingQuestKills_ = std::max(0, o.value("questKills", 0));
+            openingQuestDigs_ = std::max(0, o.value("questDigs", 0));
+            shovelTier_ = std::max(1, o.value("shovelTier", 1));
+            shovelMaxDurability_ = shovelTier_ >= 2 ? 160.f : 100.f;
+            shovelDurability_ = std::clamp((float)o.value("shovelDurability", (double)shovelMaxDurability_),
+                                           0.f, shovelMaxDurability_);
+            openingMobsKilled_ = std::max(0, o.value("mobsKilled", 0));
+            if (o.contains("talked") && o["talked"].is_array()) {
+                for (const auto& v : o["talked"]) {
+                    if (!v.is_string()) continue;
+                    for (auto& n : openingNpcs_) if (n.id == v.get<std::string>()) n.talked = true;
+                }
+            }
+            if (o.contains("dug") && o["dug"].is_array()) {
+                for (const auto& v : o["dug"]) {
+                    if (!v.is_string()) continue;
+                    for (auto& d : openingDigSites_) if (d.id == v.get<std::string>()) d.dug = true;
+                }
+            }
+            if (o.contains("read") && o["read"].is_array()) {
+                for (const auto& v : o["read"]) {
+                    if (!v.is_string()) continue;
+                    for (auto& n : openingNpcs_) if (n.id == v.get<std::string>()) n.read = true;
+                }
+            }
+        } else {
+            openingRestored_ = true;
+            openingComplete_ = true;
+            tutorialStep_ = (int)openingSteps_.size();
+        }
         if (j.contains("ship")) {
             if (j["ship"].is_string()) ship_.deserialize(j["ship"].get<std::string>());
             else ship_.deserialize(j["ship"].dump());
@@ -7509,6 +7857,27 @@ std::string GameRuntime::buildSaveJson(bool pretty) const {
     j["assets"] = { { "seed", (unsigned)assetSeed_ }, { "props", propCount() } };
     j["world"] = world_.toJson();
     j["openWorldClaims"] = openWorldClaims_;
+    {
+        json opening = json::object();
+        opening["complete"] = openingComplete_ ? 1 : 0;
+        opening["step"] = tutorialStep_;
+        opening["questState"] = openingQuestState_;
+        opening["questKills"] = openingQuestKills_;
+        opening["questDigs"] = openingQuestDigs_;
+        opening["shovelTier"] = shovelTier_;
+        opening["shovelDurability"] = shovelDurability_;
+        opening["mobsKilled"] = openingMobsKilled_;
+        json talked = json::array();
+        for (const auto& n : openingNpcs_) if (n.talked) talked.push_back(n.id);
+        opening["talked"] = talked;
+        json dug = json::array();
+        for (const auto& d : openingDigSites_) if (d.dug) dug.push_back(d.id);
+        opening["dug"] = dug;
+        json read = json::array();
+        for (const auto& n : openingNpcs_) if (n.read) read.push_back(n.id);
+        opening["read"] = read;
+        j["opening"] = opening;
+    }
     if (duelMode_) {
         float opponentHealth = 1.f;
         if (duelEnemyIndex_ >= 0 && (size_t)duelEnemyIndex_ < enemies_.size())
@@ -7541,6 +7910,1090 @@ void GameRuntime::writeSave() {
 
 std::string GameRuntime::saveJson() const {
     return buildSaveJson(false);
+}
+
+// ===========================================================================
+// Opening slice: starting camp, tutorial, Oakhaven town and NPC dialogue
+// ===========================================================================
+namespace {
+
+std::string resourceDisplayName(const std::string& id) {
+    for (const auto& n : gathering::nodes()) {
+        if (n.id == id) return n.name;
+    }
+    return id;
+}
+
+} // namespace
+
+bool GameRuntime::loadOpeningContent(std::string& error) {
+    openingSteps_.clear();
+    openingNpcs_.clear();
+    openingBuildings_.clear();
+    openingProps_.clear();
+    openingDigSites_.clear();
+    openingMarkers_.clear();
+    openingMobDefs_.clear();
+    openingSpawns_.clear();
+    openingGatherSites_.clear();
+    openingLoaded_ = false;
+
+    const auto& pack = content_.opening();
+    if (!pack.contains("zone") || !pack.contains("tutorial") || !pack.contains("npcs")) {
+        error = "opening pack is missing zone, tutorial or npcs";
+        return false;
+    }
+    const auto& zone = pack["zone"];
+    zoneName_ = zone.value("name", std::string("Dawnshore Strand"));
+    townName_ = zone.value("townName", std::string("Oakhaven"));
+    openingGateLx_ = (float)zone["gate"].value("x", 0.0);
+    openingGateLz_ = (float)zone["gate"].value("z", 46.0);
+    openingTownLx_ = (float)zone["townCentre"].value("x", 0.0);
+    openingTownLz_ = (float)zone["townCentre"].value("z", 64.0);
+    openingMoveDistance_ = std::max(1.f, (float)zone.value("moveDistance", 5.0));
+    openingTownRadius_ = std::max(8.f, (float)zone.value("townRadius", 34.0));
+
+    for (const auto& row : pack["tutorial"]) {
+        OpeningStep s;
+        s.id = row.value("id", std::string());
+        s.title = row.value("title", std::string());
+        s.objective = row.value("objective", std::string());
+        s.hint = row.value("hint", std::string());
+        if (!s.id.empty()) openingSteps_.push_back(std::move(s));
+    }
+    if (openingSteps_.size() < 5) {
+        error = "opening pack needs at least five tutorial steps";
+        return false;
+    }
+
+    if (pack.contains("quest")) {
+        const auto& q = pack["quest"];
+        openingQuestTitle_ = q.value("title", openingQuestTitle_);
+        openingQuestKillTarget_ = std::max(1, q.value("kills", 2));
+        openingQuestDigTarget_ = std::max(1, q.value("digs", 2));
+        openingQuestRewardGold_ = (float)q.value("rewardGold", 40.0);
+        openingQuestRewardXp_ = std::max(1, q.value("rewardXp", 60));
+        openingQuestAccept_ = q.value("acceptText", std::string());
+        openingQuestDone_ = q.value("doneText", std::string());
+    }
+
+    for (const auto& row : pack["mobs"]) {
+        OpeningMobDef m;
+        m.id = row.value("id", std::string());
+        m.name = row.value("name", m.id);
+        m.model = row.value("model", m.id);
+        m.family = row.value("family", std::string("Boar"));
+        m.color = row.value("color", std::string("#7d6248"));
+        m.hp = (float)row.value("hp", 26.0);
+        m.dmg = (float)row.value("dmg", 4.0);
+        m.speed = (float)row.value("speed", 3.4);
+        m.xp = (float)row.value("xp", 12.0);
+        m.goldMin = (float)row.value("goldMin", 1.0);
+        m.goldMax = (float)row.value("goldMax", 4.0);
+        m.size = (float)row.value("size", 1.0);
+        if (!m.id.empty()) openingMobDefs_.push_back(std::move(m));
+    }
+
+    for (const auto& row : pack["npcs"]) {
+        OpeningNpc n;
+        n.id = row.value("id", std::string());
+        n.name = row.value("name", n.id);
+        n.title = row.value("title", std::string());
+        n.role = row.value("role", std::string());
+        n.model = row.value("model", std::string());
+        n.lx = (float)row.value("x", 0.0);
+        n.lz = (float)row.value("z", 0.0);
+        n.rotY = (float)row.value("rotY", 0.0);
+        n.potionPrice = (float)row.value("potionPrice", 15.0);
+        if (row.contains("lines") && row["lines"].is_array()) {
+            for (const auto& ln : row["lines"])
+                if (ln.is_string()) n.lines.push_back(ln.get<std::string>());
+        }
+        if (n.lines.empty()) n.lines.push_back("...");
+        if (row.contains("recipe") && row["recipe"].is_object()) {
+            const auto& r = row["recipe"];
+            n.woodId = r.value("woodId", std::string("res_0_0"));
+            n.woodCount = std::max(1, r.value("woodCount", 2));
+            n.clayId = r.value("clayId", std::string("res_clay"));
+            n.clayCount = std::max(1, r.value("clayCount", 1));
+            n.itemName = r.value("itemName", std::string("Traveler's Charm"));
+            n.itemBase = r.value("itemBase", std::string("traveler_charm"));
+        }
+        if (row.contains("reinforce") && row["reinforce"].is_object()) {
+            const auto& r = row["reinforce"];
+            if (n.woodId.empty()) n.woodId = r.value("woodId", std::string("res_0_0"));
+            n.woodCount = std::max(1, r.value("woodCount", 1));
+            n.reinforceGold = (float)r.value("gold", 20.0);
+            n.reinforceTier = std::max(2, r.value("tier", 2));
+        }
+        if (row.contains("repair") && row["repair"].is_object()) {
+            n.repairGold = (float)row["repair"].value("gold", 5.0);
+        }
+        if (!n.id.empty()) openingNpcs_.push_back(std::move(n));
+    }
+    if (openingNpcs_.empty()) {
+        error = "opening pack has no NPCs";
+        return false;
+    }
+
+    for (const auto& row : pack["buildings"]) {
+        OpeningBuilding b;
+        b.id = row.value("id", std::string());
+        b.name = row.value("name", b.id);
+        b.lx = (float)row.value("x", 0.0);
+        b.lz = (float)row.value("z", 0.0);
+        b.rotY = (float)row.value("rotY", 0.0);
+        b.scale = std::max(0.5f, (float)row.value("scale", 1.0));
+        if (!b.id.empty()) openingBuildings_.push_back(std::move(b));
+    }
+    for (const auto& row : pack["props"]) {
+        OpeningProp p;
+        p.id = row.value("id", std::string());
+        p.model = row.value("model", p.id);
+        p.lx = (float)row.value("x", 0.0);
+        p.lz = (float)row.value("z", 0.0);
+        p.rotY = (float)row.value("rotY", 0.0);
+        p.scale = std::max(0.5f, (float)row.value("scale", 1.0));
+        if (!p.model.empty()) openingProps_.push_back(std::move(p));
+    }
+    for (const auto& row : pack["digSites"]) {
+        OpeningDigSite d;
+        d.id = row.value("id", std::string());
+        d.yieldId = row.value("yield", std::string("res_clay"));
+        d.amount = std::max(1, row.value("amount", 1));
+        d.lx = (float)row.value("x", 0.0);
+        d.lz = (float)row.value("z", 0.0);
+        openingDigSites_.push_back(std::move(d));
+    }
+    for (const auto& row : pack["pathMarkers"]) {
+        OpeningMarker m;
+        m.id = row.value("id", std::string());
+        m.lx = (float)row.value("x", 0.0);
+        m.lz = (float)row.value("z", 0.0);
+        openingMarkers_.push_back(std::move(m));
+    }
+    for (const auto& row : pack["gatherNodes"]) {
+        OpeningGatherSite g;
+        g.id = row.value("id", std::string());
+        g.nodeId = row.value("node", std::string("res_0_0"));
+        g.lx = (float)row.value("x", 0.0);
+        g.lz = (float)row.value("z", 0.0);
+        openingGatherSites_.push_back(std::move(g));
+    }
+    if (!openingGatherSites_.empty()) tutorialGatherId_ = openingGatherSites_[0].nodeId;
+    for (const auto& row : pack["spawnMobs"]) {
+        OpeningSpawn s;
+        s.spawnId = row.value("id", std::string());
+        s.mobId = row.value("mob", std::string());
+        s.lx = (float)row.value("x", 0.0);
+        s.lz = (float)row.value("z", 0.0);
+        openingSpawns_.push_back(std::move(s));
+    }
+
+    if (openingMarkers_.size() < 2 || openingDigSites_.empty() || openingSpawns_.empty() ||
+        openingGatherSites_.empty()) {
+        error = "opening pack needs path markers, dig sites, gather nodes and mob spawns";
+        return false;
+    }
+    openingLoaded_ = true;
+    return true;
+}
+
+void GameRuntime::resetOpeningState() {
+    openingActive_ = false;
+    openingComplete_ = false;
+    openingStateInit_ = false;
+    openingRestored_ = false;
+    tutorialStep_ = 0;
+    tutorialKills_ = 0;
+    tutorialMarkers_ = 0;
+    tutorialGatherBase_ = 0;
+    tutorialDugBase_ = 0;
+    dialogueNpc_ = -1;
+    dialogueFeedback_.clear();
+    openingQuestState_ = 0;
+    openingQuestKills_ = 0;
+    openingQuestDigs_ = 0;
+    shovelTier_ = 1;
+    shovelMaxDurability_ = 100.f;
+    shovelDurability_ = shovelMaxDurability_;
+    digging_ = false;
+    digTimer_ = 0.f;
+    digSite_ = -1;
+    openingMobsKilled_ = 0;
+    for (auto& n : openingNpcs_) { n.talked = false; n.read = false; n.react = 0.f; n.page = 0; }
+    for (auto& d : openingDigSites_) d.dug = false;
+    for (auto& s : openingSpawns_) s.spawned = false;
+}
+
+math::Vec3 GameRuntime::localToWorld(float lx, float lz, float ox, float oz, float yaw) const {
+    const float c = std::cos(yaw), s = std::sin(yaw);
+    return math::Vec3(ox + lx * c + lz * s, 0.f, oz - lx * s + lz * c);
+}
+
+math::Vec3 GameRuntime::openingLocalToWorld(float lx, float lz) const {
+    return localToWorld(lx, lz, openingOriginX_, openingOriginZ_, openingYaw_);
+}
+
+math::Vec3 GameRuntime::snapStandable(float x, float z) const {
+    if (world_.standableAt(x, z)) return math::Vec3(x, 0.f, z);
+    for (float r = 1.5f; r <= 14.f; r += 1.5f) {
+        for (int k = 0; k < 8; ++k) {
+            const float a = (float)k * 0.785398f + r * 0.37f;
+            const float nx = x + std::cos(a) * r, nz = z + std::sin(a) * r;
+            if (world_.standableAt(nx, nz)) return math::Vec3(nx, 0.f, nz);
+        }
+    }
+    return math::Vec3(x, 0.f, z);
+}
+
+bool GameRuntime::openingCanPlace(float ox, float oz, float yaw) const {
+    auto ok = [&](float lx, float lz, float r) {
+        const math::Vec3 w = localToWorld(lx, lz, ox, oz, yaw);
+        if (!world_.standableAt(w.x, w.z)) return false;
+        for (int k = 0; k < 4; ++k) {
+            const float a = (float)k * 1.5707963f;
+            if (!world_.standableAt(w.x + std::cos(a) * r, w.z + std::sin(a) * r)) return false;
+        }
+        return true;
+    };
+    if (!ok(0.f, 0.f, 2.5f)) return false;
+    for (const auto& m : openingMarkers_)
+        if (!ok(m.lx, m.lz, 1.8f)) return false;
+    if (!ok(openingGateLx_, openingGateLz_, 2.5f)) return false;
+    if (!ok(openingTownLx_, openingTownLz_, 5.f)) return false;
+    for (const auto& n : openingNpcs_)
+        if (!ok(n.lx, n.lz, 1.2f)) return false;
+    for (const auto& b : openingBuildings_)
+        if (!ok(b.lx, b.lz, 3.5f)) return false;
+    for (const auto& d : openingDigSites_)
+        if (!ok(d.lx, d.lz, 1.f)) return false;
+    for (const auto& g : openingGatherSites_)
+        if (!ok(g.lx, g.lz, 1.f)) return false;
+
+    // The player must be able to walk the lantern road from the camp through
+    // the gate into the town square, so sample the whole line, not just points.
+    auto lineOk = [&](float ax, float az, float bx, float bz, float r) {
+        const float dx = bx - ax, dz = bz - az;
+        const int steps = std::max(1, (int)std::ceil(std::sqrt(dx * dx + dz * dz)));
+        for (int i = 0; i <= steps; ++i) {
+            const float t = (float)i / (float)steps;
+            if (!ok(ax + dx * t, az + dz * t, r)) return false;
+        }
+        return true;
+    };
+    float prevX = 0.f, prevZ = 0.f;
+    for (const auto& m : openingMarkers_) {
+        if (!lineOk(prevX, prevZ, m.lx, m.lz, 1.0f)) return false;
+        prevX = m.lx; prevZ = m.lz;
+    }
+    if (!lineOk(prevX, prevZ, openingGateLx_, openingGateLz_, 1.0f)) return false;
+    if (!lineOk(openingGateLx_, openingGateLz_, openingTownLx_, openingTownLz_, 1.0f)) return false;
+    auto nearestRoad = [&](float lx, float lz, float& ox, float& oz) {
+        float best = 1e18f;
+        ox = 0.f; oz = 0.f;
+        auto tryP = [&](float px, float pz) {
+            const float d = (px - lx) * (px - lx) + (pz - lz) * (pz - lz);
+            if (d < best) { best = d; ox = px; oz = pz; }
+        };
+        tryP(openingGateLx_, openingGateLz_);
+        tryP(openingTownLx_, openingTownLz_);
+        for (const auto& m : openingMarkers_) tryP(m.lx, m.lz);
+        tryP(0.f, 0.f);
+    };
+    // Every interactive stop and mob must be reachable on foot from the road.
+    for (const auto& d : openingDigSites_) {
+        float rx = 0.f, rz = 0.f;
+        nearestRoad(d.lx, d.lz, rx, rz);
+        if (!lineOk(rx, rz, d.lx, d.lz, 0.8f)) return false;
+    }
+    for (const auto& g : openingGatherSites_) {
+        float rx = 0.f, rz = 0.f;
+        nearestRoad(g.lx, g.lz, rx, rz);
+        if (!lineOk(rx, rz, g.lx, g.lz, 0.8f)) return false;
+    }
+    for (const auto& s : openingSpawns_) {
+        float rx = 0.f, rz = 0.f;
+        nearestRoad(s.lx, s.lz, rx, rz);
+        if (!lineOk(rx, rz, s.lx, s.lz, 0.6f)) return false;
+    }
+    for (const auto& n : openingNpcs_)
+        if (!lineOk(openingTownLx_, openingTownLz_, n.lx, n.lz, 0.8f)) return false;
+    for (const auto& b : openingBuildings_)
+        if (!lineOk(openingTownLx_, openingTownLz_, b.lx, b.lz, 1.2f)) return false;
+    return true;
+}
+
+void GameRuntime::placeOpeningZone() {
+    openingOriginX_ = 0.f;
+    openingOriginZ_ = 0.f;
+    openingYaw_ = 0.f;
+    bool placed = false;
+    const float yaws[4] = { 0.f, 1.5707963f, 3.1415926f, -1.5707963f };
+    if (openingCanPlace(0.f, 0.f, 0.f)) {
+        placed = true;
+    } else {
+        for (int attempt = 0; attempt < 2 && !placed; ++attempt) {
+            for (const auto& entry : world_.loadedChunks()) {
+                const auto& ch = entry.second;
+                if (ch.hasWater && attempt == 0) continue;
+                const float cx = ((float)ch.cx + 0.5f) * world::OpenWorld::kChunkSize;
+                const float cz = ((float)ch.cy + 0.5f) * world::OpenWorld::kChunkSize;
+                for (int y = 0; y < 4 && !placed; ++y) {
+                    if (openingCanPlace(cx, cz, yaws[y])) {
+                        openingOriginX_ = cx; openingOriginZ_ = cz; openingYaw_ = yaws[y];
+                        placed = true;
+                    }
+                }
+                if (placed) break;
+            }
+        }
+    }
+    if (!placed) {
+        // Last resort: anchor at the first dry chunk that can host the spawn.
+        for (const auto& entry : world_.loadedChunks()) {
+            const auto& ch = entry.second;
+            if (ch.hasWater) continue;
+            const float cx = ((float)ch.cx + 0.5f) * world::OpenWorld::kChunkSize;
+            const float cz = ((float)ch.cy + 0.5f) * world::OpenWorld::kChunkSize;
+            const math::Vec3 sp = snapStandable(cx, cz);
+            openingOriginX_ = sp.x; openingOriginZ_ = sp.z;
+            break;
+        }
+    }
+
+    auto worldAt = [&](float lx, float lz) {
+        const math::Vec3 p = snapStandable(localToWorld(lx, lz, openingOriginX_, openingOriginZ_, openingYaw_).x,
+                                           localToWorld(lx, lz, openingOriginX_, openingOriginZ_, openingYaw_).z);
+        return math::Vec3(p.x, world_.heightAt(p.x, p.z), p.z);
+    };
+    openingSpawn_ = worldAt(0.f, 0.f);
+    openingGate_ = worldAt(openingGateLx_, openingGateLz_);
+    openingTown_ = worldAt(openingTownLx_, openingTownLz_);
+    for (auto& n : openingNpcs_) n.pos = worldAt(n.lx, n.lz);
+    for (auto& b : openingBuildings_) b.pos = worldAt(b.lx, b.lz);
+    for (auto& p : openingProps_) p.pos = worldAt(p.lx, p.lz);
+    for (auto& d : openingDigSites_) d.pos = worldAt(d.lx, d.lz);
+    for (auto& m : openingMarkers_) m.pos = worldAt(m.lx, m.lz);
+    // Considered a failure if the projected town is somehow not dry: nudge.
+    populateOpeningEntities();
+}
+
+void GameRuntime::spawnOpeningMob(const OpeningMobDef& def, const math::Vec3& pos, const std::string& spawnId) {
+    Enemy en;
+    en.arch = 0;
+    en.e.typeId = "mob:" + def.id;
+    en.modelId = "mob:" + def.model;
+    en.openingMob = true;
+    en.e.position = math::Vec3(pos.x, world_.heightAt(pos.x, pos.z), pos.z);
+    en.e.stats.maxHp = def.hp;
+    en.e.stats.hp = def.hp;
+    en.e.stats.dmg = def.dmg;
+    en.e.stats.speed = def.speed;
+    en.e.stats.aggroRange = 13.f;
+    en.e.stats.attackRange = 2.2f;
+    en.e.stats.attackCd = 1.3f;
+    en.e.stats.fireRate = 1.0f;
+    en.e.stats.state = combat::AIState::Idle;
+    en.e.fireTimer = rng_.rangeF(0.4f, 1.2f);
+    en.e.targetDir = math::Vec3(0.f, 0.f, 1.f);
+    en.xp = def.xp;
+    en.goldMin = def.goldMin;
+    en.goldMax = def.goldMax;
+    (void)spawnId;
+    enemies_.push_back(std::move(en));
+}
+
+void GameRuntime::populateOpeningEntities() {
+    enemies_.clear();
+    gatherSpots_.clear();
+    gatherSiteIndices_.clear();
+    gatherSiteKey_ = -1;
+
+    const auto& allNodes = gathering::nodes();
+    for (const auto& g : openingGatherSites_) {
+        int nodeIndex = -1;
+        for (int i = 0; i < (int)allNodes.size(); ++i) {
+            if (allNodes[(size_t)i].id == g.nodeId) { nodeIndex = i; break; }
+        }
+        if (nodeIndex < 0) continue;
+        const math::Vec3 raw = openingLocalToWorld(g.lx, g.lz);
+        const math::Vec3 p = snapStandable(raw.x, raw.z);
+        gatherSpots_.push_back(math::Vec3(p.x, world_.heightAt(p.x, p.z), p.z));
+        gatherSiteIndices_.push_back(nodeIndex);
+    }
+
+    for (auto& s : openingSpawns_) {
+        const auto it = std::find_if(openingMobDefs_.begin(), openingMobDefs_.end(),
+                                     [&](const OpeningMobDef& m) { return m.id == s.mobId; });
+        if (it == openingMobDefs_.end()) continue;
+        const math::Vec3 raw = openingLocalToWorld(s.lx, s.lz);
+        const math::Vec3 p = snapStandable(raw.x, raw.z);
+        s.pos = math::Vec3(p.x, world_.heightAt(p.x, p.z), p.z);
+        s.spawned = true;
+        spawnOpeningMob(*it, s.pos, s.spawnId);
+    }
+}
+
+void GameRuntime::enterOpening() {
+    if (!bootDone_ || !openingLoaded_) return;
+    if (!openingStateInit_) {
+        if (!openingRestored_) {
+            resetOpeningState();
+        } else if (openingComplete_) {
+            tutorialStep_ = (int)openingSteps_.size();
+        }
+        openingStateInit_ = true;
+    }
+    openWorldMode_ = true;
+    hasNavGoal_ = false;
+    navPath_.clear();
+    enemies_.clear();
+    boss_.reset();
+    bossIndex_ = -1;
+    chestProps_.clear();
+    portal_.alive = false;
+    spireExit_.alive = false;
+    pickups_.clear();
+    effects_.clear();
+    playerProj_.clear();
+    enemyProj_.clear();
+    worldSpawnedChunks_.clear();
+    worldPois_.clear();
+    gathering_.dismiss();
+    world_.update(0.f, 0.f);
+    worldRevision_ = world_.streamRevision();
+    placeOpeningZone();
+    rebuildWorldGeometry();
+    player_.setPosition(openingSpawn_);
+    camera_ = player::GameCamera();
+    heroAnimInit_ = false;
+    followCamera(1.f, true);
+    openingActive_ = true;
+    openingStateInit_ = true;
+    if (openingComplete_) {
+        tutorialStep_ = (int)openingSteps_.size();
+    } else {
+        if (tutorialStep_ < 0) tutorialStep_ = 0;
+        if (tutorialStep_ > (int)openingSteps_.size()) tutorialStep_ = (int)openingSteps_.size();
+        beginTutorialStep();
+    }
+    toast(DI_EVENT_INFO, "%s — %s", zoneName_.c_str(), townName_.c_str());
+    saveDirtyTimer_ = 6.f;
+}
+
+void GameRuntime::beginTutorialStep() {
+    tutorialKills_ = 0;
+    tutorialMarkers_ = 0;
+    if (tutorialStep_ < 0 || tutorialStep_ >= (int)openingSteps_.size()) return;
+    const OpeningStep& s = openingSteps_[(size_t)tutorialStep_];
+    const math::Vec3 pp = player_.position();
+    tutorialMoveStartX_ = pp.x;
+    tutorialMoveStartZ_ = pp.z;
+    tutorialGatherBase_ = resourceCount(tutorialGatherId_);
+    int dug = 0;
+    for (const auto& d : openingDigSites_) if (d.dug) ++dug;
+    tutorialDugBase_ = dug;
+    toast(DI_EVENT_QUEST, "%s", s.objective.c_str());
+}
+
+void GameRuntime::advanceTutorialStep() {
+    const int n = (int)openingSteps_.size();
+    if (tutorialStep_ < n) {
+        toast(DI_EVENT_QUEST, "Done: %s", openingSteps_[(size_t)tutorialStep_].title.c_str());
+        postSound(audio::Sound::QuestAccept, player_.position(), 0.55f, 1.1f);
+    }
+    ++tutorialStep_;
+    if (tutorialStep_ >= n) {
+        tutorialStep_ = n;
+        openingComplete_ = true;
+        awardXp(40);
+        toast(DI_EVENT_QUEST, "Tutorial complete — %s welcomes you.", townName_.c_str());
+        postSound(audio::Sound::LevelUp, player_.position(), 0.6f, 1.f);
+    } else {
+        beginTutorialStep();
+    }
+    saveDirtyTimer_ = 8.f;
+}
+
+void GameRuntime::onOpeningMobKilled(const Enemy& en) {
+    (void)en;
+    ++openingMobsKilled_;
+    if (openingQuestState_ == 1)
+        openingQuestKills_ = std::min(openingQuestKillTarget_, openingQuestKills_ + 1);
+    if (!openingComplete_ && tutorialStep_ < (int)openingSteps_.size() &&
+        openingSteps_[(size_t)tutorialStep_].id == "fight") {
+        ++tutorialKills_;
+        if (tutorialKills_ >= 1) advanceTutorialStep();
+    }
+}
+
+void GameRuntime::startDig(int siteIndex) {
+    if (siteIndex < 0 || siteIndex >= (int)openingDigSites_.size()) return;
+    const OpeningDigSite& site = openingDigSites_[(size_t)siteIndex];
+    if (site.dug || digging_) return;
+    digging_ = true;
+    digTimer_ = 0.f;
+    digSite_ = siteIndex;
+    postSound(audio::Sound::Swing, site.pos, 0.7f, 0.9f);
+}
+
+void GameRuntime::finishDig() {
+    const int index = digSite_;
+    digging_ = false;
+    digTimer_ = 0.f;
+    digSite_ = -1;
+    if (index < 0 || index >= (int)openingDigSites_.size()) return;
+    OpeningDigSite& site = openingDigSites_[(size_t)index];
+    if (site.dug) return;
+    site.dug = true;
+    gathering_.grantResource(site.yieldId, site.amount);
+    shovelDurability_ = std::max(0.f, shovelDurability_ - 4.f);
+    toast(DI_EVENT_LOOT, "Dug up %d %s", site.amount, resourceDisplayName(site.yieldId).c_str());
+    postSound(audio::Sound::ItemPickup, site.pos, 0.8f, 0.95f);
+    if (openingQuestState_ == 1)
+        openingQuestDigs_ = std::min(openingQuestDigTarget_, openingQuestDigs_ + 1);
+    // A puff of soil marks the finished dig.
+    for (int i = 0; i < 6; ++i) {
+        const float a = (float)i * 1.047f;
+        Effect fx;
+        fx.pos = math::Vec3(site.pos.x + std::cos(a) * 0.35f, site.pos.y + 0.30f,
+                            site.pos.z + std::sin(a) * 0.35f);
+        fx.age = 0.f;
+        fx.dur = 0.6f;
+        fx.size0 = 0.10f;
+        fx.size1 = 0.40f;
+        fx.rgba = rgb(132, 100, 68);
+        fx.mesh = DI_MESH_SPHERE;
+        fx.additive = false;
+        effects_.push_back(fx);
+    }
+    saveDirtyTimer_ = 8.f;
+}
+
+float GameRuntime::digDuration() const {
+    return std::max(0.7f, digDurationBase_ - 0.35f * (float)(std::max(1, shovelTier_) - 1));
+}
+
+float GameRuntime::digProgress() const {
+    if (digging_) return std::max(0.f, std::min(1.f, digTimer_ / std::max(0.1f, digDuration())));
+    if (digSite_ >= 0 && digSite_ < (int)openingDigSites_.size() && openingDigSites_[(size_t)digSite_].dug)
+        return 1.f;
+    return 0.f;
+}
+
+int GameRuntime::resourceCount(const std::string& id) const {
+    return gathering_.resourceCount(id);
+}
+
+bool GameRuntime::consumeResource(const std::string& id, int count) {
+    if (count <= 0) return true;
+    auto& pack = gathering_.resourcesRef();
+    for (auto& entry : pack) {
+        if (entry.first != id) continue;
+        if (entry.second < count) return false;
+        entry.second -= count;
+        if (entry.second <= 0) {
+            pack.erase(std::remove_if(pack.begin(), pack.end(),
+                                      [](const std::pair<std::string, int>& e) { return e.second <= 0; }),
+                       pack.end());
+        }
+        return true;
+    }
+    return false;
+}
+
+void GameRuntime::updateOpening(float dt) {
+    if (!openingActive_) return;
+    openingMarkerPhase_ += dt;
+    for (auto& npc : openingNpcs_)
+        if (npc.react > 0.f) npc.react = std::max(0.f, npc.react - dt);
+    if (digging_ && digSite_ >= 0) {
+        digTimer_ += dt;
+        if (digTimer_ >= digDuration()) finishDig();
+    }
+    if (openingComplete_) return;
+    if (tutorialStep_ < 0 || tutorialStep_ >= (int)openingSteps_.size()) return;
+    const std::string& id = openingSteps_[(size_t)tutorialStep_].id;
+    const math::Vec3 pp = player_.position();
+    if (id == "move") {
+        const float dx = pp.x - tutorialMoveStartX_, dz = pp.z - tutorialMoveStartZ_;
+        if (dx * dx + dz * dz >= openingMoveDistance_ * openingMoveDistance_) advanceTutorialStep();
+    } else if (id == "gather") {
+        if (resourceCount(tutorialGatherId_) > tutorialGatherBase_) advanceTutorialStep();
+    } else if (id == "dig") {
+        int dug = 0;
+        for (const auto& d : openingDigSites_) if (d.dug) ++dug;
+        if (dug > tutorialDugBase_) advanceTutorialStep();
+    } else if (id == "path") {
+        if (tutorialMarkers_ < (int)openingMarkers_.size()) {
+            const math::Vec3& m = openingMarkers_[(size_t)tutorialMarkers_].pos;
+            if (distXZ(pp, m) < openingPathRadius_) {
+                ++tutorialMarkers_;
+                postSound(audio::Sound::ItemPickup, m, 0.5f, 1.25f);
+                if (tutorialMarkers_ >= (int)openingMarkers_.size())
+                    toast(DI_EVENT_INFO, "The town gate is just ahead.");
+            }
+        } else if (distXZ(pp, openingGate_) < openingGateRadius_) {
+            advanceTutorialStep();
+        }
+    } else if (id == "town") {
+        int talked = 0;
+        for (const auto& n : openingNpcs_) if (n.talked) ++talked;
+        if (talked >= (int)openingNpcs_.size()) advanceTutorialStep();
+    }
+}
+
+std::string GameRuntime::openingObjectiveText() const {
+    if (!openingActive_) return std::string();
+    if (openingComplete_ || tutorialStep_ >= (int)openingSteps_.size()) return std::string();
+    const OpeningStep& s = openingSteps_[(size_t)tutorialStep_];
+    std::string out = s.objective;
+    if (s.id == "fight" && openingSteps_[(size_t)tutorialStep_].id == "fight") {
+        int alive = 0;
+        for (const auto& e : enemies_) if (e.openingMob && e.corpseTimer <= 0.f && e.e.stats.hp > 0.f) ++alive;
+        out += " (" + std::to_string(std::max(0, alive)) + " near)";
+    } else if (s.id == "town") {
+        int talked = 0;
+        for (const auto& n : openingNpcs_) if (n.talked) ++talked;
+        out += " (" + std::to_string(talked) + "/" + std::to_string((int)openingNpcs_.size()) + ")";
+    } else if (s.id == "path") {
+        out += " (" + std::to_string(std::min(tutorialMarkers_, (int)openingMarkers_.size())) + "/" +
+               std::to_string((int)openingMarkers_.size()) + ")";
+    } else if (s.id == "gather") {
+        out += " (" + std::to_string(std::max(0, resourceCount(tutorialGatherId_) - tutorialGatherBase_)) + "/1)";
+    } else if (s.id == "dig") {
+        int dug = 0;
+        for (const auto& d : openingDigSites_) if (d.dug) ++dug;
+        out += " (" + std::to_string(std::max(0, dug - tutorialDugBase_)) + "/1)";
+    }
+    return out;
+}
+
+void GameRuntime::openDialogue(int npcIndex) {
+    if (npcIndex < 0 || npcIndex >= (int)openingNpcs_.size()) return;
+    dialogueNpc_ = npcIndex;
+    dialogueFeedback_.clear();
+    OpeningNpc& npc = openingNpcs_[(size_t)npcIndex];
+    npc.talked = true;
+    npc.react = 1.0f;
+    if (npc.role == "lore") npc.page = 0;
+    postSound(audio::Sound::DoorOpen, npc.pos, 0.6f, 1.2f);
+    for (auto& other : openingNpcs_)
+        if (&other != &npc && other.react < 0.4f) other.react = 0.f;
+    saveDirtyTimer_ = 10.f;
+}
+
+void GameRuntime::dialogueClose() {
+    if (dialogueNpc_ < 0) return;
+    dialogueNpc_ = -1;
+    dialogueFeedback_.clear();
+    postSound(audio::Sound::ItemPickup, player_.position(), 0.35f, 0.8f);
+}
+
+bool GameRuntime::dialogueNext() {
+    if (dialogueNpc_ < 0) return false;
+    OpeningNpc& npc = openingNpcs_[(size_t)dialogueNpc_];
+    npc.page = (npc.page + 1) % std::max<size_t>(1, npc.lines.size());
+    dialogueFeedback_.clear();
+    npc.react = std::max(npc.react, 0.6f);
+    return true;
+}
+
+std::string GameRuntime::dialogueTextLine() const {
+    if (dialogueNpc_ < 0) return std::string();
+    const OpeningNpc& npc = openingNpcs_[(size_t)dialogueNpc_];
+    std::string text = npc.lines.empty() ? std::string() : npc.lines[(size_t)npc.page % npc.lines.size()];
+    if (!dialogueFeedback_.empty()) {
+        if (!text.empty()) text += "\n";
+        text += dialogueFeedback_;
+    }
+    return text;
+}
+
+std::vector<std::string> GameRuntime::dialogueOptionsFor(int npcIndex) const {
+    std::vector<std::string> out;
+    if (npcIndex < 0 || npcIndex >= (int)openingNpcs_.size()) return out;
+    const OpeningNpc& npc = openingNpcs_[(size_t)npcIndex];
+    char buf[128];
+    if (npc.role == "vendor") {
+        std::snprintf(buf, sizeof(buf), "Buy Health Potion (%d gold)", (int)npc.potionPrice);
+        out.push_back(buf);
+        out.push_back("Sell gathered resources");
+        out.push_back("Goodbye");
+    } else if (npc.role == "questgiver") {
+        if (openingQuestState_ == 0) {
+            out.push_back("Accept: " + openingQuestTitle_);
+        } else if (openingQuestState_ == 1) {
+            if (openingQuestKills_ >= openingQuestKillTarget_ && openingQuestDigs_ >= openingQuestDigTarget_)
+                out.push_back("Turn in: " + openingQuestTitle_);
+            else
+                out.push_back("Keep hunting (" + std::to_string(openingQuestKills_) + "/" +
+                              std::to_string(openingQuestKillTarget_) + " beasts, " +
+                              std::to_string(openingQuestDigs_) + "/" +
+                              std::to_string(openingQuestDigTarget_) + " soil)");
+        } else {
+            out.push_back("Oakhaven is in your debt");
+        }
+        out.push_back("Ask about Oakhaven");
+        out.push_back("Goodbye");
+    } else if (npc.role == "crafter") {
+        std::snprintf(buf, sizeof(buf), "Craft %s (%d %s, %d %s)", npc.itemName.c_str(),
+                      npc.woodCount, resourceDisplayName(npc.woodId).c_str(),
+                      npc.clayCount, resourceDisplayName(npc.clayId).c_str());
+        out.push_back(buf);
+        out.push_back("Goodbye");
+    } else if (npc.role == "mechanic") {
+        std::snprintf(buf, sizeof(buf), "Reinforce shovel (%d %s, %d gold)",
+                      npc.woodCount, resourceDisplayName(npc.woodId).c_str(), (int)npc.reinforceGold);
+        out.push_back(buf);
+        std::snprintf(buf, sizeof(buf), "Repair shovel (%d gold)", (int)npc.repairGold);
+        out.push_back(buf);
+        out.push_back("Goodbye");
+    } else if (npc.role == "lore") {
+        out.push_back("Read the next chronicle");
+        out.push_back("Goodbye");
+    } else {
+        out.push_back("Goodbye");
+    }
+    return out;
+}
+
+int GameRuntime::dialogueOptionCount() const {
+    if (dialogueNpc_ < 0) return 0;
+    return (int)dialogueOptionsFor(dialogueNpc_).size();
+}
+
+std::string GameRuntime::dialogueOption(int index) const {
+    if (dialogueNpc_ < 0) return std::string();
+    const auto opts = dialogueOptionsFor(dialogueNpc_);
+    if (index < 0 || index >= (int)opts.size()) return std::string();
+    return opts[(size_t)index];
+}
+
+bool GameRuntime::dialogueUse(int option) {
+    if (dialogueNpc_ < 0) return false;
+    const int npcIndex = dialogueNpc_;
+    OpeningNpc& npc = openingNpcs_[(size_t)npcIndex];
+    const int optionCount = (int)dialogueOptionsFor(npcIndex).size();
+    if (option < 0 || option >= optionCount) return false;
+    npc.react = 1.0f;
+    saveDirtyTimer_ = 10.f;
+    auto buySound = [&](audio::Sound s) { postSound(s, npc.pos, 0.8f, 1.f); };
+
+    if (npc.role == "vendor") {
+        if (option == 0) {
+            const int price = std::max(1, (int)npc.potionPrice);
+            if (gold_ < price) {
+                dialogueFeedback_ = "Not enough gold. Come back with more.";
+                buySound(audio::Sound::CraftFail);
+                return true;
+            }
+            gold_ -= price;
+            potions_ = std::min(9, potions_ + 1);
+            dialogueFeedback_ = "Bought a Health Potion. Drink it from your belt when hurt.";
+            toast(DI_EVENT_LOOT, "Bought a Health Potion (-%d gold)", price);
+            buySound(audio::Sound::BuyItem);
+        } else if (option == 1) {
+            if (gathering_.totalResourceUnits() <= 0) {
+                dialogueFeedback_ = "Your pack has nothing I can sell. Gather timber first.";
+                buySound(audio::Sound::CraftFail);
+                return true;
+            }
+            const int gold = gatherSellResources();
+            dialogueFeedback_ = "Sold your gathered resources for " + std::to_string(gold) + " gold.";
+            buySound(audio::Sound::SellItem);
+        } else {
+            dialogueClose();
+        }
+        return true;
+    }
+
+    if (npc.role == "questgiver") {
+        if (option == 0) {
+            if (openingQuestState_ == 0) {
+                openingQuestState_ = 1;
+                openingQuestKills_ = 0;
+                openingQuestDigs_ = 0;
+                dialogueFeedback_ = openingQuestAccept_;
+                toast(DI_EVENT_QUEST, "Quest accepted: %s", openingQuestTitle_.c_str());
+                buySound(audio::Sound::QuestAccept);
+            } else if (openingQuestState_ == 1) {
+                if (openingQuestKills_ >= openingQuestKillTarget_ &&
+                    openingQuestDigs_ >= openingQuestDigTarget_) {
+                    openingQuestState_ = 2;
+                    gold_ += (int)openingQuestRewardGold_;
+                    awardXp(openingQuestRewardXp_);
+                    dialogueFeedback_ = openingQuestDone_ + " (+40 gold, +60 XP)";
+                    toast(DI_EVENT_QUEST, "Quest complete: %s", openingQuestTitle_.c_str());
+                    buySound(audio::Sound::QuestComplete);
+                } else {
+                    dialogueFeedback_ = "Not yet. Beasts " + std::to_string(openingQuestKills_) + "/" +
+                                        std::to_string(openingQuestKillTarget_) + ", soil " +
+                                        std::to_string(openingQuestDigs_) + "/" +
+                                        std::to_string(openingQuestDigTarget_) + ".";
+                    buySound(audio::Sound::CraftFail);
+                }
+            } else {
+                dialogueFeedback_ = "Oakhaven stands thanks to you. The road north is open now.";
+                buySound(audio::Sound::UIClick);
+            }
+        } else if (option == 1) {
+            npc.page = (npc.page + 1) % std::max<size_t>(1, npc.lines.size());
+            dialogueFeedback_.clear();
+            buySound(audio::Sound::CraftFail);
+        } else {
+            dialogueClose();
+        }
+        return true;
+    }
+
+    if (npc.role == "crafter") {
+        if (option == 0) {
+            if (resourceCount(npc.woodId) < npc.woodCount ||
+                resourceCount(npc.clayId) < npc.clayCount) {
+                dialogueFeedback_ = "I need " + std::to_string(npc.woodCount) + " " +
+                                    resourceDisplayName(npc.woodId) + " and " +
+                                    std::to_string(npc.clayCount) + " " +
+                                    resourceDisplayName(npc.clayId) + ". Gather them first.";
+                postSound(audio::Sound::CraftFail, npc.pos, 0.8f, 1.f);
+                return true;
+            }
+            if ((int)inventory_.size() >= DI_MAX_INVENTORY) {
+                dialogueFeedback_ = "Your pack is full. Make room and come back.";
+                postSound(audio::Sound::CraftFail, npc.pos, 0.8f, 1.f);
+                return true;
+            }
+            consumeResource(npc.woodId, npc.woodCount);
+            consumeResource(npc.clayId, npc.clayCount);
+            loot::Item charm;
+            charm.baseId = npc.itemBase.empty() ? std::string("traveler_charm") : npc.itemBase;
+            charm.name = npc.itemName.empty() ? std::string("Traveler's Charm") : npc.itemName;
+            charm.kind = "trinket";
+            charm.slot = "amulet";
+            charm.rarity = loot::Rarity::Magic;
+            charm.ilvl = std::max(2, level_);
+            charm.defense = 2.f;
+            charm.sockets.push_back("");
+            charm.socketCount = 1;
+            charm.uid = "opening_charm_" + std::to_string((int)inventory_.size()) + "_" +
+                        std::to_string(openingMobsKilled_);
+            charm.affixes.push_back({ "strand_vigor", "Strand Vigor", "health", 18.f });
+            const std::string made = charm.name;
+            inventory_.push_back(std::move(charm));
+            buildLoadout();
+            dialogueFeedback_ = "Crafted " + made + ". Check your pack and equip it.";
+            toast(DI_EVENT_LOOT, "Crafted %s", made.c_str());
+            postSound(audio::Sound::CraftSuccess, npc.pos, 0.9f, 1.f);
+        } else {
+            dialogueClose();
+        }
+        return true;
+    }
+
+    if (npc.role == "mechanic") {
+        if (option == 0) {
+            const int cost = std::max(0, (int)npc.reinforceGold);
+            if (shovelTier_ >= npc.reinforceTier) {
+                dialogueFeedback_ = "Your shovel already has the steel edge. Good iron.";
+                postSound(audio::Sound::CraftFail, npc.pos, 0.8f, 1.f);
+                return true;
+            }
+            if (gold_ < cost || resourceCount(npc.woodId) < npc.woodCount) {
+                dialogueFeedback_ = "I need " + std::to_string(npc.woodCount) + " " +
+                                    resourceDisplayName(npc.woodId) + " and " + std::to_string(cost) +
+                                    " gold for a steel edge.";
+                postSound(audio::Sound::CraftFail, npc.pos, 0.8f, 1.f);
+                return true;
+            }
+            consumeResource(npc.woodId, npc.woodCount);
+            gold_ -= cost;
+            shovelTier_ = npc.reinforceTier;
+            shovelMaxDurability_ = 160.f;
+            shovelDurability_ = shovelMaxDurability_;
+            dialogueFeedback_ = "Reinforced your shovel. It digs faster and bites harder.";
+            toast(DI_EVENT_LOOT, "Shovel reinforced to tier %d", shovelTier_);
+            postSound(audio::Sound::CraftSuccess, npc.pos, 0.9f, 0.95f);
+        } else if (option == 1) {
+            const int cost = std::max(0, (int)npc.repairGold);
+            if (shovelDurability_ >= shovelMaxDurability_) {
+                dialogueFeedback_ = "Your shovel is in good shape. No repairs needed.";
+                postSound(audio::Sound::CraftFail, npc.pos, 0.8f, 1.f);
+                return true;
+            }
+            if (gold_ < cost) {
+                dialogueFeedback_ = "Repairs cost " + std::to_string(cost) + " gold.";
+                postSound(audio::Sound::CraftFail, npc.pos, 0.8f, 1.f);
+                return true;
+            }
+            gold_ -= cost;
+            shovelDurability_ = shovelMaxDurability_;
+            dialogueFeedback_ = "Shovel repaired to full strength.";
+            postSound(audio::Sound::CraftSuccess, npc.pos, 0.8f, 1.05f);
+        } else {
+            dialogueClose();
+        }
+        return true;
+    }
+
+    if (npc.role == "lore") {
+        if (option == 0) {
+            npc.page = (npc.page + 1) % std::max<size_t>(1, npc.lines.size());
+            if (!npc.read) {
+                npc.read = true;
+                awardXp(10);
+                dialogueFeedback_ = "Chronicle recorded (+10 XP).";
+                postSound(audio::Sound::SkillLearn, npc.pos, 0.6f, 1.1f);
+            } else {
+                dialogueFeedback_ = "You re-read the chronicle.";
+                postSound(audio::Sound::CraftFail, npc.pos, 0.5f, 1.f);
+            }
+        } else {
+            dialogueClose();
+        }
+        return true;
+    }
+
+    dialogueClose();
+    return true;
+}
+
+// -- Opening read-only queries / dev seams --------------------------------
+std::string GameRuntime::openingNpcId(int index) const {
+    if (index < 0 || index >= (int)openingNpcs_.size()) return std::string();
+    return openingNpcs_[(size_t)index].id;
+}
+std::string GameRuntime::openingNpcName(int index) const {
+    if (index < 0 || index >= (int)openingNpcs_.size()) return std::string();
+    return openingNpcs_[(size_t)index].name;
+}
+std::string GameRuntime::openingNpcRole(int index) const {
+    if (index < 0 || index >= (int)openingNpcs_.size()) return std::string();
+    return openingNpcs_[(size_t)index].role;
+}
+bool GameRuntime::openingNpcTalked(int index) const {
+    if (index < 0 || index >= (int)openingNpcs_.size()) return false;
+    return openingNpcs_[(size_t)index].talked;
+}
+math::Vec3 GameRuntime::openingNpcPos(int index) const {
+    if (index < 0 || index >= (int)openingNpcs_.size()) return math::Vec3();
+    return openingNpcs_[(size_t)index].pos;
+}
+bool GameRuntime::openingNpcReacting(int index) const {
+    if (index < 0 || index >= (int)openingNpcs_.size()) return false;
+    return openingNpcs_[(size_t)index].react > 0.05f;
+}
+math::Vec3 GameRuntime::openingDigPos(int index) const {
+    if (index < 0 || index >= (int)openingDigSites_.size()) return math::Vec3();
+    return openingDigSites_[(size_t)index].pos;
+}
+bool GameRuntime::openingDigSiteDug(int index) const {
+    if (index < 0 || index >= (int)openingDigSites_.size()) return false;
+    return openingDigSites_[(size_t)index].dug;
+}
+math::Vec3 GameRuntime::openingMarkerPos(int index) const {
+    if (index < 0 || index >= (int)openingMarkers_.size()) return math::Vec3();
+    return openingMarkers_[(size_t)index].pos;
+}
+
+bool GameRuntime::devTeleportToOpening(float lx, float lz) {
+    const math::Vec3 raw = openingLocalToWorld(lx, lz);
+    const math::Vec3 p = snapStandable(raw.x, raw.z);
+    player_.setPosition(math::Vec3(p.x, world_.heightAt(p.x, p.z), p.z));
+    heroAnimInit_ = false;
+    followCamera(1.f, true);
+    return true;
+}
+
+bool GameRuntime::devTeleportToOpeningNpc(int index) {
+    if (index < 0 || index >= (int)openingNpcs_.size()) return false;
+    const OpeningNpc& npc = openingNpcs_[(size_t)index];
+    const float dx = npc.pos.x - openingTown_.x, dz = npc.pos.z - openingTown_.z;
+    const float len = std::max(0.001f, std::sqrt(dx * dx + dz * dz));
+    const math::Vec3 near = snapStandable(npc.pos.x - dx / len * 2.0f, npc.pos.z - dz / len * 2.0f);
+    const float px = near.x, pz = near.z;
+    player_.setPosition(math::Vec3(px, world_.heightAt(px, pz), pz));
+    heroAnimInit_ = false;
+    followCamera(1.f, true);
+    return true;
+}
+
+bool GameRuntime::devTeleportToOpeningNpcAt(int index, float distance) {
+    if (index < 0 || index >= (int)openingNpcs_.size()) return false;
+    const OpeningNpc& npc = openingNpcs_[(size_t)index];
+    const float dx = npc.pos.x - openingTown_.x, dz = npc.pos.z - openingTown_.z;
+    const float len = std::max(0.001f, std::sqrt(dx * dx + dz * dz));
+    const math::Vec3 near = snapStandable(npc.pos.x - dx / len * std::max(0.5f, distance),
+                                          npc.pos.z - dz / len * std::max(0.5f, distance));
+    const float px = near.x, pz = near.z;
+    player_.setPosition(math::Vec3(px, world_.heightAt(px, pz), pz));
+    heroAnimInit_ = false;
+    followCamera(1.f, true);
+    return true;
+}
+
+bool GameRuntime::devTeleportToDigSite(int index) {
+    if (index < 0 || index >= (int)openingDigSites_.size()) return false;
+    const OpeningDigSite& d = openingDigSites_[(size_t)index];
+    const math::Vec3 p = snapStandable(d.pos.x + 2.0f, d.pos.z);
+    player_.setPosition(math::Vec3(p.x, world_.heightAt(p.x, p.z), p.z));
+    heroAnimInit_ = false;
+    followCamera(1.f, true);
+    return true;
+}
+
+bool GameRuntime::devTeleportToOpeningGather(int index) {
+    if (index < 0 || index >= (int)openingGatherSites_.size()) return false;
+    const OpeningGatherSite& g = openingGatherSites_[(size_t)index];
+    const math::Vec3 raw = openingLocalToWorld(g.lx, g.lz);
+    const math::Vec3 p = snapStandable(raw.x + 1.8f, raw.z);
+    player_.setPosition(math::Vec3(p.x, world_.heightAt(p.x, p.z), p.z));
+    heroAnimInit_ = false;
+    followCamera(1.f, true);
+    return true;
+}
+
+int GameRuntime::openingLiveMobCount() const {
+    int count = 0;
+    for (const auto& en : enemies_) {
+        if (!en.openingMob) continue;
+        if (en.e.stats.state == combat::AIState::Dead || en.e.stats.hp <= 0.f) continue;
+        ++count;
+    }
+    return count;
+}
+
+bool GameRuntime::devTeleportNearOpeningMob(float distance) {
+    const math::Vec3 pp = player_.position();
+    const Enemy* best = nullptr;
+    float bestDist = 1e18f;
+    for (const auto& en : enemies_) {
+        if (!en.openingMob || en.e.stats.state == combat::AIState::Dead || en.e.stats.hp <= 0.f) continue;
+        const float d = (en.e.position - pp).lengthSq();
+        if (d < bestDist) { bestDist = d; best = &en; }
+    }
+    if (!best) return false;
+    math::Vec3 dir = openingSpawn_ - best->e.position;
+    dir.y = 0.f;
+    if (dir.length() < 0.01f) dir = math::Vec3(0.f, 0.f, 1.f);
+    dir = dir.normalized();
+    const float px = best->e.position.x + dir.x * std::max(3.0f, distance);
+    const float pz = best->e.position.z + dir.z * std::max(3.0f, distance);
+    const math::Vec3 p = snapStandable(px, pz);
+    player_.setPosition(math::Vec3(p.x, world_.heightAt(p.x, p.z), p.z));
+    heroAnimInit_ = false;
+    followCamera(1.f, true);
+    return true;
+}
+
+bool GameRuntime::devTeleportToMarker(int index) {
+    if (index < 0 || index >= (int)openingMarkers_.size()) return false;
+    const math::Vec3& m = openingMarkers_[(size_t)index].pos;
+    const math::Vec3 p = snapStandable(m.x, m.z);
+    player_.setPosition(math::Vec3(p.x, world_.heightAt(p.x, p.z), p.z));
+    heroAnimInit_ = false;
+    followCamera(1.f, true);
+    return true;
 }
 
 } // namespace dionite::game

@@ -1,0 +1,113 @@
+{
+  "$schema": "dionite-opening-v1",
+  "zone": {
+    "id": "dawnshore",
+    "name": "Dawnshore Strand",
+    "townId": "oakhaven",
+    "townName": "Oakhaven",
+    "spawn": {"x": 0.0, "z": 0.0},
+    "townCentre": {"x": 0.0, "z": 64.0},
+    "gate": {"x": 0.0, "z": 46.0},
+    "townRadius": 34.0,
+    "moveDistance": 5.0
+  },
+  "tutorial": [
+    {"id": "move", "title": "Find your feet", "objective": "Walk forward through the camp", "hint": "WASD, arrows or the left stick move your hero."},
+    {"id": "fight", "title": "First blood", "objective": "Defeat a wild beast near the camp", "hint": "Face the beast and attack with Fire or an ability."},
+    {"id": "gather", "title": "Timber for the road", "objective": "Gather Ashwood from the marked tree", "hint": "Stand at the tree and press Interact."},
+    {"id": "dig", "title": "Break new ground", "objective": "Dig the soft soil mound with your shovel", "hint": "Stand on the soil mound and press Interact."},
+    {"id": "path", "title": "The road to Oakhaven", "objective": "Follow the lantern markers to the town gate", "hint": "Walk over each glowing marker in order."},
+    {"id": "town", "title": "Meet Oakhaven", "objective": "Talk to the five townsfolk", "hint": "Stand beside a villager and press Interact."}
+  ],
+  "quest": {
+    "id": "q_trouble_on_the_strand",
+    "title": "Trouble on the Strand",
+    "giver": "aldric",
+    "kills": 2,
+    "digs": 2,
+    "rewardGold": 40,
+    "rewardXp": 60,
+    "acceptText": "Clear two beasts and dig two soil clumps for the palisade.",
+    "doneText": "Well done. Oakhaven owes you."
+  },
+  "mobs": [
+    {"id": "boar", "name": "Wild Boar", "model": "boar", "family": "Boar", "color": "#7d6248", "hp": 26, "dmg": 4, "speed": 3.4, "xp": 12, "goldMin": 1, "goldMax": 4, "size": 1.0},
+    {"id": "scavenger", "name": "Dune Scavenger", "model": "scavenger", "family": "Fox", "color": "#b0703c", "hp": 34, "dmg": 5, "speed": 3.8, "xp": 16, "goldMin": 2, "goldMax": 5, "size": 0.95}
+  ],
+  "npcs": [
+    {"id": "mara", "name": "Mara Venn", "title": "Market Vendor", "role": "vendor", "model": "merchant_mara",
+     "x": -10.0, "z": 57.0, "rotY": 1.57, "potionPrice": 15,
+     "lines": ["Fresh supplies, fair prices. What do you need, traveler?",
+               "Oakhaven's market opens at dawn. I keep the good potions behind the counter."]},
+    {"id": "aldric", "name": "Warden Aldric", "title": "Town Warden", "role": "questgiver", "model": "warden_aldric",
+     "x": 0.0, "z": 75.0, "rotY": 3.14,
+     "lines": ["You made it up the road. Good. The strand needs hands that can fight.",
+               "Beasts press in from the fields and the palisade needs soil. Help us and I will pay well."]},
+    {"id": "brann", "name": "Brann Ironhand", "title": "Town Crafter", "role": "crafter", "model": "crafter_brann",
+     "x": 13.0, "z": 52.0, "rotY": -1.57,
+     "recipe": {"woodId": "res_0_0", "woodCount": 2, "clayId": "res_clay", "clayCount": 1,
+                "itemName": "Traveler's Charm", "itemBase": "traveler_charm"},
+     "lines": ["Metal, timber, clay — give me materials and I will make something useful.",
+               "A Traveler's Charm? Two Ashwood and one clay. I will bind it for you."]},
+    {"id": "vex", "name": "Vex Copperwire", "title": "Ship Mechanic", "role": "mechanic", "model": "mechanic_vex",
+     "x": -13.0, "z": 73.0, "rotY": -0.78,
+     "reinforce": {"woodId": "res_0_0", "woodCount": 1, "gold": 20, "tier": 2},
+     "repair": {"gold": 5},
+     "lines": ["That shovel will not last on stone. I can reinforce it with timber and gold.",
+               "Tools win wars. Bring me a log and twenty gold and I will fit a steel edge."]},
+    {"id": "elowen", "name": "Lorekeeper Elowen", "title": "Keeper of the Archive", "role": "lore", "model": "lorekeeper_elowen",
+     "x": 13.0, "z": 74.0, "rotY": -2.36,
+     "lines": ["Dawnshore was the first landing after the sky fell. Every stone here remembers it.",
+               "The old charts speak of a sunken fleet beyond the ridge. Read on when you are ready.",
+               "They say the wilds answer to those who listen. Carry that with you."]}
+  ],
+  "buildings": [
+    {"id": "town_hall", "name": "Oakhaven Hall", "x": 0.0, "z": 84.0, "rotY": 3.14, "scale": 1.35},
+    {"id": "town_market", "name": "Market Stalls", "x": -16.0, "z": 60.0, "rotY": 1.57, "scale": 1.15},
+    {"id": "town_forge", "name": "Ironhand Forge", "x": 16.0, "z": 60.0, "rotY": -1.57, "scale": 1.15},
+    {"id": "town_workshop", "name": "Copperwire Workshop", "x": -17.0, "z": 80.0, "rotY": 0.78, "scale": 1.10},
+    {"id": "town_archive", "name": "Oakhaven Archive", "x": 17.0, "z": 80.0, "rotY": -0.78, "scale": 1.10},
+    {"id": "town_house_a", "name": "West Cottage", "x": -25.0, "z": 66.0, "rotY": 0.6, "scale": 1.0},
+    {"id": "town_house_b", "name": "East Cottage", "x": 25.0, "z": 66.0, "rotY": -0.6, "scale": 1.0},
+    {"id": "town_stable", "name": "Caravan Stable", "x": -24.0, "z": 88.0, "rotY": 0.5, "scale": 1.05}
+  ],
+  "props": [
+    {"id": "camp_tent", "model": "camp_tent", "x": -4.5, "z": 3.0, "rotY": 0.6, "scale": 1.0},
+    {"id": "camp_crate", "model": "camp_crate", "x": 2.6, "z": 2.2, "rotY": 0.4, "scale": 1.0},
+    {"id": "camp_signpost", "model": "signpost", "x": 2.4, "z": 6.4, "rotY": 0.2, "scale": 1.0},
+    {"id": "camp_dummy", "model": "training_dummy", "x": -3.0, "z": 6.2, "rotY": 0.6, "scale": 1.0},
+    {"id": "oakhaven_gate", "model": "town_gate", "x": 0.0, "z": 46.0, "rotY": 0.0, "scale": 1.2},
+    {"id": "oakhaven_well", "model": "town_well", "x": 0.0, "z": 64.0, "rotY": 0.0, "scale": 1.0},
+    {"id": "lamp_a", "model": "town_lantern", "x": -7.0, "z": 52.0, "rotY": 0.0, "scale": 1.0},
+    {"id": "lamp_b", "model": "town_lantern", "x": 7.0, "z": 52.0, "rotY": 0.0, "scale": 1.0},
+    {"id": "lamp_c", "model": "town_lantern", "x": -7.0, "z": 68.0, "rotY": 0.0, "scale": 1.0},
+    {"id": "lamp_d", "model": "town_lantern", "x": 7.0, "z": 68.0, "rotY": 0.0, "scale": 1.0}
+  ],
+  "gatherNodes": [
+    {"id": "grove_a", "node": "res_0_0", "x": -8.0, "z": 13.0},
+    {"id": "grove_b", "node": "res_0_0", "x": 10.0, "z": 17.0},
+    {"id": "outcrop_a", "node": "res_1_0", "x": 9.0, "z": 26.0}
+  ],
+  "digSites": [
+    {"id": "soil_a", "x": 5.5, "z": 12.0, "yield": "res_clay", "amount": 1},
+    {"id": "soil_b", "x": -6.0, "z": 23.0, "yield": "res_clay", "amount": 1},
+    {"id": "soil_c", "x": 5.0, "z": 31.0, "yield": "res_clay", "amount": 1},
+    {"id": "soil_d", "x": -11.0, "z": 43.0, "yield": "res_clay", "amount": 1}
+  ],
+  "pathMarkers": [
+    {"id": "marker_0", "x": 0.0, "z": 10.0},
+    {"id": "marker_1", "x": 0.5, "z": 16.0},
+    {"id": "marker_2", "x": -0.5, "z": 22.0},
+    {"id": "marker_3", "x": 0.0, "z": 28.0},
+    {"id": "marker_4", "x": 0.5, "z": 34.0},
+    {"id": "marker_5", "x": 0.0, "z": 40.0}
+  ],
+  "spawnMobs": [
+    {"id": "sp_boar_a", "mob": "boar", "x": 2.5, "z": 10.0},
+    {"id": "sp_boar_b", "mob": "boar", "x": -4.0, "z": 19.0},
+    {"id": "sp_scav_a", "mob": "scavenger", "x": 6.0, "z": 22.0},
+    {"id": "sp_boar_c", "mob": "boar", "x": -7.0, "z": 32.0},
+    {"id": "sp_boar_d", "mob": "boar", "x": 11.0, "z": 40.0},
+    {"id": "sp_scav_b", "mob": "scavenger", "x": -12.0, "z": 42.0}
+  ]
+}

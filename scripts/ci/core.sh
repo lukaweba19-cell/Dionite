@@ -15,3 +15,6 @@ echo "OK: $(echo "$files" | wc -w) translation units compile clean"
 
 echo "== campaign verifier =="
 sh ./scripts/test_core.sh
+
+echo "== opening slice verifier =="
+sh ./scripts/opening_check.sh

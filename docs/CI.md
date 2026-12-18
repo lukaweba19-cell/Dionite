@@ -9,7 +9,7 @@ on a macOS runner.
 | Stage | Command | Runner | What it proves |
 |---|---|---|---|
 | `lint` | `sh scripts/ci/lint.sh` | ubuntu-latest | Shell and JS syntax, JSON validity, workflow YAML parses, no `TODO`/`FIXME` markers |
-| `core` | `sh scripts/ci/core.sh` | ubuntu-latest | Every `src/**/*.cpp` + bridge compiles under `-Wall -Wextra -Werror`; verifier passes |
+| `core` | `sh scripts/ci/core.sh` | ubuntu-latest | Every `src/**/*.cpp` + bridge compiles under `-Wall -Wextra -Werror`; campaign verifier and the opening-slice verifier (`scripts/opening_check.sh`, real spawn→tutorial→Oakhaven path) pass |
 | `content` | `sh scripts/ci/content.sh` | ubuntu-latest | Content manifest, pack files, unique stable IDs and cross-references validate |
 | `abi` | `sh scripts/ci/abi.sh` | ubuntu-latest | Real C ABI boots, ticks, saves/reloads, and serves actions, assets and audio recipes |
 | `sanitize` | `sh scripts/ci/sanitize.sh` | ubuntu-latest | Verifier + ABI harness are ASan/UBSan clean |

@@ -192,6 +192,30 @@ typedef struct DIHud {
     int32_t  compendiumPct;
     int32_t  propCount;    // parametric props instanced in the current level
     int32_t  assetSeed;    // per-save prop variation seed (low 31 bits)
+
+    // -- Opening slice: starting zone, tutorial, town and dialogue --------
+    int32_t  openingActive;       // 1 while the opening zone/town is live
+    int32_t  openingComplete;     // 1 when every tutorial step is done
+    int32_t  tutorialStep;        // 0-based current step (== tutorialTotal when done)
+    int32_t  tutorialTotal;
+    int32_t  tutorialNpcTalked;   // townsfolk spoken to in the opening town
+    int32_t  tutorialNpcTotal;
+    int32_t  dialogueOpen;        // 1 while an NPC dialogue is open
+    int32_t  dialogueOptionCount;
+    int32_t  digActive;           // 1 while the shovel is digging a soil site
+    float    digProgress;         // 0..1 through the current dig
+    int32_t  openingQuestState;   // 0 not accepted, 1 active, 2 turned in
+    int32_t  openingQuestKills;
+    int32_t  openingQuestKillTarget;
+    int32_t  openingQuestDigs;
+    int32_t  openingQuestDigTarget;
+    char     tutorialTitle[48];
+    char     tutorialObjective[128];
+    char     tutorialHint[160];
+    char     dialogueSpeaker[40];
+    char     dialogueRole[40];
+    char     dialogueText[280];
+    char     dialogueOptions[4][72];
 } DIHud;
 
 // Identifiers for the string fields of DIHud, consumed through the
@@ -204,6 +228,12 @@ typedef enum DIHudTextField {
     DI_HUD_TEXT_QUEST_OBJECTIVE,
     DI_HUD_TEXT_BOSS,
     DI_HUD_TEXT_PROMPT,
+    DI_HUD_TEXT_TUTORIAL_TITLE,
+    DI_HUD_TEXT_TUTORIAL_OBJECTIVE,
+    DI_HUD_TEXT_TUTORIAL_HINT,
+    DI_HUD_TEXT_DIALOGUE_SPEAKER,
+    DI_HUD_TEXT_DIALOGUE_ROLE,
+    DI_HUD_TEXT_DIALOGUE_TEXT,
     DI_HUD_TEXT_COUNT
 } DIHudTextField;
 

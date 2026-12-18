@@ -29,6 +29,10 @@ struct InputState {
     bool       dashPressed = false;
     bool       interactPressed = false;
     bool       jumpPressed = false;
+    // Click-to-move destination kept separate from the aim point so auto-aim
+    // can turn the hero toward a nearby enemy without hijacking navigation.
+    bool       navClick = false;
+    math::Vec3 navWorld{};
     float      cameraYawDeg = 0.f; // active camera yaw (used to rotate WASD)
 };
 
@@ -54,7 +58,9 @@ public:
         if (stats_.invulnTimer > 0) stats_.invulnTimer -= dt;
 
         // -- Click-to-move target update ----------------------------------
-        if (in.clickToMove && in.hasMouseWorld) {
+        if (in.navClick) {
+            navTarget_ = in.navWorld;
+        } else if (in.clickToMove && in.hasMouseWorld) {
             navTarget_ = in.mouseWorld;
         }
 

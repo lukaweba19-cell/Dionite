@@ -2299,19 +2299,20 @@ int main() {
         const dionite::models::Registry* reg = mr.models();
         check(reg != nullptr, "boot attaches the model registry");
         if (reg) {
-            checkf(reg->models.size() == 488,
+            checkf(reg->models.size() == 514,
                    "model library holds %zu models", reg->models.size());
             check(reg->countCategory("player") == 1 && reg->countCategory("class") == 12 &&
                   reg->countCategory("enemy") == 4 && reg->countCategory("boss") == 5 &&
                   reg->countCategory("npc") == 5,
                   "character categories cover player, 12 classes, enemies, bosses and NPCs");
-            check(reg->countCategory("weapon") == 90 && reg->countCategory("tool") == 20 &&
+            check(reg->countCategory("weapon") == 90 && reg->countCategory("tool") == 21 &&
                   reg->countCategory("rod") == 12 && reg->countCategory("gem") == 12,
-                  "item categories cover weapons, tools, rods and gems");
-            check(reg->countCategory("prop") == 15 && reg->countCategory("node") == 30 &&
-                  reg->countCategory("building") == 120 && reg->countCategory("vehicle") == 18 &&
-                  reg->countCategory("ship") == 6,
-                  "world categories cover props, nodes, buildings, vehicles and ships");
+                  "item categories cover weapons, tools (incl. shovel), rods and gems");
+            check(reg->countCategory("prop") == 25 && reg->countCategory("node") == 30 &&
+                  reg->countCategory("building") == 128 && reg->countCategory("vehicle") == 18 &&
+                  reg->countCategory("ship") == 6 && reg->countCategory("townnpc") == 5 &&
+                  reg->countCategory("mob") == 2,
+                  "world categories cover props, nodes, buildings (incl. Oakhaven), vehicles, ships and opening entities");
             check(reg->countCategory("pet") == 48 && reg->countCategory("animal") == 60 &&
                   reg->countCategory("quarry") == 30,
                   "creature categories cover pets, animals and quarry");

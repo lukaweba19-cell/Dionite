@@ -109,8 +109,8 @@ Part-local vertex indices (`0 .. part.vertexCount-1`). Parts have at most
 
 ## Content coverage
 
-The manifest holds **488 models / 623 parts / 254,689 vertices / 236,354
-triangles** (17 MB, 488 `.dmesh` files + `manifest.json`), one dedicated model
+The manifest holds **514 models / 674 parts / 279,065 vertices / 257,054
+triangles** (18 MB, 514 `.dmesh` files + `manifest.json`), one dedicated model
 per content entry. Every model has its own geometry: builders vary structure
 and detail per entity id (gem cut, creature markings/crest/proportions,
 weapon and rod fittings, building kit, vehicle cargo, node cluster, character
@@ -124,12 +124,14 @@ belt charm), so no two `.dmesh` files share the same vertex geometry.
 | Bosses | `boss:<bossPatterns id>` | 5 | 5 |
 | NPCs | `npc:<faction id>` | 5 | 5 |
 | Weapons | `weapon:<id>` | 90 | 90 |
-| Tools | `tool:<id>` | 20 | 20 |
+| Tools | `tool:<id>` | 21 | 21 (20 + the opening `tool:shovel`) |
 | Fishing rods | `rod:<id>` | 12 | 12 |
-| Props | `prop:<id>` | 15 | 15 |
+| Props | `prop:<id>` | 25 | 25 (15 + 10 opening camp/town props) |
+| Town NPCs | `townnpc:<id>` | 5 | 5 (humanoid rig: mara, aldric, brann, vex, elowen) |
+| Opening mobs | `mob:<id>` | 2 | 2 (`mob:boar`, `mob:scavenger`) |
 | Resource nodes | `node:<id>` | 30 | 30 |
 | Gems | `gem:<id>` | 12 | 12 |
-| Buildings | `building:<id>` | 120 | 120 |
+| Buildings | `building:<id>` | 128 | 128 (120 + 8 Oakhaven town buildings) |
 | Vehicles | `vehicle:<id>` | 18 | 18 |
 | Ship stages | `ship:<id>` | 6 | 6 |
 | Pets | `pet:<id>` | 48 | 48 |
@@ -137,8 +139,36 @@ belt charm), so no two `.dmesh` files share the same vertex geometry.
 | Quarry | `quarry:<id>` | 30 | 30 |
 
 Props cover the 8 procedural prop ids (`boulder`, `crystal_cluster`, `pine`,
-`pillar`, `crate`, `glowcap`, `ruin_wall`, `obelisk`) plus the 7 runtime props
-(`shrine`, `banner`, `chest`, `brazier`, `portal`, `gold_coin`, `loot_bundle`).
+`pillar`, `crate`, `glowcap`, `ruin_wall`, `obelisk`), the 7 runtime props
+(`shrine`, `banner`, `chest`, `brazier`, `portal`, `gold_coin`, `loot_bundle`)
+and the 10 opening props (`camp_tent`, `camp_crate`, `signpost`,
+`training_dummy`, `path_marker`, `dig_mound`, `dig_hole`, `town_gate`,
+`town_well`, `town_lantern`).
+
+## Opening slice models (Oakhaven)
+
+The new-player opening slice (`assets/data/opening.json`) adds 26 bespoke
+models, all built by dedicated code in `tools/model_town.py`,
+`tools/model_world.py`, `tools/model_builders.py` and `tools/build_models.py`:
+
+- **8 town buildings** (`building:town_*`, built by `build_town_building`): the
+  columned `town_hall` with clock tower, the twin-awning `town_market`, the
+  stone `town_forge` with glowing furnace and anvil, the timber
+  `town_workshop` with roller door, hoist and fuel tank, the domed
+  `town_archive` with telescope, two distinct cottages (`town_house_a` timber
+  and plaster with dormer, `town_house_b` low stone with thatch hip roof and
+  porch) and the three-bay `town_stable` with hay loft and weather vane.
+- **5 town NPCs** (`townnpc:<id>`): full humanoid rigs with distinct spec
+  colours, headgear, shoulders and packs for Mara the vendor, Aldric the
+  warden, Brann the crafter, Vex the mechanic and Elowen the lore keeper.
+- **2 tutorial mobs** (`mob:boar`, `mob:scavenger`): single-part creature
+  models built by `build_creature` with their own family, colour and seed.
+- **10 props** (`prop:camp_tent` … `prop:town_lantern`) plus the
+  **`tool:shovel`** the player holds while digging soil mounds.
+
+`scripts/check_models.py` requires every one of these ids and the existing
+geometry-uniqueness rule covers them: no two of the 514 models share the same
+vertex geometry.
 
 ### Dedicated models vs fallback
 
@@ -174,7 +204,7 @@ two models with identical geometry.
 - `sh scripts/ci/models.sh` — runs the pipeline and asserts determinism, then
   runs the coverage check. Wired as the `models` job in CI.
 - `tests/core_verify.cpp` and `tests/abi_verify.cpp` assert the booted model
-  registry (488 models, category counts, valid parts/indices), that runtime
+  registry (514 models, category counts, valid parts/indices), that runtime
   frames contain model-part instances, and that boot fails loudly when a
   content entry has no model or a model file is missing.
 - `GameRuntime` boot fails by name on any missing or invalid model library.

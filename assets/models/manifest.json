@@ -3,26 +3,28 @@
  "version": 1,
  "generator": "tools/build_models.py",
  "meshBase": 64,
- "modelCount": 488,
- "partCount": 623,
- "vertexCount": 254689,
- "triangleCount": 236354,
+ "modelCount": 514,
+ "partCount": 674,
+ "vertexCount": 279065,
+ "triangleCount": 257054,
  "categories": {
   "animal": 60,
   "boss": 5,
-  "building": 120,
+  "building": 128,
   "class": 12,
   "enemy": 4,
   "gem": 12,
+  "mob": 2,
   "node": 30,
   "npc": 5,
   "pet": 48,
   "player": 1,
-  "prop": 15,
+  "prop": 25,
   "quarry": 30,
   "rod": 12,
   "ship": 6,
-  "tool": 20,
+  "tool": 21,
+  "townnpc": 5,
   "vehicle": 18,
   "weapon": 90
  },
@@ -2372,6 +2374,116 @@
    ]
   },
   {
+   "id": "prop:camp_tent",
+   "category": "prop",
+   "file": "prop_camp_tent.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:camp_crate",
+   "category": "prop",
+   "file": "prop_camp_crate.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:signpost",
+   "category": "prop",
+   "file": "prop_signpost.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:training_dummy",
+   "category": "prop",
+   "file": "prop_training_dummy.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:path_marker",
+   "category": "prop",
+   "file": "prop_path_marker.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:dig_mound",
+   "category": "prop",
+   "file": "prop_dig_mound.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:dig_hole",
+   "category": "prop",
+   "file": "prop_dig_hole.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:town_gate",
+   "category": "prop",
+   "file": "prop_town_gate.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:town_well",
+   "category": "prop",
+   "file": "prop_town_well.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:town_lantern",
+   "category": "prop",
+   "file": "prop_town_lantern.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
    "id": "node:res_0_0",
    "category": "node",
    "file": "node_res_0_0.dmesh",
@@ -4410,6 +4522,282 @@
    "id": "ship:ship_systems",
    "category": "ship",
    "file": "ship_ship_systems.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:shovel",
+   "category": "tool",
+   "file": "tool_shovel.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:town_hall",
+   "category": "building",
+   "file": "building_town_hall.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:town_market",
+   "category": "building",
+   "file": "building_town_market.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:town_forge",
+   "category": "building",
+   "file": "building_town_forge.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:town_workshop",
+   "category": "building",
+   "file": "building_town_workshop.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:town_archive",
+   "category": "building",
+   "file": "building_town_archive.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:town_house_a",
+   "category": "building",
+   "file": "building_town_house_a.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:town_house_b",
+   "category": "building",
+   "file": "building_town_house_b.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:town_stable",
+   "category": "building",
+   "file": "building_town_stable.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "townnpc:mara",
+   "category": "townnpc",
+   "file": "townnpc_mara.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "townnpc:aldric",
+   "category": "townnpc",
+   "file": "townnpc_aldric.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "townnpc:brann",
+   "category": "townnpc",
+   "file": "townnpc_brann.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "townnpc:vex",
+   "category": "townnpc",
+   "file": "townnpc_vex.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "townnpc:elowen",
+   "category": "townnpc",
+   "file": "townnpc_elowen.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "mob:boar",
+   "category": "mob",
+   "file": "mob_boar.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "mob:scavenger",
+   "category": "mob",
+   "file": "mob_scavenger.dmesh",
    "parts": [
     {
      "name": "main",

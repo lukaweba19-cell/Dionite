@@ -194,6 +194,110 @@ for region in range(5):
 if len({row.get("style") for row in layouts if isinstance(row, dict)}) < 3:
     fail("campaign_layouts.json: fewer than three distinct styles")
 
+# Opening slice: the new-player starting zone, tutorial and first town.
+opening = docs.get("opening")
+if not isinstance(opening, dict) or opening.get("$schema") != "dionite-opening-v1":
+    fail("opening.json: missing pack or wrong $schema")
+else:
+    zone = opening.get("zone")
+    if not isinstance(zone, dict):
+        fail("opening.json: zone must be an object")
+    else:
+        for key in ("id", "name", "townId", "townName"):
+            if not isinstance(zone.get(key), str) or not zone[key]:
+                fail(f"opening.json: zone.{key} must be a non-empty string")
+        for key in ("spawn", "townCentre", "gate"):
+            point = zone.get(key)
+            if not isinstance(point, dict) or not all(isinstance(point.get(a), (int, float)) for a in ("x", "z")):
+                fail(f"opening.json: zone.{key} must carry numeric x and z")
+    steps = opening.get("tutorial", [])
+    step_ids = {row.get("id") for row in steps if isinstance(row, dict)}
+    for required in ("move", "fight", "gather", "dig", "path", "town"):
+        if required not in step_ids:
+            fail(f"opening.json: tutorial is missing the {required!r} step")
+    for row in steps:
+        if not isinstance(row, dict) or not row.get("title") or not row.get("objective") or not row.get("hint"):
+            fail(f"opening.json: tutorial step {row.get('id')!r} needs title, objective and hint")
+    npcs = opening.get("npcs", [])
+    for role in ("vendor", "questgiver", "crafter", "mechanic", "lore"):
+        if sum(1 for n in npcs if isinstance(n, dict) and n.get("role") == role) < 1:
+            fail(f"opening.json: no NPC fills the {role!r} role")
+    npc_ids = {n.get("id") for n in npcs if isinstance(n, dict)}
+    for n in npcs:
+        if not isinstance(n, dict):
+            fail("opening.json: NPC row is not an object")
+            continue
+        for key in ("id", "name", "title", "role", "model"):
+            if not isinstance(n.get(key), str) or not n[key]:
+                fail(f"opening.json: NPC {n.get('id')!r} needs a non-empty {key}")
+        lines = n.get("lines")
+        if not isinstance(lines, list) or not lines or not all(isinstance(s, str) and s for s in lines):
+            fail(f"opening.json: NPC {n.get('id')!r} needs at least one dialogue line")
+        if not all(isinstance(n.get(k), (int, float)) for k in ("x", "z")):
+            fail(f"opening.json: NPC {n.get('id')!r} needs numeric x and z")
+        role = n.get("role")
+        if role == "vendor" and not n.get("potionPrice", 0) > 0:
+            fail(f"opening.json: vendor {n.get('id')!r} needs a positive potionPrice")
+        if role == "crafter":
+            recipe = n.get("recipe")
+            if not isinstance(recipe, dict):
+                fail(f"opening.json: crafter {n.get('id')!r} needs a recipe")
+            else:
+                for key in ("woodId", "clayId", "itemName", "itemBase"):
+                    if not isinstance(recipe.get(key), str) or not recipe[key]:
+                        fail(f"opening.json: crafter recipe needs {key}")
+                if not recipe.get("woodCount", 0) >= 1 or not recipe.get("clayCount", 0) >= 1:
+                    fail(f"opening.json: crafter recipe needs positive woodCount and clayCount")
+        if role == "mechanic":
+            reinforce = n.get("reinforce")
+            repair = n.get("repair")
+            if not isinstance(reinforce, dict) or not isinstance(repair, dict):
+                fail(f"opening.json: mechanic {n.get('id')!r} needs reinforce and repair services")
+            elif not (isinstance(reinforce.get("woodId"), str) and reinforce.get("woodCount", 0) >= 1
+                      and reinforce.get("gold", 0) > 0 and reinforce.get("tier", 1) >= 2
+                      and repair.get("gold", 0) > 0):
+                fail(f"opening.json: mechanic {n.get('id')!r} has invalid service parameters")
+    quest = opening.get("quest")
+    if not isinstance(quest, dict):
+        fail("opening.json: quest must be an object")
+    else:
+        if quest.get("giver") not in npc_ids:
+            fail(f"opening.json: quest giver {quest.get('giver')!r} is not an NPC")
+        if not quest.get("title") or not quest.get("acceptText") or not quest.get("doneText"):
+            fail("opening.json: quest needs title, acceptText and doneText")
+        if not quest.get("kills", 0) >= 1 or not quest.get("digs", 0) >= 1:
+            fail("opening.json: quest needs at least one kill and one dig target")
+        if not quest.get("rewardGold", 0) > 0 or not quest.get("rewardXp", 0) > 0:
+            fail("opening.json: quest needs positive gold and XP rewards")
+    mobs = opening.get("mobs", [])
+    mob_ids = {m.get("id") for m in mobs if isinstance(m, dict)}
+    for m in mobs:
+        if not isinstance(m, dict):
+            fail("opening.json: mob row is not an object")
+            continue
+        for key in ("id", "name", "model", "family", "color"):
+            if not isinstance(m.get(key), str) or not m[key]:
+                fail(f"opening.json: mob {m.get('id')!r} needs a non-empty {key}")
+        if not m.get("hp", 0) > 0 or not m.get("dmg", 0) > 0 or not m.get("speed", 0) > 0:
+            fail(f"opening.json: mob {m.get('id')!r} needs positive hp, dmg and speed")
+    for row in opening.get("spawnMobs", []):
+        if not isinstance(row, dict) or row.get("mob") not in mob_ids:
+            fail(f"opening.json: spawn {row.get('id') if isinstance(row, dict) else row!r} references an unknown mob")
+        elif not all(isinstance(row.get(k), (int, float)) for k in ("x", "z")):
+            fail(f"opening.json: spawn {row.get('id')!r} needs numeric x and z")
+    for row in opening.get("buildings", []):
+        if not isinstance(row, dict) or not row.get("id") or not row.get("name"):
+            fail("opening.json: building row needs id and name")
+    for row in opening.get("digSites", []):
+        if not isinstance(row, dict) or not row.get("yield") or row.get("amount", 0) < 1:
+            fail("opening.json: dig site needs yield and amount >= 1")
+    if len(opening.get("pathMarkers", [])) < 6:
+        fail("opening.json: path needs at least six lantern markers")
+    if len(opening.get("gatherNodes", [])) < 2:
+        fail("opening.json: opening needs at least two gather nodes")
+    if len(opening.get("buildings", [])) < 5:
+        fail("opening.json: town needs at least five buildings")
+
 summary_path = ROOT / "skills_summary.json"
 if summary_path.exists():
     summary = load(summary_path) or {}
@@ -209,3 +313,6 @@ if errors:
     sys.exit(1)
 
 print(f"CONTENT OK: {len(packs)} packs, {len(classes)} classes, {len(biomes)} biomes")
+if isinstance(opening, dict):
+    print(f"OPENING OK: {len(opening.get('tutorial', []))} tutorial steps, "
+          f"{len(opening.get('npcs', []))} town NPCs, {len(opening.get('buildings', []))} buildings")

@@ -119,6 +119,7 @@ bool ContentDb::loadFromDirectory(const std::string& dir, std::string& error) {
     json lootRules = json::array();
     json charms = json::array();
     json perks = json::array();
+    json opening;
     std::shared_ptr<const json> catalogues;
 
     for (const auto& pack : *packsIt) {
@@ -135,6 +136,7 @@ bool ContentDb::loadFromDirectory(const std::string& dir, std::string& error) {
         std::shared_ptr<const json> docPtr;
         if (!readJson(path, docPtr, error)) return false;
         const json& doc = *docPtr;
+        if (pack.value("id", std::string()) == "opening") opening = doc;
 
         if (pack.contains("root")) {
             const std::string key = pack.value("root", std::string());
@@ -185,8 +187,13 @@ bool ContentDb::loadFromDirectory(const std::string& dir, std::string& error) {
         error = manifestPath + ": no weapons were loaded";
         return false;
     }
+    if (opening.is_null() || !opening.is_object()) {
+        error = manifestPath + ": no opening pack was loaded";
+        return false;
+    }
 
     classes_ = std::move(classes);
+    opening_ = std::move(opening);
     biomes_ = std::move(biomes);
     world_ = std::move(world);
     weapons_ = std::move(weapons);

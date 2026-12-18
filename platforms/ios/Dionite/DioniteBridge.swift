@@ -138,6 +138,18 @@ final class DioniteBridge {
     func interact() { dionite_interact() }
     func usePotion() { dionite_use_potion() }
 
+    // Opening-slice NPC dialogue: open with interact(), then choose options.
+    func dialogueOptionCount() -> Int { Int(dionite_dialogue_option_count()) }
+    func dialogueOption(_ index: Int) -> String {
+        guard let pointer = dionite_dialogue_option(Int32(index)) else { return "" }
+        return String(cString: pointer)
+    }
+    @discardableResult
+    func dialogueUse(_ option: Int) -> Bool { dionite_dialogue_use(Int32(option)) != 0 }
+    @discardableResult
+    func dialogueNext() -> Bool { dionite_dialogue_next() != 0 }
+    func dialogueClose() { dionite_dialogue_close() }
+
     /// Projects a screen tap (NDC, y up) onto the ground plane.
     func screenToWorld(ndcX: Float, ndcY: Float) -> SIMD3<Float>? {
         var world = SIMD3<Float>.zero
@@ -477,7 +489,7 @@ final class DioniteBridge {
         textRevision = revision
 
         var fields: [Int32: String] = [:]
-        for field in Int32(0)..<7 {
+        for field in Int32(0)..<13 {
             if let pointer = dionite_hud_text(field) {
                 fields[field] = String(cString: pointer)
             }

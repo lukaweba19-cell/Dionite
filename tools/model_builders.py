@@ -522,6 +522,38 @@ def build_weapon(wid, row):
     return [part]
 
 
+def build_shovel():
+    """The opening-slice shovel: D-grip, long ash shaft, ferrule and spade."""
+    wood = hex_rgb("#8a6238")
+    steel = hex_rgb("#b9c0cc")
+    dark = hex_rgb("#4a4038")
+    accent = hex_rgb("#d8ac50")
+    part = Part("main", "main")
+    # shaft rises from the grip at y = -0.30 to the blade at y = +1.02
+    part.place(make_cyl(0.036, 0.030, 1.30, seg=7, color=wood), offset=(0.0, -0.30, 0.0))
+    # D-grip
+    part.place(make_cyl(0.030, 0.030, 0.34, seg=6, color=dark),
+               offset=(-0.17, -0.62, 0.0), rot=(0.0, 0.0, math.pi * 0.5))
+    for s in (-1.0, 1.0):
+        part.place(make_cyl(0.032, 0.030, 0.26, seg=6, color=dark),
+                   offset=(s * 0.17, -0.36, 0.0))
+    part.place(make_box((0.34, 0.07, 0.08), color=dark), offset=(0.0, -0.30, 0.0))
+    # ferrule and step
+    part.place(make_cyl(0.052, 0.048, 0.14, seg=8, color=steel), offset=(0.0, 0.86, 0.0))
+    part.place(make_box((0.24, 0.05, 0.07), color=steel), offset=(0.0, 0.72, 0.0))
+    # spade blade: slightly curved plate with a pointed tip and shoulder ridges
+    part.place(make_box((0.38, 0.44, 0.045), color=steel), offset=(0.0, 1.20, 0.0))
+    part.place(make_cone(0.19, 0.28, seg=4, color=shade(steel, 1.08), emissive=0.10),
+               offset=(0.0, 0.98, 0.0), rot=(math.pi, 0.0, math.pi * 0.25), scale=(1.0, 1.0, 0.18))
+    part.place(make_box((0.08, 0.36, 0.06), color=shade(steel, 0.82)), offset=(0.0, 1.22, 0.03))
+    part.place(make_cyl(0.02, 0.02, 0.06, seg=5, color=accent), offset=(0.10, 1.44, 0.045),
+               rot=(math.pi * 0.5, 0.0, 0.0))
+    part.place(make_cyl(0.02, 0.02, 0.06, seg=5, color=accent), offset=(-0.10, 1.44, 0.045),
+               rot=(math.pi * 0.5, 0.0, 0.0))
+    part.place(make_cyl(0.045, 0.045, 0.06, seg=7, color=accent), offset=(0.0, -0.02, 0.0))
+    return [part]
+
+
 def build_tool(tid, family, tier):
     """20 gathering tools: family 0 axe, 1 pickaxe, 2 sickle, 3 chisel; tier 1..5."""
     tier = max(1, min(5, int(tier)))

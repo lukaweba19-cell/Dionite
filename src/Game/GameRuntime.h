@@ -87,7 +87,7 @@ public:
     void resize(int width, int height);
     void setPaused(bool p) { paused_ = p; }
     bool paused() const { return paused_; }
-    static constexpr int kVersion = 5;
+    static constexpr int kVersion = 6;
     static constexpr int kSaveSlots = 6;
 
     // -- Input (called from the platform bridge) ----------------------------
@@ -210,6 +210,60 @@ public:
     void enterOpenWorld();
     void exitOpenWorld();
     bool openWorldMode() const { return openWorldMode_; }
+
+    // -- Opening slice: starting zone, tutorial, Oakhaven town, dialogue ----
+    /// New-game entry: stream the open world and start the opening slice.
+    /// A fresh session spawns at the camp with tutorial step 0; a save that
+    /// finished the tutorial re-enters the same town with the path open.
+    void enterOpening();
+    bool openingActive() const { return openingActive_; }
+    bool openingComplete() const { return openingComplete_; }
+    int  tutorialStep() const { return tutorialStep_; }
+    int  tutorialStepCount() const { return (int)openingSteps_.size(); }
+    int  openingNpcCount() const { return (int)openingNpcs_.size(); }
+    int  openingBuildingCount() const { return (int)openingBuildings_.size(); }
+    int  openingPropCount() const { return (int)openingProps_.size(); }
+    int  openingDigSiteCount() const { return (int)openingDigSites_.size(); }
+    int  openingMarkerCount() const { return (int)openingMarkers_.size(); }
+    int  openingMobCount() const { return (int)openingSpawns_.size(); }
+    std::string openingNpcId(int index) const;
+    std::string openingNpcName(int index) const;
+    std::string openingNpcRole(int index) const;
+    bool openingNpcTalked(int index) const;
+    math::Vec3 openingNpcPos(int index) const;
+    bool openingNpcReacting(int index) const;
+    math::Vec3 openingSpawnPos() const { return openingSpawn_; }
+    math::Vec3 openingTownGatePos() const { return openingGate_; }
+    math::Vec3 openingTownCentre() const { return openingTown_; }
+    math::Vec3 openingDigPos(int index) const;
+    bool openingDigSiteDug(int index) const;
+    math::Vec3 openingMarkerPos(int index) const;
+    std::string openingTownName() const { return townName_; }
+    std::string openingZoneName() const { return zoneName_; }
+    bool devTeleportToOpening(float lx, float lz);
+    bool devTeleportToOpeningNpc(int index);
+    bool devTeleportToOpeningNpcAt(int index, float distance);
+    bool devTeleportToDigSite(int index);
+    bool devTeleportToOpeningGather(int index);
+    bool devTeleportNearOpeningMob(float distance);
+    int  openingLiveMobCount() const;
+    bool devTeleportToMarker(int index);
+    math::Vec3 openingLocalToWorld(float lx, float lz) const;
+    int  dialogueOptionCount() const;
+    std::string dialogueOption(int index) const;
+    bool dialogueIsOpen() const { return dialogueNpc_ >= 0; }
+    bool dialogueUse(int option);
+    bool dialogueNext();
+    void dialogueClose();
+    int  openingQuestState() const { return openingQuestState_; }
+    int  openingQuestKills() const { return openingQuestKills_; }
+    int  openingQuestKillTarget() const { return openingQuestKillTarget_; }
+    int  openingQuestDigs() const { return openingQuestDigs_; }
+    int  openingQuestDigTarget() const { return openingQuestDigTarget_; }
+    bool digActive() const { return digging_; }
+    float digProgress() const;
+    int  shovelTier() const { return shovelTier_; }
+    bool shovelReinforced() const { return shovelTier_ >= 2; }
     int  worldMeshCount() const { return (int)worldGeom_.size(); }
     int  worldWaterCount() const { return (int)worldWater_.size(); }
     /// Open-world content actually present in the running simulation.
@@ -402,6 +456,67 @@ private:
         float attackAnim = 0.f;
         float animLastX = 0.f, animLastZ = 0.f;
         bool  animInit = false;
+        // Opening tutorial mob: dedicated model id ("mob:<id>") and flag.
+        std::string modelId;
+        bool openingMob = false;
+    };
+    struct OpeningStep {
+        std::string id, title, objective, hint;
+    };
+    struct OpeningNpc {
+        std::string id, name, title, role, model;
+        std::vector<std::string> lines;
+        float lx = 0.f, lz = 0.f;
+        math::Vec3 pos;
+        float rotY = 0.f;
+        bool talked = false;
+        bool read = false;
+        float react = 0.f;         // 3D reaction pulse after an interaction
+        int page = 0;
+        float potionPrice = 15.f;
+        std::string woodId, clayId, itemName, itemBase;
+        int woodCount = 2, clayCount = 1;
+        float reinforceGold = 20.f, repairGold = 5.f;
+        int reinforceTier = 2;
+    };
+    struct OpeningBuilding {
+        std::string id, name;
+        float lx = 0.f, lz = 0.f;
+        math::Vec3 pos;
+        float rotY = 0.f, scale = 1.f;
+    };
+    struct OpeningProp {
+        std::string id, model;
+        float lx = 0.f, lz = 0.f;
+        math::Vec3 pos;
+        float rotY = 0.f, scale = 1.f;
+    };
+    struct OpeningDigSite {
+        std::string id, yieldId;
+        int amount = 1;
+        float lx = 0.f, lz = 0.f;
+        math::Vec3 pos;
+        bool dug = false;
+    };
+    struct OpeningMarker {
+        std::string id;
+        float lx = 0.f, lz = 0.f;
+        math::Vec3 pos;
+    };
+    struct OpeningMobDef {
+        std::string id, name, model, family, color;
+        float hp = 26.f, dmg = 4.f, speed = 3.4f, xp = 12.f;
+        float goldMin = 1.f, goldMax = 4.f, size = 1.f;
+    };
+    struct OpeningSpawn {
+        std::string spawnId, mobId;
+        float lx = 0.f, lz = 0.f;
+        math::Vec3 pos;
+        bool spawned = false;
+    };
+    struct OpeningGatherSite {
+        std::string id, nodeId;
+        float lx = 0.f, lz = 0.f;
     };
     struct Pickup {
         math::Vec3 pos;
@@ -499,6 +614,30 @@ private:
     void applyGearStatsToWeapon();
     void populateOpenWorld();
     void spawnWorldEnemy(const math::Vec3& pos, int arch, bool elite);
+
+    // -- Opening slice internals ---------------------------------------------
+    bool loadOpeningContent(std::string& error);
+    void resetOpeningState();
+    void placeOpeningZone();
+    bool openingCanPlace(float ox, float oz, float yaw) const;
+    math::Vec3 localToWorld(float lx, float lz, float ox, float oz, float yaw) const;
+    math::Vec3 snapStandable(float x, float z) const;
+    void populateOpeningEntities();
+    void spawnOpeningMob(const OpeningMobDef& def, const math::Vec3& pos, const std::string& spawnId);
+    void updateOpening(float dt);
+    void beginTutorialStep();
+    void advanceTutorialStep();
+    void onOpeningMobKilled(const Enemy& en);
+    void startDig(int siteIndex);
+    void finishDig();
+    void openDialogue(int npcIndex);
+    std::string dialogueTextLine() const;
+    std::vector<std::string> dialogueOptionsFor(int npcIndex) const;
+    int  openingQuestStateForSave() const { return openingQuestState_; }
+    int  resourceCount(const std::string& id) const;
+    bool consumeResource(const std::string& id, int count);
+    float digDuration() const;
+    std::string openingObjectiveText() const;
     void removeInventoryItem(int index);
     bool socketLifestyle(const std::string& key, const char* kind, int gemIndex,
                          int socketIndex, const char* label);
@@ -783,6 +922,67 @@ private:
     std::vector<math::Vec3> fishingSpots_;
     int   fishingSpotKey_ = -1;
     int   fishingLastPhase_ = 0;
+
+    // -- Opening slice: camp, path, Oakhaven town, tutorial and dialogue -----
+    bool openingLoaded_ = false;
+    bool openingActive_ = false;
+    bool openingComplete_ = false;
+    bool openingStateInit_ = false;
+    bool openingRestored_ = false;
+    int  tutorialStep_ = 0;
+    int  tutorialKills_ = 0;
+    int  tutorialMarkers_ = 0;
+    int  tutorialGatherBase_ = 0;
+    int  tutorialDugBase_ = 0;
+    float tutorialMoveStartX_ = 0.f, tutorialMoveStartZ_ = 0.f;
+    float openingMoveDistance_ = 5.f;
+    float openingYaw_ = 0.f;
+    float openingOriginX_ = 0.f, openingOriginZ_ = 0.f;
+    math::Vec3 openingSpawn_;
+    math::Vec3 openingGate_;
+    math::Vec3 openingTown_;
+    float openingGateRadius_ = 5.5f;
+    float openingGateLx_ = 0.f, openingGateLz_ = 46.f;
+    float openingTownLx_ = 0.f, openingTownLz_ = 64.f;
+    float openingPathRadius_ = 3.2f;
+    float openingTownRadius_ = 34.f;
+    float openingNpcRadius_ = 34.f;
+    std::string zoneName_ = "Emberwatch Camp";
+    std::string townName_ = "Oakhaven";
+    std::string tutorialGatherId_ = "res_0_0";
+    std::vector<OpeningStep> openingSteps_;
+    std::vector<OpeningNpc> openingNpcs_;
+    std::vector<OpeningBuilding> openingBuildings_;
+    std::vector<OpeningProp> openingProps_;
+    std::vector<OpeningDigSite> openingDigSites_;
+    std::vector<OpeningMarker> openingMarkers_;
+    std::vector<OpeningMobDef> openingMobDefs_;
+    std::vector<OpeningSpawn> openingSpawns_;
+    std::vector<OpeningGatherSite> openingGatherSites_;
+    // dialogue
+    int  dialogueNpc_ = -1;
+    std::string dialogueFeedback_;
+    // opening quest "Trouble on the Strand"
+    std::string openingQuestTitle_ = "Trouble on the Strand";
+    std::string openingQuestAccept_;
+    std::string openingQuestDone_;
+    int  openingQuestState_ = 0;
+    int  openingQuestKills_ = 0;
+    int  openingQuestKillTarget_ = 2;
+    int  openingQuestDigs_ = 0;
+    int  openingQuestDigTarget_ = 2;
+    float openingQuestRewardGold_ = 40.f;
+    int  openingQuestRewardXp_ = 60;
+    // shovel digging
+    int  shovelTier_ = 1;
+    float shovelDurability_ = 100.f;
+    float shovelMaxDurability_ = 100.f;
+    bool digging_ = false;
+    float digTimer_ = 0.f;
+    float digDurationBase_ = 1.5f;
+    int  digSite_ = -1;
+    int  openingMobsKilled_ = 0;
+    float openingMarkerPhase_ = 0.f;
 
     // quest state (kept simple + serializable)
     struct QuestTrack {

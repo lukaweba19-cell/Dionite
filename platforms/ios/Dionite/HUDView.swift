@@ -21,6 +21,12 @@ private enum HudText: Int32 {
     case questObjective
     case boss
     case prompt
+    case tutorialTitle
+    case tutorialObjective
+    case tutorialHint
+    case dialogueSpeaker
+    case dialogueRole
+    case dialogueText
 }
 
 private enum EventKind: Int32 {
@@ -270,6 +276,8 @@ final class HUDView: UIView {
     var onBuild: (() -> Void)?
     var onTravel: (() -> Void)?
     var onShip: (() -> Void)?
+    var onDialogueUse: ((Int) -> Void)?
+    var onDialogueClose: (() -> Void)?
 
     private let bridge = DioniteBridge.shared
 
@@ -292,6 +300,17 @@ final class HUDView: UIView {
     private let questCard = UIView()
     private let questTitle = UILabel()
     private let questObjective = UILabel()
+
+    // Opening slice: tutorial card + NPC dialogue panel.
+    private let tutorialCard = UIView()
+    private let tutorialTitle = UILabel()
+    private let tutorialObjective = UILabel()
+    private let tutorialHint = UILabel()
+    private let dialoguePanel = UIView()
+    private let dialogueSpeaker = UILabel()
+    private let dialogueRole = UILabel()
+    private let dialogueText = UILabel()
+    private var dialogueButtons: [UIButton] = []
     private let menuButton = UIButton(type: .system)
     private let actionButton = UIButton(type: .system)
 
@@ -547,6 +566,59 @@ final class HUDView: UIView {
         let rise = UITapGestureRecognizer(target: self, action: #selector(respawnTapped))
         deathOverlay.addGestureRecognizer(rise)
 
+        // Tutorial card: title, current objective and a control hint.
+        tutorialCard.backgroundColor = Theme.panel
+        Theme.decorate(tutorialCard, cornerRadius: 6)
+        tutorialCard.isHidden = true
+        tutorialCard.isUserInteractionEnabled = false
+        addSubview(tutorialCard)
+        tutorialTitle.font = Theme.display(14)
+        tutorialTitle.textColor = Theme.goldBright
+        tutorialTitle.adjustsFontSizeToFitWidth = true
+        tutorialTitle.minimumScaleFactor = 0.75
+        tutorialCard.addSubview(tutorialTitle)
+        tutorialObjective.font = Theme.body(13)
+        tutorialObjective.textColor = Theme.textPrimary
+        tutorialObjective.numberOfLines = 2
+        tutorialCard.addSubview(tutorialObjective)
+        tutorialHint.font = Theme.body(11)
+        tutorialHint.textColor = Theme.textSecondary
+        tutorialHint.numberOfLines = 2
+        tutorialCard.addSubview(tutorialHint)
+
+        // NPC dialogue panel: speaker, role, line text and up to four options.
+        dialoguePanel.backgroundColor = Theme.panel
+        Theme.decorate(dialoguePanel, cornerRadius: 8)
+        dialoguePanel.isHidden = true
+        addSubview(dialoguePanel)
+        dialogueSpeaker.font = Theme.display(17)
+        dialogueSpeaker.textColor = Theme.goldBright
+        dialoguePanel.addSubview(dialogueSpeaker)
+        dialogueRole.font = Theme.body(12)
+        dialogueRole.textColor = Theme.textSecondary
+        dialogueRole.textAlignment = .right
+        dialoguePanel.addSubview(dialogueRole)
+        dialogueText.font = Theme.body(14)
+        dialogueText.textColor = Theme.textPrimary
+        dialogueText.numberOfLines = 4
+        dialoguePanel.addSubview(dialogueText)
+        for index in 0..<4 {
+            let button = UIButton(type: .system)
+            button.tag = index
+            button.titleLabel?.font = Theme.display(13)
+            button.setTitleColor(Theme.textPrimary, for: .normal)
+            button.backgroundColor = Theme.void.withAlphaComponent(0.55)
+            button.contentHorizontalAlignment = .left
+            button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
+            button.layer.borderColor = Theme.stone.cgColor
+            button.layer.borderWidth = 1
+            button.layer.cornerRadius = 5
+            button.isHidden = true
+            button.addTarget(self, action: #selector(dialogueOptionTapped(_:)), for: .touchUpInside)
+            dialoguePanel.addSubview(button)
+            dialogueButtons.append(button)
+        }
+
         for label in damageLabels { addSubview(label) }
     }
 
@@ -615,6 +687,26 @@ final class HUDView: UIView {
         questObjective.frame = CGRect(x: 10, y: 27, width: 248, height: 20)
         menuButton.frame = CGRect(x: width - 58, y: 10, width: 46, height: 46)
         actionButton.frame = CGRect(x: width - 58, y: 62, width: 46, height: 46)
+
+        let tutorialWidth = min(430, width - 32)
+        tutorialCard.frame = CGRect(x: (width - tutorialWidth) / 2, y: 236,
+                                    width: tutorialWidth, height: 88)
+        tutorialTitle.frame = CGRect(x: 12, y: 8, width: tutorialWidth - 24, height: 20)
+        tutorialObjective.frame = CGRect(x: 12, y: 30, width: tutorialWidth - 24, height: 24)
+        tutorialHint.frame = CGRect(x: 12, y: 56, width: tutorialWidth - 24, height: 26)
+
+        let dialogueWidth = min(560, width - 32)
+        let dialogueHeight: CGFloat = 222
+        dialoguePanel.frame = CGRect(x: (width - dialogueWidth) / 2,
+                                     y: max(70, height - dialogueHeight - 92),
+                                     width: dialogueWidth, height: dialogueHeight)
+        dialogueSpeaker.frame = CGRect(x: 16, y: 10, width: dialogueWidth - 210, height: 24)
+        dialogueRole.frame = CGRect(x: dialogueWidth - 206, y: 13, width: 190, height: 18)
+        dialogueText.frame = CGRect(x: 16, y: 38, width: dialogueWidth - 32, height: 62)
+        for (index, button) in dialogueButtons.enumerated() {
+            button.frame = CGRect(x: 16, y: 106 + CGFloat(index) * 28,
+                                  width: dialogueWidth - 32, height: 25)
+        }
 
         healthOrb.frame = CGRect(x: 16, y: height - 250, width: 86, height: 86)
         resourceOrb.frame = CGRect(x: width - 98, y: height - 100, width: 86, height: 86)
@@ -822,13 +914,43 @@ final class HUDView: UIView {
         }
 
         let prompt = bridge.hudText(HudText.prompt.rawValue)
-        promptPill.text = prompt.isEmpty ? nil : "‹ \(prompt) ›"
-        promptPill.isHidden = prompt.isEmpty
+        let showPrompt = !prompt.isEmpty && hud.dialogueOpen == 0
+        promptPill.text = showPrompt ? "‹ \(prompt) ›" : nil
+        promptPill.isHidden = !showPrompt
         promptButton.setTitle(prompt.uppercased(), for: .normal)
-        promptButton.isHidden = prompt.isEmpty
+        promptButton.isHidden = !showPrompt
 
         questTitle.text = bridge.hudText(HudText.questTitle.rawValue)
         questObjective.text = bridge.hudText(HudText.questObjective.rawValue)
+
+        // Opening tutorial card: only while the opening zone is active.
+        let tutorialName = bridge.hudText(HudText.tutorialTitle.rawValue)
+        let showTutorial = hud.openingActive != 0 && !tutorialName.isEmpty && hud.dead == 0
+        tutorialCard.isHidden = !showTutorial
+        if showTutorial {
+            let stepNumber = min(hud.tutorialStep + 1, max(hud.tutorialTotal, 1))
+            tutorialTitle.text = "STEP \(stepNumber)/\(hud.tutorialTotal)  ·  \(tutorialName.uppercased())"
+            tutorialObjective.text = bridge.hudText(HudText.tutorialObjective.rawValue)
+            tutorialHint.text = bridge.hudText(HudText.tutorialHint.rawValue)
+        }
+
+        // NPC dialogue overlay.
+        let dialogueShown = hud.dialogueOpen != 0
+        dialoguePanel.isHidden = !dialogueShown
+        if dialogueShown {
+            dialogueSpeaker.text = bridge.hudText(HudText.dialogueSpeaker.rawValue)
+            dialogueRole.text = bridge.hudText(HudText.dialogueRole.rawValue)
+            dialogueText.text = bridge.hudText(HudText.dialogueText.rawValue)
+            let optionCount = min(dialogueButtons.count, bridge.dialogueOptionCount())
+            for (index, button) in dialogueButtons.enumerated() {
+                if index < optionCount {
+                    button.setTitle(bridge.dialogueOption(index), for: .normal)
+                    button.isHidden = false
+                } else {
+                    button.isHidden = true
+                }
+            }
+        }
 
         for (index, slot) in slots.enumerated() {
             slot.update(ability: bridge.abilityState(index))
@@ -972,6 +1094,7 @@ final class HUDView: UIView {
     // MARK: Actions
 
     @objc private func interactTapped() { onInteract?() }
+    @objc private func dialogueOptionTapped(_ sender: UIButton) { onDialogueUse?(sender.tag) }
     @objc private func menuTapped() { onMenu?() }
     @objc private func actionsTapped() { onActions?() }
     @objc private func potionTapped() { onPotion?() }

@@ -165,7 +165,7 @@ int main() {
 
     // ---- generated 3D model library (assets/models) ----------------------
     const int modelCount = dionite_model_count();
-    check(modelCount == 488, "model library exposes 488 generated models");
+    check(modelCount == 514, "model library exposes 514 generated models");
     check(dionite_model_find("player") >= 0, "model lookup resolves the player");
     const int crusaderIdx = dionite_model_find("class:crusader");
     check(crusaderIdx >= 0, "model lookup resolves class:crusader");

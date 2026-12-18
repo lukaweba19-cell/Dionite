@@ -91,6 +91,16 @@ def main():
     for row in catalogues["quarry"]:
         req("quarry:" + row["id"], "quarry")
 
+    # Opening slice: shovel, Oakhaven buildings, town NPCs and tutorial mobs.
+    opening = load("opening.json")
+    req("tool:shovel", "tool")
+    for row in opening["buildings"]:
+        req("building:" + row["id"], "building")
+    for row in opening["npcs"]:
+        req("townnpc:" + row["id"], "townnpc", HUMANOID)
+    for row in opening["mobs"]:
+        req("mob:" + row["id"], "mob")
+
     manifest_path = MODELS / "manifest.json"
     if not manifest_path.exists():
         print("::error::assets/models/manifest.json is missing (run python3 tools/build_models.py)")

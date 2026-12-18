@@ -34,6 +34,8 @@ public:
     const nlohmann::json& charms() const { return charms_; }
     const nlohmann::json& perks() const { return perks_; }
     const nlohmann::json& catalogues() const;
+    /// Opening slice pack (assets/data/opening.json): starting zone, tutorial, town.
+    const nlohmann::json& opening() const { return opening_; }
 
     const nlohmann::json* classById(const std::string& id) const;
     const nlohmann::json* biomeById(const std::string& id) const;
@@ -49,6 +51,7 @@ private:
     nlohmann::json charms_ = nlohmann::json::array();
     std::shared_ptr<const nlohmann::json> catalogues_;
     nlohmann::json perks_ = nlohmann::json::array();
+    nlohmann::json opening_ = nlohmann::json();
 };
 
 } // namespace dionite::core

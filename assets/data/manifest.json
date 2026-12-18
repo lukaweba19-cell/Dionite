@@ -91,6 +91,21 @@
         "animals",
         "skills"
       ]
+    },
+    {
+      "id": "opening",
+      "file": "opening.json",
+      "arrays": [
+        "tutorial",
+        "mobs",
+        "npcs",
+        "buildings",
+        "props",
+        "gatherNodes",
+        "digSites",
+        "pathMarkers",
+        "spawnMobs"
+      ]
     }
   ]
 }

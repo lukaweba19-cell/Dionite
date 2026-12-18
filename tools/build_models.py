@@ -19,9 +19,12 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+from model_builders import _hash  # noqa: E402
 from model_builders import (BEAST_ROLES, HUMANOID_ROLES, build_beast,  # noqa: E402
-                            build_humanoid, build_rod, build_tool, build_weapon)
+                            build_humanoid, build_rod, build_shovel, build_tool,
+                            build_weapon)
 from model_kit import Part  # noqa: E402
+from model_town import build_town_building  # noqa: E402
 from model_world import (CREATURE_KINDS, FAMILY_COLORS, PROP_IDS,  # noqa: E402
                          build_building, build_creature, build_gem_model,
                          build_node, build_prop, build_ship, build_vehicle)
@@ -155,6 +158,34 @@ BOSS_SPECS = {
         "primary": "#d8d8e8", "secondary": "#5a4a8a", "metal": "#f0d878",
         "accent": "#ffe66a", "glow": "#c8a0ff", "skin": "#c8b8d8", "cloak": "#3a2e6a",
         "bulk": 1.18, "headgear": "crown", "shoulders": "plate", "cape": True,
+    },
+}
+
+TOWN_NPC_SPECS = {
+    "mara": {
+        "primary": "#3f6b4a", "secondary": "#6b4a2e", "metal": "#c8a84e",
+        "accent": "#e8c66a", "glow": "#ffe19a", "skin": "#d2a37c", "cloak": "#2f5238",
+        "bulk": 0.98, "headgear": "hood", "shoulders": "plain", "backpack": "pack",
+    },
+    "aldric": {
+        "primary": "#33476a", "secondary": "#1f2c44", "metal": "#c0c8d4",
+        "accent": "#d8ac50", "glow": "#ffd88a", "skin": "#c89c74", "cloak": "#22304a",
+        "bulk": 1.10, "headgear": "helm", "shoulders": "plate", "cape": True,
+    },
+    "brann": {
+        "primary": "#7a4a2a", "secondary": "#3a2e26", "metal": "#8a8f9c",
+        "accent": "#e0a23a", "glow": "#ffb05a", "skin": "#c08a62", "cloak": "#5a3a24",
+        "bulk": 1.16, "headgear": "bald", "shoulders": "fur", "backpack": "pack",
+    },
+    "vex": {
+        "primary": "#3a6a70", "secondary": "#2a2c34", "metal": "#d08a3a",
+        "accent": "#e0b060", "glow": "#7ee8ff", "skin": "#c89c74", "cloak": "#2a4a50",
+        "bulk": 1.02, "headgear": "goggles", "shoulders": "plate", "backpack": "tank",
+    },
+    "elowen": {
+        "primary": "#5a3a7a", "secondary": "#d8cdb4", "metal": "#c8a84e",
+        "accent": "#e8c66a", "glow": "#d8b0ff", "skin": "#d9b898", "cloak": "#3a2a54",
+        "bulk": 0.96, "headgear": "hat", "shoulders": "plain", "robe": True, "cape": True,
     },
 }
 
@@ -303,6 +334,20 @@ def main():
 
     for sid in ship_ids:
         add(f"ship:{sid}", "ship", build_ship(sid))
+
+    # ---- opening slice: shovel, town buildings, town NPCs, tutorial mobs ----
+    opening = load("opening.json")
+    add("tool:shovel", "tool", build_shovel())
+    for row in opening["buildings"]:
+        add(f"building:{row['id']}", "building", build_town_building(str(row["id"])))
+    for row in opening["npcs"]:
+        nid = str(row["id"])
+        add(f"townnpc:{nid}", "townnpc", build_humanoid(TOWN_NPC_SPECS[nid], f"townnpc:{nid}"))
+    for row in opening["mobs"]:
+        mid = str(row["id"])
+        add(f"mob:{mid}", "mob",
+            build_creature(str(row.get("family", "Boar")), str(row.get("color", "#7d6248")),
+                           float(row.get("size", 1.0)), _hash(mid) % 4, f"mob:{mid}"))
 
     def creature_parts(family, variant, size, row):
         color = FAMILY_COLORS.get(family, "#8a8a94")
