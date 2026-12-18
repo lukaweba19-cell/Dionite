@@ -157,8 +157,12 @@ def _add_headgear(head, gear, p, bulk):
                    offset=(0.0, 0.30, -0.02), scale=(1.0, 0.75, 1.0))
 
 
-def build_humanoid(spec):
-    """Build a 6-part articulated humanoid. Returns [Part] in HUMANOID_ROLES."""
+def build_humanoid(spec, seed_text=""):
+    """Build a 6-part articulated humanoid. Returns [Part] in HUMANOID_ROLES.
+
+    ``seed_text`` (the entity id) adds a per-entity belt charm so that no two
+    characters share identical geometry even when they wear the same outfit.
+    """
     p = {
         "primary": hex_rgb(spec.get("primary", "#6b7a99")),
         "secondary": hex_rgb(spec.get("secondary", "#363c4c")),
@@ -310,6 +314,16 @@ def build_humanoid(spec):
                   offset=(0.0, -0.725, 0.045))
         leg.place(make_box((0.21, 0.06, 0.12), color=shade(metal, 0.85)),
                   offset=(0.0, -0.79, 0.14))
+    if seed_text:
+        h = _hash(seed_text)
+        r0, r1 = _rnd(seed_text, 0), _rnd(seed_text, 1)
+        side = -1.0 if h % 2 else 1.0
+        charm_col = [accent, glow, metal, shade(primary, 1.2)][(h >> 3) % 4]
+        cx = side * (0.28 + 0.10 * r0) * bulk
+        torso.place(make_sphere(0.050 + 0.022 * r1, seg=6, rings=4, color=charm_col, emissive=0.35),
+                    offset=(cx, -0.02, 0.16 * bulk))
+        torso.place(make_cone(0.026 + 0.020 * r0, 0.12 + 0.12 * r1, seg=4, color=charm_col),
+                    offset=(cx, -0.13 - 0.04 * r1, 0.16 * bulk), rot=(math.pi, 0.0, 0.0))
     return [parts[name] for name in HUMANOID_ROLES]
 
 
@@ -489,6 +503,22 @@ def build_weapon(wid, row):
                    offset=(0.0, 0.56 * scale, 0.0))
         part.place(make_cone(0.065 * scale, 0.16 * scale, seg=4, color=metal),
                    offset=(0.0, 0.98 * scale, 0.0))
+    # Entity-seeded wrap and rail detail so no two weapons share geometry.
+    r0, r1, r2 = _rnd(wid, 2), _rnd(wid, 3), _rnd(wid, 4)
+    wrap_col = shade(metal, 0.55 + 0.25 * r0)
+    if kind in ("Pistol", "SMG", "Shotgun", "Rifle", "Launcher", "Cannon"):
+        part.place(make_cyl(0.036 + 0.016 * r1, 0.036 + 0.016 * r1, 0.05 + 0.03 * r2, seg=7,
+                            color=wrap_col),
+                   offset=(0.0, -0.11 * scale, -0.03), rot=(-0.22, 0.0, 0.0))
+        part.place(make_box((0.05 + 0.05 * r2, 0.05 + 0.04 * r0, 0.14 + 0.14 * r1),
+                            color=shade(metal, 0.72)),
+                   offset=(0.0, thick * (0.86 + 0.12 * r0), length * (0.10 + 0.22 * r2)))
+    else:
+        part.place(make_cyl(0.045 + 0.020 * r0, 0.045 + 0.020 * r0, 0.05 + 0.03 * r1, seg=8,
+                            color=wrap_col),
+                   offset=(0.0, -0.16 * scale - 0.10 * r2, 0.0))
+        part.place(make_sphere(0.030 + 0.020 * r1, seg=5, rings=3, color=accent, emissive=0.5),
+                   offset=(0.05 * scale * (0.5 - r2), 0.02 + 0.26 * r0 * scale, 0.0))
     return [part]
 
 
@@ -551,7 +581,8 @@ def build_rod(rid, row):
     wood = wood_choices[(tier + h) % len(wood_choices)]
     metal = hex_rgb("#c8ccd8")
     accent = hex_rgb(["#7ee8ff", "#ffd27a", "#b58cff", "#8dffb0"][h % 4])
-    length = 1.15 + 0.06 * (tier % 8)
+    r0, r1, r2 = _rnd(rid, 0), _rnd(rid, 1), _rnd(rid, 2)
+    length = 1.10 + 0.10 * r0 + 0.04 * tier
     part = Part("main", "main")
     part.place(make_cyl(0.028, 0.012, length, seg=7, color=wood), offset=(0.0, -0.30, 0.0))
     part.place(make_cyl(0.038, 0.038, 0.16, seg=7, color=(0.2, 0.17, 0.14)), offset=(0.0, -0.18, 0.0))
@@ -566,4 +597,9 @@ def build_rod(rid, row):
                offset=(0.06, -0.28, 0.05))
     part.place(make_sphere(0.032, seg=5, rings=3, color=metal),
                offset=(0.06, -0.28 + length * 0.9, 0.05))
+    for k in range(2 + int(r1 * 3)):
+        part.place(make_cyl(0.032, 0.032, 0.030, seg=6, color=metal),
+                   offset=(0.0, 0.16 + 0.34 * k + 0.10 * r2, 0.0))
+    part.place(make_sphere(0.026 + 0.014 * r2, seg=6, rings=4, color=accent, emissive=0.4),
+               offset=(0.0, -0.30 + 0.55 * r1, 0.055))
     return [part]

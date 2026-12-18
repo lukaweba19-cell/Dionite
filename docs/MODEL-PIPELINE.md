@@ -109,9 +109,12 @@ Part-local vertex indices (`0 .. part.vertexCount-1`). Parts have at most
 
 ## Content coverage
 
-The manifest holds **488 models / 623 parts / 193,948 vertices / 177,606
-triangles** (13 MB, 488 `.dmesh` files + `manifest.json`), one dedicated model
-per content entry:
+The manifest holds **488 models / 623 parts / 254,689 vertices / 236,354
+triangles** (17 MB, 488 `.dmesh` files + `manifest.json`), one dedicated model
+per content entry. Every model has its own geometry: builders vary structure
+and detail per entity id (gem cut, creature markings/crest/proportions,
+weapon and rod fittings, building kit, vehicle cargo, node cluster, character
+belt charm), so no two `.dmesh` files share the same vertex geometry.
 
 | Category | Key | Count | Dedicated models |
 |---|---|---|---|
@@ -166,7 +169,8 @@ code references the removed files.
 
 - `python3 scripts/check_models.py` — enumerates all content entries, checks
   the manifest, parses every `.dmesh`, validates counts, bounds, finite
-  vertices, colours, indices and rig roles; fails on any gap or orphan file.
+  vertices, colours, indices and rig roles; fails on any gap, orphan file or
+two models with identical geometry.
 - `sh scripts/ci/models.sh` — runs the pipeline and asserts determinism, then
   runs the coverage check. Wired as the `models` job in CI.
 - `tests/core_verify.cpp` and `tests/abi_verify.cpp` assert the booted model

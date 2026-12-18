@@ -253,10 +253,10 @@ def main():
     def add(mid, category, parts):
         models.append((mid, category, parts))
 
-    add("player", "player", build_humanoid(PLAYER_SPEC))
+    add("player", "player", build_humanoid(PLAYER_SPEC, "player"))
     for row in classes:
         cid = row["id"]
-        add(f"class:{cid}", "class", build_humanoid(CLASS_SPECS[cid]))
+        add(f"class:{cid}", "class", build_humanoid(CLASS_SPECS[cid], f"class:{cid}"))
 
     for row in catalogues["enemyArchetypes"]:
         eid = row["id"]
@@ -266,15 +266,15 @@ def main():
                 "accent": "#c8c8d8", "bulk": 1.0,
             }))
         else:
-            add(f"enemy:{eid}", "enemy", build_humanoid(ENEMY_SPECS[eid]))
+            add(f"enemy:{eid}", "enemy", build_humanoid(ENEMY_SPECS[eid], f"enemy:{eid}"))
 
     for row in catalogues["bossPatterns"]:
         bid = row["id"]
-        add(f"boss:{bid}", "boss", build_humanoid(BOSS_SPECS[bid]))
+        add(f"boss:{bid}", "boss", build_humanoid(BOSS_SPECS[bid], f"boss:{bid}"))
 
     for row in catalogues["factions"]:
         fid = row["id"]
-        add(f"npc:{fid}", "npc", build_humanoid(NPC_SPECS[fid]))
+        add(f"npc:{fid}", "npc", build_humanoid(NPC_SPECS[fid], f"npc:{fid}"))
 
     for row in loot["weapons"]:
         add(f"weapon:{row['id']}", "weapon", build_weapon(row["id"], row))
@@ -306,7 +306,7 @@ def main():
 
     def creature_parts(family, variant, size, row):
         color = FAMILY_COLORS.get(family, "#8a8a94")
-        return build_creature(family, color, size, variant)
+        return build_creature(family, color, size, variant, str(row["id"]))
 
     for i, row in enumerate(catalogues["pets"]):
         family = str(row.get("family", "Wolf"))

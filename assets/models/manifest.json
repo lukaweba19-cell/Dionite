@@ -5,8 +5,8 @@
  "meshBase": 64,
  "modelCount": 488,
  "partCount": 623,
- "vertexCount": 193948,
- "triangleCount": 177606,
+ "vertexCount": 254689,
+ "triangleCount": 236354,
  "categories": {
   "animal": 60,
   "boss": 5,

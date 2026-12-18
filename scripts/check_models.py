@@ -11,6 +11,7 @@ land unnoticed; also fails on orphan .dmesh files not listed in the manifest.
 
 Run:  python3 scripts/check_models.py
 """
+import hashlib
 import json
 import math
 import pathlib
@@ -135,6 +136,7 @@ def main():
         errors.append(f"manifest file missing on disk: {name}")
 
     mesh_index = 0
+    shape_owners = {}
     for mid, row in by_id.items():
         path = MODELS / row["file"]
         if not path.exists():
@@ -190,11 +192,13 @@ def main():
         vert_off = offset
         idx_off = offset + total_v * VERTEX.size
         bad_vertex = 0
+        shape = hashlib.sha1()
         for vi in range(total_v):
             vals = VERTEX.unpack_from(blob, vert_off + vi * VERTEX.size)
             if not all(math.isfinite(x) for x in vals):
                 bad_vertex += 1
                 continue
+            shape.update(struct.pack("<6f", *(round(x, 2) for x in vals[0:6])))
             r, g, b, a, emissive = vals[8:13]
             if not (-1e-4 <= r <= 1.0001 and -1e-4 <= g <= 1.0001 and
                     -1e-4 <= b <= 1.0001 and -1e-4 <= a <= 1.0001):
@@ -216,6 +220,12 @@ def main():
                 errors.append(f"{mid}/{role}: {bad_idx} out-of-range indices")
             base += icount
             mesh_index += 1
+        digest = shape.hexdigest()
+        if digest in shape_owners:
+            errors.append(f"{mid}: geometry is identical to '{shape_owners[digest]}' "
+                          "(every model needs its own geometry)")
+        else:
+            shape_owners[digest] = mid
         total_parts += part_count
         total_verts += total_v
         total_tris += total_i // 3
