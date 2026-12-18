@@ -30,6 +30,7 @@ tar -xzf dist/dionite-core-*.tar.gz -C build/smoke
 [ -x build/smoke/host/bin/dionite_verify ] || { echo "::error::packaged verifier missing"; exit 1; }
 [ -f build/smoke/host/lib/libdionite_core.a ] || { echo "::error::packaged core library missing"; exit 1; }
 [ -f build/smoke/host/assets/data/manifest.json ] || { echo "::error::packaged content manifest missing"; exit 1; }
+[ -f build/smoke/host/assets/models/manifest.json ] || { echo "::error::packaged models manifest missing"; exit 1; }
 build/smoke/host/bin/dionite_verify | tail -2
 
 echo "SMOKE OK"

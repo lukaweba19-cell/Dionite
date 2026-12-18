@@ -1,0 +1,1001 @@
+"""Props, resource nodes, gems, buildings, vehicles, ships and creatures."""
+import math
+
+from model_builders import _hash, _rnd, _flip
+from model_kit import (Part, hex_rgb, make_box, make_cone, make_cyl, make_gem,
+                       make_sphere, merge, shade, transform)
+
+
+def _main(part):
+    return [part]
+
+
+# ---------------------------------------------------------------------------
+# World props (keys: prop:<id>)
+# ---------------------------------------------------------------------------
+
+PROP_IDS = ["boulder", "crystal_cluster", "pine", "pillar", "crate", "glowcap",
+            "ruin_wall", "obelisk", "shrine", "banner", "chest", "brazier",
+            "portal", "gold_coin", "loot_bundle"]
+
+
+def build_prop(kind):
+    part = Part("main", "main")
+    if kind == "pine":
+        trunk = (0.38, 0.27, 0.18)
+        leaf = (0.16, 0.40, 0.22)
+        part.place(make_cyl(0.16, 0.09, 1.30, seg=7, color=trunk), offset=(0.0, 0.0, 0.0))
+        part.place(make_cone(0.74, 1.05, seg=9, color=leaf), offset=(0.0, 0.82, 0.0))
+        part.place(make_cone(0.58, 0.95, seg=9, color=shade(leaf, 0.86)), offset=(0.0, 1.48, 0.0))
+        part.place(make_cone(0.42, 0.86, seg=9, color=shade(leaf, 1.08)), offset=(0.0, 2.08, 0.0))
+        part.place(make_sphere(0.035, seg=5, rings=3, color=(0.85, 0.75, 0.3)), offset=(0.0, 2.96, 0.0))
+    elif kind == "boulder":
+        rock = (0.42, 0.42, 0.45)
+        part.place(make_sphere(0.50, seg=10, rings=6, color=rock), offset=(0.0, 0.34, 0.0),
+                   scale=(1.0, 0.78, 0.90))
+        part.place(make_sphere(0.30, seg=8, rings=5, color=shade(rock, 0.88)), offset=(0.38, 0.0, 0.14),
+                   scale=(1.0, 0.82, 0.95))
+        part.place(make_sphere(0.24, seg=8, rings=5, color=shade(rock, 1.1)), offset=(-0.32, 0.0, -0.18),
+                   scale=(1.0, 0.85, 0.9))
+        part.place(make_box((0.9, 0.04, 0.7), color=(0.22, 0.32, 0.18)), offset=(0.0, 0.66, 0.0),
+                   rot=(0.05, 0.4, 0.03))
+    elif kind == "crystal_cluster":
+        col = (0.35, 0.78, 0.98)
+        for i, (x, z, r, h, tilt) in enumerate([
+                (0.0, 0.0, 0.17, 1.30, 0.0), (0.24, 0.12, 0.12, 0.86, 0.28),
+                (-0.22, 0.10, 0.11, 0.72, -0.30), (0.06, -0.22, 0.10, 0.62, 0.16)]):
+            part.place(make_gem(r, h, shade(col, 0.85 + 0.1 * i), emissive=0.5, seg=6),
+                       offset=(x, h * 0.45, z), rot=(tilt, i * 0.9, tilt * 0.6))
+        part.place(make_cyl(0.36, 0.26, 0.14, seg=7, color=(0.28, 0.3, 0.38)), offset=(0.0, 0.0, 0.0))
+    elif kind == "glowcap":
+        stem = (0.84, 0.80, 0.68)
+        cap = (0.36, 0.86, 0.80)
+        part.place(make_cyl(0.075, 0.055, 0.46, seg=7, color=stem), offset=(0.0, 0.0, 0.0))
+        part.place(make_sphere(0.30, seg=10, rings=5, color=cap, emissive=0.55),
+                   offset=(0.0, 0.48, 0.0), scale=(1.0, 0.55, 1.0))
+        part.place(make_sphere(0.05, seg=5, rings=3, color=(0.9, 1.0, 0.95), emissive=0.8),
+                   offset=(0.12, 0.60, 0.06))
+        part.place(make_cyl(0.045, 0.032, 0.24, seg=6, color=stem), offset=(0.24, 0.0, 0.12))
+        part.place(make_sphere(0.15, seg=8, rings=4, color=shade(cap, 0.86), emissive=0.5),
+                   offset=(0.24, 0.25, 0.12), scale=(1.0, 0.58, 1.0))
+    elif kind == "pillar":
+        stone = (0.58, 0.55, 0.50)
+        part.place(make_box((0.92, 0.22, 0.92), color=shade(stone, 0.82)), offset=(0.0, 0.11, 0.0))
+        part.place(make_cyl(0.36, 0.31, 1.54, seg=10, color=stone), offset=(0.0, 0.20, 0.0))
+        for k in range(4):
+            a = k / 4.0 * math.tau + 0.4
+            part.place(make_cyl(0.045, 0.045, 1.46, seg=5, color=shade(stone, 0.86)),
+                       offset=(math.cos(a) * 0.31, 0.24, math.sin(a) * 0.31))
+        part.place(make_box((0.88, 0.24, 0.88), color=shade(stone, 1.08)), offset=(0.0, 1.86, 0.0))
+        part.place(make_box((0.96, 0.08, 0.96), color=shade(stone, 0.92)), offset=(0.0, 2.02, 0.0))
+        part.place(make_box((0.24, 0.30, 0.02), color=(0.42, 0.62, 0.30)), offset=(0.16, 1.10, 0.35))
+    elif kind == "crate":
+        wood = (0.48, 0.33, 0.18)
+        part.place(make_box((0.80, 0.78, 0.80), color=wood), offset=(0.0, 0.39, 0.0))
+        for x in (-0.33, 0.33):
+            part.place(make_box((0.10, 0.82, 0.84), color=shade(wood, 0.66)), offset=(x, 0.39, 0.0))
+        for y in (0.06, 0.72):
+            part.place(make_box((0.84, 0.09, 0.84), color=(0.56, 0.56, 0.6)), offset=(0.0, y, 0.0))
+        part.place(make_box((0.9, 0.08, 0.9), color=shade(wood, 1.14)), offset=(0.0, 0.80, 0.0))
+        part.place(make_box((0.16, 0.16, 0.04), color=(0.8, 0.68, 0.3)), offset=(0.0, 0.45, 0.41))
+    elif kind == "ruin_wall":
+        stone = (0.46, 0.44, 0.42)
+        part.place(make_box((1.25, 1.22, 0.34), color=stone), offset=(0.0, 0.61, 0.0))
+        part.place(make_box((0.52, 1.68, 0.34), color=shade(stone, 0.90)), offset=(0.70, 0.84, 0.02))
+        part.place(make_box((0.46, 0.76, 0.34), color=shade(stone, 1.08)), offset=(-0.62, 0.38, -0.02))
+        part.place(make_box((0.64, 0.18, 0.42), color=shade(stone, 0.82)), offset=(-0.20, 1.31, 0.0))
+        for i, (x, y) in enumerate([(-0.3, 0.32), (0.25, 0.86), (0.66, 0.4), (-0.56, 1.04)]):
+            part.place(make_box((0.22, 0.16, 0.37), color=shade(stone, 1.12 if i % 2 else 0.9)),
+                       offset=(x, y, 0.0))
+        part.place(make_box((0.38, 0.22, 0.36), color=(0.28, 0.40, 0.24)), offset=(0.25, 1.74, 0.0))
+    elif kind == "obelisk":
+        stone = (0.16, 0.18, 0.28)
+        glow = (0.62, 0.42, 1.0)
+        part.place(make_box((0.66, 0.28, 0.66), color=shade(stone, 0.8)), offset=(0.0, 0.14, 0.0))
+        part.place(make_cyl(0.25, 0.14, 1.46, seg=4, color=stone), offset=(0.0, 0.28, 0.0),
+                   rot=(0.0, math.pi * 0.25, 0.0))
+        part.place(make_cone(0.16, 0.44, seg=4, color=shade(stone, 1.2)), offset=(0.0, 1.74, 0.0),
+                   rot=(0.0, math.pi * 0.25, 0.0))
+        for y in (0.62, 0.98, 1.34):
+            part.place(make_box((0.10, 0.20, 0.02), color=glow, emissive=0.9),
+                       offset=(0.0, y, 0.205), rot=(0.0, 0.0, 0.0))
+        part.place(make_box((0.38, 0.05, 0.38), color=glow, emissive=0.5), offset=(0.0, 0.10, 0.0))
+    elif kind == "shrine":
+        stone = (0.54, 0.52, 0.47)
+        gold = (0.85, 0.68, 0.30)
+        part.place(make_box((2.0, 0.24, 1.30), color=shade(stone, 0.86)), offset=(0.0, 0.12, 0.0))
+        part.place(make_box((1.5, 0.14, 0.95), color=shade(stone, 1.06)), offset=(0.0, 0.31, 0.0))
+        for x in (-0.74, 0.74):
+            part.place(make_cyl(0.17, 0.145, 1.48, seg=9, color=stone), offset=(x, 0.24, 0.0))
+            part.place(make_box((0.42, 0.12, 0.42), color=shade(stone, 0.8)), offset=(x, 0.30, 0.0))
+            part.place(make_box((0.42, 0.12, 0.42), color=shade(stone, 1.08)), offset=(x, 1.66, 0.0))
+        part.place(make_box((2.05, 0.26, 1.35), color=stone), offset=(0.0, 1.84, 0.0))
+        part.place(make_box((1.70, 0.18, 1.02), color=gold), offset=(0.0, 2.05, 0.0))
+        part.place(make_cone(0.48, 0.52, seg=4, color=shade(stone, 0.78)), offset=(0.0, 2.14, 0.0),
+                   rot=(0.0, math.pi * 0.25, 0.0))
+        part.place(make_sphere(0.22, seg=10, rings=6, color=(1.0, 0.84, 0.5), emissive=0.9),
+                   offset=(0.0, 1.22, 0.0))
+    elif kind == "banner":
+        wood = (0.40, 0.30, 0.20)
+        cloth = (0.62, 0.16, 0.18)
+        gold = (0.88, 0.72, 0.34)
+        part.place(make_cyl(0.065, 0.05, 2.52, seg=7, color=wood), offset=(0.0, 0.0, 0.0))
+        part.place(make_sphere(0.10, seg=7, rings=4, color=gold), offset=(0.0, 2.52, 0.0))
+        part.place(make_cyl(0.035, 0.035, 0.80, seg=5, color=gold),
+                   offset=(0.02, 2.34, 0.0), rot=(0.0, 0.0, -math.pi * 0.5))
+        part.place(make_box((0.68, 1.08, 0.055), color=cloth), offset=(0.38, 1.78, 0.0))
+        part.place(make_box((0.68, 0.10, 0.065), color=gold), offset=(0.38, 1.28, 0.0))
+        part.place(make_box((0.68, 0.07, 0.065), color=gold), offset=(0.38, 2.29, 0.0))
+        part.place(make_box((0.30, 0.30, 0.07), color=(1.0, 0.84, 0.5), emissive=0.8),
+                   offset=(0.38, 1.84, 0.0), rot=(0.0, 0.0, math.pi * 0.25))
+        part.place(make_cone(0.15, 0.26, seg=4, color=cloth), offset=(0.38, 1.24, 0.0),
+                   rot=(math.pi, 0.0, 0.0))
+    elif kind == "chest":
+        wood = (0.50, 0.33, 0.17)
+        band = (0.82, 0.66, 0.30)
+        part.place(make_box((0.98, 0.48, 0.66), color=wood), offset=(0.0, 0.30, 0.0))
+        for x in (-0.36, 0.36):
+            part.place(make_box((0.10, 0.52, 0.70), color=band), offset=(x, 0.29, 0.0))
+        part.place(make_box((1.02, 0.07, 0.70), color=shade(wood, 0.8)), offset=(0.0, 0.12, 0.0))
+        part.place(make_cyl(0.34, 0.34, 0.98, seg=10, color=shade(wood, 1.12)),
+                   offset=(0.49, 0.56, 0.0), rot=(0.0, 0.0, math.pi * 0.5))
+        for x in (-0.36, 0.36):
+            part.place(make_cyl(0.36, 0.36, 0.10, seg=10, color=band),
+                       offset=(x + 0.05, 0.56, 0.0), rot=(0.0, 0.0, math.pi * 0.5))
+        part.place(make_box((0.16, 0.18, 0.06), color=band), offset=(0.0, 0.48, 0.335))
+        part.place(make_box((0.07, 0.09, 0.05), color=(0.2, 0.18, 0.16)), offset=(0.0, 0.45, 0.36))
+        for x in (-0.40, 0.40):
+            part.place(make_box((0.12, 0.08, 0.66), color=shade(wood, 0.72)), offset=(x, 0.04, 0.0))
+    elif kind == "brazier":
+        iron = (0.26, 0.25, 0.26)
+        warm = (0.52, 0.34, 0.16)
+        part.place(make_cyl(0.20, 0.13, 0.08, seg=8, color=shade(iron, 0.85)), offset=(0.0, 0.0, 0.0))
+        part.place(make_cyl(0.085, 0.07, 0.62, seg=7, color=iron), offset=(0.0, 0.06, 0.0))
+        part.place(make_cyl(0.15, 0.17, 0.10, seg=8, color=shade(iron, 1.15)), offset=(0.0, 0.62, 0.0))
+        part.place(make_cyl(0.36, 0.27, 0.24, seg=10, color=iron), offset=(0.0, 0.72, 0.0))
+        part.place(make_cyl(0.38, 0.38, 0.05, seg=10, color=shade(iron, 1.25)), offset=(0.0, 0.94, 0.0))
+        for k in range(5):
+            a = k / 5.0 * math.tau
+            part.place(make_sphere(0.09, seg=6, rings=4, color=(1.0, 0.48, 0.16), emissive=1.0),
+                       offset=(math.cos(a) * 0.16, 0.96, math.sin(a) * 0.16))
+        part.place(make_sphere(0.12, seg=7, rings=4, color=(1.0, 0.78, 0.32), emissive=1.1),
+                   offset=(0.0, 0.99, 0.0))
+        part.place(make_box((0.30, 0.06, 0.30), color=warm), offset=(0.0, 0.10, 0.0), rot=(0.0, 0.7, 0.0))
+    elif kind == "portal":
+        stone = (0.42, 0.41, 0.46)
+        glow = (0.62, 0.36, 0.92)
+        part.place(make_box((3.0, 0.16, 1.2), color=shade(stone, 0.78)), offset=(0.0, 0.08, 0.0))
+        for x in (-1.0, 1.0):
+            part.place(make_box((0.56, 2.62, 0.56), color=stone), offset=(x, 1.42, 0.0))
+            part.place(make_box((0.76, 0.24, 0.76), color=shade(stone, 0.82)), offset=(x, 0.28, 0.0))
+            part.place(make_box((0.18, 1.9, 0.03), color=glow, emissive=0.8), offset=(x, 1.48, 0.295))
+            for y in (0.6, 1.1, 1.6, 2.1):
+                part.place(make_box((0.68, 0.10, 0.68), color=shade(stone, 1.1)), offset=(x, y, 0.0))
+        part.place(make_box((2.78, 0.52, 0.66), color=shade(stone, 1.06)), offset=(0.0, 2.98, 0.0))
+        part.place(make_box((2.30, 0.14, 0.70), color=glow, emissive=0.6), offset=(0.0, 2.76, 0.0))
+        part.place(make_cone(0.46, 0.62, seg=4, color=shade(stone, 0.84)), offset=(0.0, 3.24, 0.0),
+                   rot=(0.0, math.pi * 0.25, 0.0))
+        part.place(make_gem(0.22, 0.46, glow, emissive=1.0, seg=6), offset=(0.0, 3.88, 0.0))
+    elif kind == "gold_coin":
+        gold = (1.0, 0.80, 0.28)
+        part.place(make_cyl(0.27, 0.27, 0.08, seg=14, color=gold, emissive=0.35),
+                   offset=(0.0, -0.04, 0.0), rot=(math.pi * 0.5, 0.0, 0.0))
+        part.place(make_cyl(0.20, 0.20, 0.10, seg=12, color=shade(gold, 0.84), emissive=0.2),
+                   offset=(0.0, -0.05, 0.0), rot=(math.pi * 0.5, 0.0, 0.0))
+        part.place(make_gem(0.10, 0.16, shade(gold, 1.12), emissive=0.6, seg=4),
+                   offset=(0.0, 0.0, 0.03))
+    else:  # loot_bundle
+        part.place(make_box((0.46, 0.28, 0.50), color=(0.72, 0.60, 0.44)), offset=(0.0, 0.24, 0.0))
+        part.place(make_box((0.48, 0.09, 0.52), color=(0.56, 0.44, 0.30)), offset=(0.0, 0.38, 0.0))
+        part.place(make_box((0.10, 0.36, 0.54), color=(0.82, 0.68, 0.34)), offset=(0.0, 0.26, 0.0))
+        part.place(make_sphere(0.11, seg=8, rings=5, color=(1.0, 0.92, 0.72), emissive=0.8),
+                   offset=(0.0, 0.48, 0.0))
+        return _main(part)
+    return _main(part)
+
+
+# ---------------------------------------------------------------------------
+# Resource nodes (30): ores, rocks, wood and crystal outcrops
+# ---------------------------------------------------------------------------
+
+
+def build_node(row):
+    nid = row["id"]
+    cat = int(row.get("category", 0))
+    name = str(row.get("name", ""))
+    variant = _hash(nid) % 5
+    part = Part("main", "main")
+    if cat == 0:  # timber: log stack / stump with growth
+        wood = (0.42, 0.30, 0.18)
+        leaf = (0.20, 0.46, 0.26)
+        part.place(make_cyl(0.34, 0.30, 0.46, seg=9, color=shade(wood, 0.9)), offset=(0.0, 0.0, 0.0))
+        part.place(make_cyl(0.29, 0.27, 0.04, seg=9, color=(0.72, 0.60, 0.42)), offset=(0.0, 0.46, 0.0))
+        if variant % 2 == 0:
+            part.place(make_cyl(0.10, 0.08, 1.10, seg=6, color=wood), offset=(0.0, 0.30, 0.0))
+            part.place(make_cone(0.50, 0.85, seg=8, color=leaf), offset=(0.0, 1.05, 0.0))
+            part.place(make_cone(0.36, 0.66, seg=8, color=shade(leaf, 0.85)), offset=(0.0, 1.55, 0.0))
+        else:
+            for k, (x, y, rot) in enumerate([(0.30, 0.10, 0.2), (-0.28, 0.10, -0.3), (0.04, 0.26, 0.05)]):
+                part.place(make_cyl(0.11, 0.11, 0.70, seg=7, color=shade(wood, 0.9 + 0.1 * k)),
+                           offset=(x, y, 0.14 * k), rot=(0.0, 0.0, math.pi * 0.5 + rot))
+    elif cat == 1:  # stone / rock outcrop
+        rock = [(0.44, 0.44, 0.46), (0.40, 0.38, 0.40), (0.52, 0.50, 0.46), (0.26, 0.24, 0.30),
+                (0.46, 0.42, 0.40)][variant]
+        if name in ("Obsidian", "Runestone"):
+            rock = shade(rock, 0.4) if name == "Obsidian" else (0.44, 0.48, 0.56)
+        part.place(make_sphere(0.46, seg=9, rings=6, color=rock), offset=(0.0, 0.30, 0.0),
+                   scale=(1.0, 0.76, 0.9))
+        part.place(make_sphere(0.30, seg=8, rings=5, color=shade(rock, 1.12)), offset=(0.32, 0.02, 0.16))
+        part.place(make_sphere(0.24, seg=7, rings=4, color=shade(rock, 0.86)), offset=(-0.28, 0.04, -0.14))
+        part.place(make_box((0.42, 0.58, 0.42), color=shade(rock, 0.94)), offset=(0.1, 0.29, -0.16),
+                   rot=(0.1, 0.5, 0.08))
+        if name == "Runestone":
+            part.place(make_box((0.10, 0.30, 0.03), color=(0.55, 0.85, 1.0), emissive=0.9),
+                       offset=(0.0, 0.52, 0.40))
+        else:
+            part.place(make_box((0.4, 0.05, 0.3), color=(0.24, 0.34, 0.2)), offset=(0.0, 0.55, 0.0),
+                       rot=(0.0, 0.5, 0.0))
+    elif cat == 2:  # ore vein in rock
+        rock = (0.36, 0.36, 0.40)
+        vein_colors = {"Copper": (0.90, 0.50, 0.24), "Iron": (0.62, 0.52, 0.48),
+                       "Silver": (0.82, 0.86, 0.92), "Gold": (1.0, 0.80, 0.26),
+                       "Mithril": (0.55, 0.85, 0.95)}
+        vein = vein_colors.get(name.split()[0], (0.86, 0.64, 0.30))
+        part.place(make_sphere(0.48, seg=9, rings=6, color=rock), offset=(0.0, 0.32, 0.0),
+                   scale=(1.0, 0.78, 0.88))
+        part.place(make_sphere(0.30, seg=8, rings=5, color=shade(rock, 1.12)), offset=(0.30, 0.04, 0.14))
+        part.place(make_sphere(0.26, seg=8, rings=5, color=shade(rock, 0.86)), offset=(-0.30, 0.06, 0.10))
+        for k in range(5 + variant):
+            a = k * 1.26 + variant * 0.5
+            y = 0.18 + (k % 3) * 0.18
+            part.place(make_gem(0.09, 0.22, vein, emissive=0.45, seg=5),
+                       offset=(math.cos(a) * 0.34, y, math.sin(a) * 0.30),
+                       rot=(0.4 * math.sin(a), k, 0.4 * math.cos(a)))
+    elif cat == 3:  # crystal field (gems)
+        crystals = [(0.45, 0.85, 1.0), (0.85, 0.42, 0.92), (0.98, 0.72, 0.30),
+                    (0.42, 0.92, 0.55), (0.95, 0.5, 0.42)]
+        col = crystals[variant]
+        part.place(make_cyl(0.42, 0.30, 0.14, seg=7, color=(0.28, 0.28, 0.36)), offset=(0.0, 0.0, 0.0))
+        for k, (x, z, h) in enumerate([(0.0, 0.0, 1.15), (0.26, 0.10, 0.78), (-0.22, 0.14, 0.66),
+                                       (0.06, -0.24, 0.58)]):
+            part.place(make_gem(0.14 - 0.015 * k, h, shade(col, 0.9 + 0.08 * k), emissive=0.6, seg=6),
+                       offset=(x, h * 0.45 + 0.08, z), rot=(0.2 * (k - 1), k * 0.8, 0.18 * k))
+    elif cat == 4:  # marsh herbs / reeds
+        green = (0.30, 0.58, 0.30)
+        reed = (0.48, 0.44, 0.24)
+        for k in range(6):
+            a = k / 6.0 * math.tau
+            x, z = math.cos(a) * 0.22, math.sin(a) * 0.22
+            part.place(make_cyl(0.035, 0.02, 0.72 + 0.12 * (k % 3), seg=5, color=shade(green, 0.85 + 0.08 * k)),
+                       offset=(x, 0.0, z), rot=(0.16 * math.sin(a), 0.0, 0.16 * math.cos(a)))
+            part.place(make_cone(0.09, 0.26, seg=5, color=shade(green, 1.05)),
+                       offset=(x * 1.2, 0.42, z * 1.2), rot=(0.3 * math.cos(a), 0.0, -0.3 * math.sin(a)))
+        part.place(make_sphere(0.16, seg=7, rings=4, color=(0.82, 0.72, 0.38), emissive=0.25),
+                   offset=(0.0, 0.46, 0.0))
+        part.place(make_cyl(0.05, 0.04, 0.86, seg=5, color=reed), offset=(0.08, 0.0, -0.06))
+        part.place(make_cyl(0.09, 0.07, 0.22, seg=6, color=(0.34, 0.24, 0.16)), offset=(0.08, 0.86, -0.06))
+    else:  # crater: ember rock
+        rock = (0.24, 0.20, 0.20)
+        ember = (1.0, 0.46, 0.16)
+        part.place(make_sphere(0.48, seg=9, rings=6, color=rock), offset=(0.0, 0.32, 0.0),
+                   scale=(1.0, 0.78, 0.9))
+        part.place(make_sphere(0.28, seg=8, rings=5, color=shade(rock, 1.25)), offset=(0.3, 0.04, 0.16))
+        part.place(make_cyl(0.20, 0.16, 0.14, seg=8, color=ember, emissive=0.9), offset=(0.0, 0.60, 0.0))
+        for k in range(4):
+            a = k * 1.57 + 0.4
+            part.place(make_gem(0.06, 0.20, ember, emissive=1.0, seg=5),
+                       offset=(math.cos(a) * 0.28, 0.26, math.sin(a) * 0.24))
+    return _main(part)
+
+
+# ---------------------------------------------------------------------------
+# Gems (12)
+# ---------------------------------------------------------------------------
+
+
+def build_gem_model(row):
+    col = hex_rgb(row.get("color", "#ffd27a"))
+    tier = int(row.get("tier", 1))
+    part = Part("main", "main")
+    part.place(make_gem(0.16, 0.44, col, emissive=0.55, seg=8), offset=(0.0, 0.30, 0.0))
+    part.place(make_gem(0.08, 0.22, shade(col, 1.25), emissive=0.7, seg=6),
+               offset=(0.18, 0.14, 0.06), rot=(0.0, 0.6, 0.35))
+    part.place(make_gem(0.06, 0.16, shade(col, 1.18), emissive=0.65, seg=6),
+               offset=(-0.16, 0.10, -0.05), rot=(0.0, 0.4, -0.3))
+    part.place(make_cyl(0.24 + 0.01 * tier, 0.22, 0.06, seg=10, color=(0.26, 0.26, 0.32)),
+               offset=(0.0, 0.0, 0.0))
+    return _main(part)
+
+
+# ---------------------------------------------------------------------------
+# Buildings (120)
+# ---------------------------------------------------------------------------
+
+
+def build_building(row):
+    bid = row["id"]
+    cat = str(row.get("category", "Utility"))
+    name = str(row.get("name", ""))
+    lvl = int(row.get("levelReq", 1))
+    h = _hash(bid)
+    part = Part("main", "main")
+    wood = hex_rgb(["#6b4a2e", "#7a5636", "#5c4028", "#8a6238"][h % 4])
+    stone = hex_rgb(["#6e6c68", "#7a7872", "#5c5a58"][h % 3])
+    roof = hex_rgb(["#8c3b2a", "#3f5d6b", "#4c6b3c", "#6b4c7a", "#8a6a2c"][(h >> 3) % 5])
+    cream = (0.84, 0.80, 0.70)
+    glowy = hex_rgb("#ffcf7a")
+    size = 0.9 + 0.05 * min(lvl, 40)
+
+    def pillar(x, z, y0, y1, r=0.09, col=wood):
+        part.place(make_cyl(r, r * 0.9, y1 - y0, seg=6, color=col), offset=(x, y0, z))
+
+    if bid == "struct_campfire":
+        for k in range(4):
+            a = k / 4.0 * math.tau + 0.3
+            part.place(make_cyl(0.07, 0.06, 0.72, seg=6, color=shade(wood, 0.9)),
+                       offset=(math.cos(a) * 0.22, 0.06, math.sin(a) * 0.22),
+                       rot=(math.sin(a) * 1.2, 0.0, -math.cos(a) * 1.2))
+        for k in range(5):
+            a = k / 5.0 * math.tau
+            part.place(make_sphere(0.10, seg=6, rings=4, color=(0.34, 0.32, 0.32)),
+                       offset=(math.cos(a) * 0.36, 0.05, math.sin(a) * 0.36))
+        part.place(make_cone(0.22, 0.56, seg=7, color=(1.0, 0.52, 0.16), emissive=1.0), offset=(0.0, 0.06, 0.0))
+        part.place(make_cone(0.13, 0.44, seg=7, color=(1.0, 0.82, 0.38), emissive=1.1), offset=(0.0, 0.10, 0.0))
+    elif bid == "struct_chest":
+        part = build_prop("chest")[0]
+    elif bid == "struct_workbench":
+        part.place(make_box((1.6, 0.12, 0.8), color=wood), offset=(0.0, 0.84, 0.0))
+        for x in (-0.68, 0.68):
+            for z in (-0.30, 0.30):
+                part.place(make_box((0.12, 0.82, 0.12), color=shade(wood, 0.8)), offset=(x, 0.41, z))
+        part.place(make_box((1.5, 0.08, 0.66), color=shade(wood, 0.86)), offset=(0.0, 0.30, 0.0))
+        part.place(make_box((0.34, 0.12, 0.16), color=(0.42, 0.44, 0.48)), offset=(0.34, 0.96, 0.0))
+        pillar(0.64, 0.0, 0.90, 1.02, r=0.03)
+        part.place(make_box((0.26, 0.08, 0.08), color=(0.72, 0.74, 0.78)), offset=(0.64, 1.02, 0.10))
+        part.place(make_cyl(0.06, 0.05, 0.36, seg=6, color=shade(wood, 0.8)),
+                   offset=(-0.5, 0.90, 0.12), rot=(0.0, 0.0, 0.3))
+    elif bid == "struct_petbed":
+        part.place(make_cyl(0.62, 0.58, 0.22, seg=12, color=(0.52, 0.34, 0.22)), offset=(0.0, 0.0, 0.0))
+        part.place(make_cyl(0.48, 0.46, 0.10, seg=12, color=(0.86, 0.62, 0.42)), offset=(0.0, 0.20, 0.0))
+        part.place(make_box((0.86, 0.30, 0.14), color=(0.44, 0.28, 0.18)), offset=(0.0, 0.34, -0.50))
+        part.place(make_sphere(0.14, seg=7, rings=4, color=(0.9, 0.84, 0.72)), offset=(0.34, 0.34, 0.26))
+    elif bid == "struct_dock":
+        for k in range(5):
+            part.place(make_box((3.6, 0.12, 0.52), color=shade(wood, 0.82 + 0.05 * (k % 2))),
+                       offset=(0.0, 0.36, -1.2 + k * 0.62))
+        for x in (-1.6, -0.5, 0.6, 1.7):
+            for z in (-1.45, 1.35):
+                part.place(make_cyl(0.11, 0.10, 1.10, seg=6, color=shade(wood, 0.66)), offset=(x, 0.0, z))
+        part.place(make_cyl(0.32, 0.30, 0.34, seg=8, color=(0.52, 0.40, 0.26)), offset=(1.5, 0.38, 0.8))
+        part.place(make_box((0.9, 0.05, 0.16), color=(0.74, 0.70, 0.62)), offset=(0.9, 0.82, 1.3),
+                   rot=(0.0, 0.2, 0.25))
+    elif bid == "struct_blind":
+        for x in (-0.6, 0.6):
+            for z in (-0.6, 0.6):
+                pillar(x, z, 0.0, 1.70)
+        part.place(make_box((1.5, 0.10, 1.5), color=shade(wood, 0.82)), offset=(0.0, 1.32, 0.0))
+        part.place(make_box((1.6, 0.12, 1.6), color=(0.52, 0.46, 0.28)), offset=(0.0, 1.74, 0.0))
+        part.place(make_cone(1.05, 0.66, seg=4, color=(0.46, 0.40, 0.24)), offset=(0.0, 1.80, 0.0),
+                   rot=(0.0, math.pi * 0.25, 0.0))
+        part.place(make_box((0.9, 0.42, 0.05), color=(0.30, 0.26, 0.16)), offset=(0.0, 0.9, 0.62))
+    elif bid == "struct_lumberyard":
+        part.place(make_box((2.6, 0.18, 1.9), color=shade(wood, 0.84)), offset=(0.0, 0.09, 0.0))
+        for x in (-1.1, 1.1):
+            pillar(x, -0.75, 0.16, 1.85, r=0.11)
+        part.place(make_box((2.8, 0.14, 2.1), color=shade(roof, 0.9)), offset=(0.0, 1.86, 0.0),
+                   rot=(0.12, 0.0, 0.0))
+        for k in range(5):
+            part.place(make_cyl(0.16, 0.16, 1.7, seg=8, color=shade(wood, 0.9 + 0.05 * (k % 2))),
+                       offset=(-0.55 + 0.34 * (k % 3), 0.26 + 0.28 * (k // 3), 0.1),
+                       rot=(0.0, 0.0, math.pi * 0.5))
+        part.place(make_box((0.55, 0.12, 0.16), color=(0.62, 0.64, 0.68)), offset=(0.62, 0.26, 0.6))
+    elif bid == "struct_quarry":
+        part.place(make_box((2.6, 0.4, 2.2), color=shade(stone, 0.8)), offset=(0.0, 0.2, 0.0))
+        for k, (x, z, s) in enumerate([(-0.7, 0.4, 0.6), (0.5, 0.3, 0.5), (0.1, -0.6, 0.7), (0.9, -0.4, 0.4)]):
+            part.place(make_box((s, s, s), color=shade(stone, 0.95 + 0.06 * k)), offset=(x, 0.4 + s * 0.5, z),
+                       rot=(0.0, k * 0.4, 0.0))
+        pillar(0.9, 0.7, 0.4, 1.10, r=0.08, col=wood)
+        part.place(make_box((0.56, 0.10, 0.12), color=(0.66, 0.68, 0.72)), offset=(0.9, 1.10, 0.78))
+    elif bid == "struct_mine":
+        part.place(make_box((2.0, 1.7, 0.4), color=shade(stone, 0.82)), offset=(0.0, 0.85, -0.2))
+        part.place(make_box((1.0, 1.2, 0.44), color=(0.05, 0.05, 0.06)), offset=(0.0, 0.60, -0.02))
+        for x in (-0.7, 0.7):
+            pillar(x, 0.25, 0.0, 1.55, r=0.11)
+        part.place(make_box((1.8, 0.16, 0.30), color=shade(wood, 0.86)), offset=(0.0, 1.56, 0.25))
+        part.place(make_cyl(0.03, 0.03, 0.5, seg=4, color=(0.0, 0.0, 0.0)), offset=(0.5, 1.20, 0.30))
+        part.place(make_sphere(0.09, seg=6, rings=4, color=glowy, emissive=1.0), offset=(0.5, 1.16, 0.30))
+    elif bid == "struct_crystalarray":
+        part.place(make_cyl(1.0, 0.85, 0.2, seg=8, color=(0.30, 0.30, 0.38)), offset=(0.0, 0.0, 0.0))
+        col = hex_rgb("#5cc8ff")
+        for k in range(3):
+            a = k / 3.0 * math.tau
+            x, z = math.cos(a) * 0.55, math.sin(a) * 0.55
+            part.place(make_cyl(0.09, 0.07, 1.2, seg=6, color=(0.38, 0.38, 0.46)), offset=(x, 0.2, z))
+            part.place(make_gem(0.20, 0.72, shade(col, 0.9 + 0.1 * k), emissive=0.8, seg=6),
+                       offset=(x, 1.55, z))
+        part.place(make_gem(0.24, 0.9, shade(col, 1.15), emissive=1.0, seg=6), offset=(0.0, 1.35, 0.0))
+    elif bid == "struct_watchtower":
+        part.place(make_cyl(1.05, 0.85, 2.6, seg=10, color=stone), offset=(0.0, 0.0, 0.0))
+        for k in range(8):
+            a = k / 8.0 * math.tau
+            part.place(make_box((0.34, 0.34, 0.28), color=shade(stone, 1.06)),
+                       offset=(math.cos(a) * 0.86, 2.72, math.sin(a) * 0.86), rot=(0.0, -a, 0.0))
+        part.place(make_cyl(0.95, 0.95, 0.16, seg=10, color=shade(wood, 0.86)), offset=(0.0, 2.56, 0.0))
+        part.place(make_cone(1.10, 0.95, seg=10, color=roof), offset=(0.0, 2.86, 0.0))
+        for k in range(4):
+            a = k / 4.0 * math.tau + 0.4
+            part.place(make_box((0.22, 0.56, 0.05), color=(0.08, 0.08, 0.1)),
+                       offset=(math.cos(a) * 0.86, 1.55, math.sin(a) * 0.86), rot=(0.0, -a, 0.0))
+        part.place(make_box((0.42, 0.86, 0.07), color=hex_rgb("#a03a2a")), offset=(0.0, 1.35, 0.92))
+    elif bid == "struct_trophyhall":
+        part.place(make_box((3.4, 2.0, 2.6), color=shade(stone, 0.88)), offset=(0.0, 1.0, 0.0))
+        for k in range(3):
+            x = -1.25 + 1.25 * k
+            part.place(make_cyl(0.16, 0.14, 2.0, seg=8, color=cream), offset=(x, 0.0, 1.12))
+        part.place(make_box((3.6, 0.22, 2.84), color=shade(stone, 1.05)), offset=(0.0, 2.08, 0.0))
+        part.place(make_box((3.0, 0.5, 2.2), color=roof), offset=(0.0, 2.44, 0.0))
+        part.place(make_cone(1.7, 1.0, seg=4, color=shade(roof, 0.86)), offset=(0.0, 2.68, 0.0),
+                   rot=(0.0, math.pi * 0.25, 0.0))
+        for x in (-0.9, 0.9):
+            part.place(make_box((0.52, 0.95, 0.06), color=hex_rgb("#7a2a36")), offset=(x, 1.25, 1.33))
+            part.place(make_sphere(0.13, seg=7, rings=4, color=(1.0, 0.82, 0.4), emissive=0.6),
+                       offset=(x, 1.56, 1.36))
+        part.place(make_box((0.54, 0.86, 0.08), color=(0.16, 0.10, 0.08)), offset=(0.0, 0.43, 1.32))
+    else:
+        # Generic structures by category with seeded variation.
+        wall_h = (1.7 + 0.035 * min(lvl, 30)) * size * 0.85
+        half = 1.2 * size
+        if cat == "Comfort":
+            part.place(make_box((half * 2, wall_h, half * 1.7), color=shade(cream, 0.92)),
+                       offset=(0.0, wall_h * 0.5, 0.0))
+            for x in (-half, half):
+                for z in (-half * 0.85, half * 0.85):
+                    part.place(make_box((0.22, wall_h, 0.22), color=shade(wood, 0.82)),
+                               offset=(x * 0.96, wall_h * 0.5, z * 0.92))
+            part.place(make_box((half * 2.06, 0.16, half * 1.76), color=shade(wood, 0.78)),
+                       offset=(0.0, wall_h + 0.08, 0.0))
+            part.place(make_cone(half * 1.55, wall_h * 0.72, seg=4, color=roof),
+                       offset=(0.0, wall_h + 0.14, 0.0), rot=(0.0, math.pi * 0.25, 0.0))
+            part.place(make_box((0.62, 1.16, 0.08), color=shade(wood, 0.6)), offset=(0.0, 0.58, half * 0.86))
+            for x in (-half * 0.62, half * 0.62):
+                part.place(make_box((0.50, 0.46, 0.06), color=glowy, emissive=0.5),
+                           offset=(x, wall_h * 0.58, half * 0.86))
+            part.place(make_box((0.36, 0.9, 0.36), color=stone), offset=(half * 0.55, wall_h + 0.72, -half * 0.45))
+        elif cat == "Defence":
+            part.place(make_cyl(half * 1.05, half * 0.9, wall_h * 1.25, seg=10, color=stone),
+                       offset=(0.0, 0.0, 0.0))
+            for k in range(7):
+                a = k / 7.0 * math.tau
+                part.place(make_box((0.36, 0.36, 0.30), color=shade(stone, 1.08)),
+                           offset=(math.cos(a) * half * 0.88, wall_h * 1.25 + 0.16, math.sin(a) * half * 0.88),
+                           rot=(0.0, -a, 0.0))
+            part.place(make_box((0.5, 1.2, 0.14), color=shade(stone, 0.7)), offset=(0.0, 0.6, half * 0.92))
+            part.place(make_box((0.16, 0.9, 0.16), color=wood), offset=(half * 0.8, wall_h * 1.25 + 0.42, 0.0))
+            part.place(make_box((0.7, 0.46, 0.05), color=roof), offset=(half * 0.8 + 0.30, wall_h * 1.25 + 0.86, 0.0))
+        elif cat == "Production":
+            for x in (-half * 0.86, half * 0.86):
+                for z in (-half * 0.6, half * 0.6):
+                    part.place(make_box((0.18, wall_h, 0.18), color=shade(wood, 0.8)),
+                               offset=(x, wall_h * 0.5, z))
+            part.place(make_box((half * 2.2, 0.18, half * 1.7), color=roof),
+                       offset=(0.0, wall_h + 0.09, 0.0), rot=(0.08, 0.0, 0.0))
+            part.place(make_box((half * 1.5, 0.9, half * 1.0), color=shade(wood, 0.9)),
+                       offset=(0.0, 0.45, 0.0))
+            part.place(make_cyl(0.26, 0.22, wall_h * 0.8, seg=8, color=stone),
+                       offset=(half * 0.5, wall_h, -half * 0.55))
+            part.place(make_box((0.70, 0.14, 0.5), color=(0.46, 0.48, 0.52)), offset=(-0.3, 0.97, 0.25))
+            part.place(make_sphere(0.16, seg=7, rings=4, color=(1.0, 0.58, 0.2), emissive=0.8),
+                       offset=(half * 0.5, wall_h * 1.8 + 0.5, -half * 0.55))
+            part.place(make_box((0.5, 0.34, 0.04), color=glowy, emissive=0.4),
+                       offset=(-half * 0.35, wall_h * 0.7, half * 0.84))
+        else:  # Utility
+            if h % 2 == 0:
+                part.place(make_cyl(0.95, 0.85, 0.95, seg=10, color=stone), offset=(0.0, 0.0, 0.0))
+                part.place(make_cyl(0.72, 0.72, 0.07, seg=10, color=(0.20, 0.42, 0.56), emissive=0.2),
+                           offset=(0.0, 0.90, 0.0))
+                for x in (-0.80, 0.80):
+                    part.place(make_cyl(0.075, 0.065, 1.75, seg=6, color=wood), offset=(x, 0.0, 0.0))
+                part.place(make_box((2.0, 0.14, 1.2), color=roof), offset=(0.0, 1.78, 0.0))
+                part.place(make_cone(1.15, 0.62, seg=4, color=shade(roof, 0.86)), offset=(0.0, 1.84, 0.0),
+                           rot=(0.0, math.pi * 0.25, 0.0))
+                part.place(make_cyl(0.04, 0.04, 0.9, seg=5, color=wood), offset=(0.86, 0.9, 0.42))
+                part.place(make_sphere(0.14, seg=7, rings=4, color=glowy, emissive=0.9),
+                           offset=(0.86, 1.80, 0.42))
+            else:
+                part.place(make_cyl(0.80, 0.72, 0.55, seg=9, color=stone), offset=(0.0, 0.0, 0.0))
+                part.place(make_cyl(0.30, 0.34, 1.5, seg=8, color=shade(wood, 0.85)), offset=(0.0, 0.55, 0.0))
+                part.place(make_box((1.1, 0.22, 0.22), color=roof), offset=(0.0, 1.95, 0.0))
+                part.place(make_sphere(0.20, seg=8, rings=5, color=glowy, emissive=0.85),
+                           offset=(0.0, 2.22, 0.0))
+                part.place(make_cone(0.34, 0.36, seg=6, color=shade(roof, 0.8)), offset=(0.0, 2.40, 0.0))
+    return _main(part)
+
+
+# ---------------------------------------------------------------------------
+# Vehicles (18)
+# ---------------------------------------------------------------------------
+
+
+def _cart(h, name, wheels, roof, long_body=1.6, with_canopy=False):
+    part = Part("main", "main")
+    wood = hex_rgb(["#6b4a2e", "#7a5636", "#5c4028"][h % 3])
+    metal = (0.52, 0.54, 0.6)
+    part.place(make_box((1.05, 0.34, long_body), color=wood), offset=(0.0, 0.42, 0.0))
+    part.place(make_box((1.10, 0.10, long_body + 0.06), color=shade(wood, 0.78)), offset=(0.0, 0.62, 0.0))
+    for x in (-0.58, 0.58):
+        for z in (-long_body * 0.32, long_body * 0.32):
+            part.place(make_cyl(0.30 if wheels == 4 else 0.38, 0.30 if wheels == 4 else 0.38, 0.10,
+                                seg=12, color=shade(wood, 0.62)),
+                       offset=(x + (0.05 if x > 0 else -0.05), 0.36, z), rot=(0.0, 0.0, math.pi * 0.5))
+            part.place(make_cyl(0.10, 0.10, 0.16, seg=7, color=metal),
+                       offset=(x + (0.1 if x > 0 else -0.1), 0.36, z), rot=(0.0, 0.0, math.pi * 0.5))
+    part.place(make_box((0.08, 0.08, 0.7), color=shade(wood, 0.7)), offset=(0.0, 0.48, long_body * 0.5 + 0.34))
+    part.place(make_box((0.76, 0.07, 0.07), color=shade(wood, 0.7)), offset=(0.0, 0.48, long_body * 0.5 + 0.62))
+    if with_canopy:
+        part.place(make_box((1.12, 0.10, long_body * 0.92), color=shade(roof, 0.85)),
+                   offset=(0.0, 1.66, 0.0))
+        for x in (-0.50, 0.50):
+            for z in (-long_body * 0.42, long_body * 0.42):
+                part.place(make_cyl(0.045, 0.045, 1.0, seg=5, color=shade(wood, 0.8)),
+                           offset=(x, 0.66, z))
+        for k in range(4):
+            part.place(make_box((0.06, 0.42, long_body * 0.88), color=shade(roof, 0.95 + 0.05 * (k % 2))),
+                       offset=(-0.42 + 0.28 * k, 1.42, 0.0))
+    return _main(part)
+
+
+def build_vehicle(row):
+    vid = row["id"]
+    cat = str(row.get("category", "Mount"))
+    name = str(row.get("name", ""))
+    h = _hash(vid)
+    if cat == "Mount":
+        family = "Drake" if "drake" in vid else ("Wolf" if "wolf" in vid else "Pony")
+        color = hex_rgb(["#8a6a44", "#5a6270", "#3f6e58", "#7a4a3a"][h % 4])
+        part = build_creature(family, color, 1.25, h % 4)[0]
+        # saddle and reins
+        part.place(make_box((0.62, 0.14, 0.66), color=hex_rgb("#7a2e2a")), offset=(0.0, 1.06, -0.05))
+        part.place(make_box((0.30, 0.20, 0.30), color=hex_rgb("#d8ac50")), offset=(0.0, 1.20, 0.22))
+        part.place(make_box((0.10, 0.45, 0.10), color=hex_rgb("#3a2a20")), offset=(0.36, 0.78, -0.2))
+        return _main(part)
+    if cat == "Cart":
+        return _cart(h, name, 2 if "handcart" in vid else 4,
+                     hex_rgb(["#8c3b2a", "#3f5d6b", "#4c6b3c"][h % 3]),
+                     long_body=1.3 if "handcart" in vid else (1.9 if "wagon" in vid else 2.3),
+                     with_canopy=("caravan" in vid or "breadth_1" in vid or "breadth_5" in vid))
+    if cat == "Boat":
+        part = Part("main", "main")
+        hull = hex_rgb(["#6b4a2e", "#5c4028", "#4a3a2c"][h % 3])
+        trim = hex_rgb(["#c8ccd8", "#d8ac50", "#a03a2a"][h % 3])
+        part.place(make_box((2.2, 0.42, 3.6), color=hull), offset=(0.0, 0.32, 0.0))
+        part.place(make_cone(1.0, 1.0, seg=4, color=hull), offset=(0.0, 0.12, 1.8),
+                   rot=(-math.pi * 0.5, 0.0, math.pi * 0.25), scale=(1.1, 0.42, 1.0))
+        part.place(make_box((2.26, 0.10, 3.7), color=trim), offset=(0.0, 0.55, 0.0))
+        if "raft" in vid:
+            part = Part("main", "main")
+            for k in range(6):
+                part.place(make_cyl(0.20, 0.20, 3.4, seg=8, color=shade(hull, 0.86 + 0.06 * (k % 3))),
+                           offset=(-1.0 + k * 0.40, 0.22, 0.0), rot=(math.pi * 0.5, 0.0, 0.0))
+            for z in (-1.2, 0.0, 1.2):
+                part.place(make_box((2.6, 0.10, 0.16), color=shade(hull, 0.7)), offset=(0.0, 0.48, z))
+            part.place(make_cyl(0.055, 0.05, 1.8, seg=6, color=shade(hull, 0.8)), offset=(0.8, 0.48, -0.4))
+            part.place(make_box((0.04, 0.8, 0.9), color=(0.86, 0.84, 0.76)), offset=(0.86, 1.30, -0.36))
+        elif "sailboat" in vid or "steamship" in vid:
+            mast_h = 2.6 if "sailboat" in vid else 2.0
+            part.place(make_cyl(0.10, 0.07, mast_h, seg=7, color=shade(hull, 0.8)), offset=(0.0, 0.5, 0.1))
+            part.place(make_box((0.06, mast_h * 0.72, 1.7), color=(0.90, 0.88, 0.80)),
+                       offset=(0.0, 0.5 + mast_h * 0.60, -0.55))
+            part.place(make_box((0.08, 0.06, 1.86), color=shade(hull, 0.72)), offset=(0.0, 0.52 + mast_h * 0.96, -0.55))
+            part.place(make_cyl(0.34, 0.30, 0.9, seg=9, color=trim), offset=(0.0, 0.54, -1.2))
+            part.place(make_cyl(0.24, 0.22, 0.6, seg=9, color=shade(trim, 0.7)), offset=(0.0, 1.44, -1.2))
+            if "steamship" in vid:
+                part.place(make_cyl(0.20, 0.17, 1.0, seg=8, color=shade(trim, 0.55)), offset=(0.6, 0.95, -0.6))
+        else:
+            part.place(make_box((0.14, 0.55, 1.9), color=shade(hull, 0.8)), offset=(1.06, 0.42, 0.0))
+            part.place(make_box((0.14, 0.55, 1.9), color=shade(hull, 0.8)), offset=(-1.06, 0.42, 0.0))
+            for s in (-1.0, 1.0):
+                part.place(make_cyl(0.045, 0.045, 1.8, seg=5, color=shade(hull, 0.78)),
+                           offset=(s * 0.86, 0.60, 0.0), rot=(math.pi * 0.5, 0.0, 0.0))
+        return _main(part)
+    # Air
+    part = Part("main", "main")
+    if "glider" in vid or "breadth_3" in vid:
+        frame = hex_rgb("#c8b070")
+        cloth = hex_rgb(["#d8d2c0", "#7a4a3a", "#3f6b8a"][h % 3])
+        part.place(make_box((4.6, 0.08, 1.2), color=cloth), offset=(0.0, 1.38, 0.0))
+        for s in (-1.0, 1.0):
+            part.place(make_box((2.0, 0.07, 0.9), color=cloth), offset=(s * 1.1, 1.42, 0.0),
+                       rot=(0.0, 0.0, s * -0.22))
+        part.place(make_cyl(0.05, 0.05, 2.4, seg=5, color=frame), offset=(-1.2, 1.38, 0.0),
+                   rot=(0.0, 0.0, math.pi * 0.5))
+        part.place(make_box((0.72, 0.34, 1.15), color=frame), offset=(0.0, 0.94, 0.0))
+        part.place(make_box((0.08, 0.55, 0.08), color=frame), offset=(0.0, 1.12, 0.0))
+        part.place(make_cyl(0.12, 0.12, 0.7, seg=7, color=shade(frame, 0.72)),
+                   offset=(0.0, 1.06, -0.82), rot=(math.pi * 0.5, 0.0, 0.0))
+        part.place(make_box((0.05, 0.9, 0.5), color=cloth), offset=(0.0, 1.42, -1.28))
+    else:
+        env = hex_rgb(["#cfa85a", "#8a4a3a", "#4a6b8a"][h % 3])
+        wood = hex_rgb("#6b4a2e")
+        part.place(make_sphere(1.15, seg=12, rings=7, color=env), offset=(0.0, 2.25, 0.0),
+                   scale=(1.0, 1.12, 1.55))
+        for k in range(4):
+            a = k / 4.0 * math.tau + 0.6
+            part.place(make_box((0.22, 0.95, 0.08), color=hex_rgb("#7a2e2a")),
+                       offset=(math.cos(a) * 1.05, 2.25, math.sin(a) * 1.55), rot=(0.0, -a, 0.0))
+        part.place(make_box((1.1, 0.62, 1.8), color=wood), offset=(0.0, 0.72, 0.0))
+        part.place(make_box((1.16, 0.10, 1.9), color=shade(wood, 0.8)), offset=(0.0, 1.06, 0.0))
+        for x in (-0.48, 0.48):
+            for z in (-0.75, 0.75):
+                part.place(make_cyl(0.035, 0.035, 0.55, seg=5, color=shade(wood, 0.65)), offset=(x, 1.06, z))
+        part.place(make_box((0.06, 0.7, 1.2), color=env), offset=(0.0, 2.25, -1.95))
+        part.place(make_box((1.5, 0.06, 0.55), color=env), offset=(0.0, 2.25, -1.95))
+        part.place(make_sphere(0.20, seg=8, rings=5, color=(1.0, 0.85, 0.5), emissive=0.9),
+                   offset=(0.0, 0.72, 0.95))
+    return _main(part)
+
+
+# ---------------------------------------------------------------------------
+# Ship stages (6 modules of the player's rocket)
+# ---------------------------------------------------------------------------
+
+
+def build_ship(sid):
+    part = Part("main", "main")
+    hull = (0.82, 0.84, 0.88)
+    dark = (0.24, 0.26, 0.32)
+    accent = (0.9, 0.48, 0.18)
+    glow = (0.45, 0.86, 1.0)
+    if sid == "ship_hull":
+        part.place(make_cyl(0.78, 0.72, 1.35, seg=12, color=hull), offset=(0.0, 0.28, 0.0))
+        part.place(make_cyl(0.74, 0.50, 0.42, seg=12, color=shade(hull, 0.9)), offset=(0.0, 1.63, 0.0))
+        part.place(make_cyl(0.52, 0.30, 0.16, seg=12, color=dark), offset=(0.0, 1.99, 0.0))
+        part.place(make_cyl(0.80, 0.80, 0.08, seg=12, color=accent), offset=(0.0, 0.86, 0.0))
+        part.place(make_cyl(0.80, 0.80, 0.05, seg=12, color=accent), offset=(0.0, 1.40, 0.0))
+        for k in range(3):
+            a = k / 3.0 * math.tau + 0.5
+            part.place(make_box((0.10, 0.72, 0.62), color=accent),
+                       offset=(math.cos(a) * 0.86, 0.30, math.sin(a) * 0.86), rot=(0.0, -a + math.pi * 0.5, 0.0))
+        for k in range(4):
+            a = k / 4.0 * math.tau + 0.3
+            part.place(make_box((0.22, 0.26, 0.05), color=glow, emissive=0.8),
+                       offset=(math.cos(a) * 0.70, 1.16, math.sin(a) * 0.70), rot=(0.0, -a + math.pi * 0.5, 0.0))
+        part.place(make_box((0.30, 0.95, 0.08), color=dark), offset=(0.0, 0.86, 0.76))
+        part.place(make_box((0.20, 0.32, 0.04), color=glow, emissive=0.6), offset=(0.0, 1.10, 0.81))
+    elif sid == "ship_engine":
+        part.place(make_cyl(0.66, 0.74, 0.70, seg=12, color=dark), offset=(0.0, 0.20, 0.0))
+        part.place(make_cyl(0.55, 0.42, 0.42, seg=12, color=shade(dark, 1.25)), offset=(0.0, 0.90, 0.0))
+        for k in range(3):
+            a = k / 3.0 * math.tau + 0.4
+            x, z = math.cos(a) * 0.34, math.sin(a) * 0.34
+            part.place(make_cyl(0.20, 0.24, 0.34, seg=10, color=(0.55, 0.57, 0.64)), offset=(x, 0.10, z))
+            part.place(make_cyl(0.24, 0.15, 0.22, seg=10, color=shade(accent, 0.8)), offset=(x, -0.12, z))
+            part.place(make_cyl(0.15, 0.11, 0.10, seg=10, color=glow, emissive=1.0), offset=(x, -0.14, z))
+        part.place(make_cyl(0.74, 0.74, 0.10, seg=12, color=accent), offset=(0.0, 0.70, 0.0))
+        for k in range(4):
+            a = k / 4.0 * math.tau
+            part.place(make_cyl(0.055, 0.055, 0.75, seg=6, color=(0.62, 0.64, 0.70)),
+                       offset=(math.cos(a) * 0.58, 0.30, math.sin(a) * 0.58))
+    elif sid == "ship_life":
+        part.place(make_box((1.20, 0.86, 0.86), color=shade(hull, 0.9)), offset=(0.0, 0.54, 0.0))
+        for x in (-0.34, 0.34):
+            part.place(make_cyl(0.26, 0.26, 0.94, seg=10, color=(0.42, 0.68, 0.72)),
+                       offset=(x, 0.20, 0.62))
+            part.place(make_sphere(0.26, seg=9, rings=5, color=shade((0.42, 0.68, 0.72), 1.12)),
+                       offset=(x, 1.14, 0.62), scale=(1.0, 0.55, 1.0))
+        for k in range(4):
+            part.place(make_box((0.28, 0.05, 0.06), color=dark), offset=(-0.30 + 0.20 * k, 0.80, 0.44))
+        part.place(make_box((0.84, 0.20, 0.05), color=glow, emissive=0.9), offset=(0.0, 0.58, 0.445))
+        part.place(make_cyl(0.10, 0.08, 0.32, seg=7, color=accent), offset=(0.0, 0.94, -0.18))
+        part.place(make_cyl(0.22, 0.16, 0.10, seg=8, color=dark), offset=(0.0, 1.24, -0.18))
+    elif sid == "ship_cargo":
+        part.place(make_box((1.36, 0.96, 1.04), color=shade(hull, 0.86)), offset=(0.0, 0.54, 0.0))
+        for k in range(3):
+            part.place(make_box((0.34, 0.70, 0.86), color=shade(accent, 0.8 + 0.1 * k)),
+                       offset=(-0.44 + 0.44 * k, 0.50, 0.58))
+            part.place(make_box((0.36, 0.08, 0.88), color=dark), offset=(-0.44 + 0.44 * k, 0.88, 0.58))
+        for x in (-0.60, 0.60):
+            part.place(make_box((0.10, 1.0, 1.08), color=dark), offset=(x, 0.54, 0.0))
+        part.place(make_box((1.42, 0.12, 1.10), color=accent), offset=(0.0, 1.06, 0.0))
+        part.place(make_box((0.28, 0.16, 0.04), color=glow, emissive=0.8), offset=(0.0, 0.16, 0.54))
+    elif sid == "ship_gear":
+        part.place(make_box((1.10, 0.40, 1.10), color=dark), offset=(0.0, 0.62, 0.0))
+        for k in range(3):
+            a = k / 3.0 * math.tau + 0.5
+            x, z = math.cos(a) * 0.62, math.sin(a) * 0.62
+            part.place(make_box((0.14, 0.72, 0.14), color=(0.55, 0.57, 0.64)),
+                       offset=(x * 1.12, 0.20, z * 1.12), rot=(math.sin(a) * 0.35, 0.0, -math.cos(a) * 0.35))
+            part.place(make_cyl(0.30, 0.26, 0.08, seg=10, color=shade(accent, 0.8)),
+                       offset=(x * 1.5, 0.0, z * 1.5))
+            part.place(make_cyl(0.08, 0.08, 0.42, seg=7, color=(0.62, 0.64, 0.70)),
+                       offset=(x * 0.94, 0.46, z * 0.94), rot=(math.sin(a) * 0.35, 0.0, -math.cos(a) * 0.35))
+        part.place(make_cyl(0.36, 0.30, 0.22, seg=10, color=shade(hull, 0.9)), offset=(0.0, 0.80, 0.0))
+        part.place(make_box((0.46, 0.04, 0.06), color=glow, emissive=0.8), offset=(0.0, 0.84, 0.34))
+    else:  # ship_systems
+        part.place(make_box((1.0, 0.82, 0.9), color=shade(hull, 0.86)), offset=(0.0, 0.50, 0.0))
+        part.place(make_box((0.9, 0.16, 0.8), color=dark), offset=(0.0, 0.98, 0.0))
+        part.place(make_sphere(0.30, seg=10, rings=6, color=glow, emissive=1.0), offset=(0.0, 1.24, 0.0))
+        for k in range(3):
+            a = k / 3.0 * math.tau
+            part.place(make_box((0.06, 0.36, 0.20), color=dark),
+                       offset=(math.cos(a) * 0.34, 1.24, math.sin(a) * 0.34), rot=(0.0, -a, 0.0))
+        part.place(make_cyl(0.045, 0.030, 0.86, seg=6, color=(0.62, 0.64, 0.70)), offset=(0.44, 1.0, -0.28))
+        part.place(make_cone(0.42, 0.30, seg=10, color=(0.78, 0.80, 0.86)),
+                   offset=(0.44, 1.86, -0.28), rot=(2.35, 0.0, 0.0))
+        part.place(make_sphere(0.07, seg=6, rings=4, color=glow, emissive=1.0), offset=(0.44, 1.98, -0.44))
+        part.place(make_box((0.05, 0.40, 0.05), color=accent), offset=(-0.42, 1.28, -0.20))
+        part.place(make_sphere(0.07, seg=6, rings=4, color=(1.0, 0.5, 0.3), emissive=1.0),
+                   offset=(-0.42, 1.70, -0.20))
+        part.place(make_box((0.62, 0.42, 0.05), color=(0.16, 0.24, 0.36)), offset=(0.0, 0.54, 0.46))
+        for i in range(3):
+            part.place(make_box((0.48, 0.05, 0.04), color=glow, emissive=0.8), offset=(-0.02, 0.44 + 0.13 * i, 0.49))
+    return _main(part)
+
+
+# ---------------------------------------------------------------------------
+# Creatures: pets (48), animals (60), quarry (30)
+# ---------------------------------------------------------------------------
+
+CREATURE_KINDS = {
+    "Wolf": "mammal", "Cat": "mammal", "Fox": "mammal", "Bear": "mammal",
+    "Boar": "mammal", "Deer": "mammal", "Hare": "mammal", "Ox": "mammal",
+    "Ram": "mammal", "Pony": "mammal", "Beast": "mammal", "Drake": "drake",
+    "Raptor": "raptor", "Lizard": "lizard", "Serpent": "serpent",
+    "Owl": "bird", "Falcon": "bird", "Phoenix": "phoenix", "Moth": "moth",
+    "Crab": "crab", "Turtle": "turtle", "Beetle": "beetle",
+    "Sprite": "sprite", "Wisp": "wisp", "Golem": "golem",
+}
+
+FAMILY_COLORS = {
+    "Wolf": "#7d8494", "Cat": "#b8844a", "Fox": "#c86a2a", "Bear": "#6b4a32",
+    "Boar": "#7a5a44", "Deer": "#a87c52", "Hare": "#b8ada0", "Ox": "#6a5a4a",
+    "Ram": "#c0b8a8", "Pony": "#9a7248", "Beast": "#6a5a48", "Drake": "#3f7a6a",
+    "Raptor": "#a07a3a", "Lizard": "#4a8a4a", "Serpent": "#3f7a5a", "Owl": "#8a7458",
+    "Falcon": "#6a7a8a", "Phoenix": "#d86a2a", "Moth": "#b8a07a", "Crab": "#c04a3a",
+    "Turtle": "#5a8a5a", "Beetle": "#4a4a6a", "Sprite": "#7ad8ff", "Wisp": "#c89aff",
+    "Golem": "#7a7a86",
+}
+
+
+def build_creature(family, color, size, variant):
+    """One-part creature model. Returns [Part('main','main')]."""
+    name = str(family)
+    kind = CREATURE_KINDS.get(name, "mammal")
+    base = hex_rgb(color) if not isinstance(color, (tuple, list)) else color
+    accent = hex_rgb(["#e8d8b0", "#ffd27a", "#9ae8ff", "#ff9ad8"][variant % 4])
+    dark = shade(base, 0.58)
+    s = float(size)
+    part = Part("main", "main")
+
+    def body_mammal():
+        part.place(make_sphere(0.42, seg=10, rings=6, color=base), offset=(0.0, 0.68, 0.0),
+                   scale=(0.80, 0.80, 1.42))
+        part.place(make_sphere(0.28, seg=9, rings=5, color=shade(base, 0.9)), offset=(0.0, 0.82, 0.52),
+                   scale=(0.86, 0.90, 1.0))
+        part.place(make_sphere(0.24, seg=9, rings=5, color=base), offset=(0.0, 1.02, 0.74),
+                   scale=(0.92, 0.88, 1.08))
+        part.place(make_box((0.18, 0.14, 0.24), color=shade(base, 0.82)), offset=(0.0, 0.96, 0.94))
+        part.place(make_sphere(0.055, seg=6, rings=4, color=(0.1, 0.1, 0.12)), offset=(0.0, 0.99, 1.06))
+        for sd in (-1.0, 1.0):
+            part.place(make_sphere(0.032, seg=5, rings=3, color=accent, emissive=0.9),
+                       offset=(sd * 0.115, 1.08, 0.88))
+            if name in ("Deer", "Ram"):
+                part.place(make_cone(0.04, 0.32, seg=5, color=shade(accent, 0.8)),
+                           offset=(sd * 0.13, 1.12, 0.74), rot=(0.0, 0.0, -sd * 0.45))
+                if name == "Deer":
+                    part.place(make_cone(0.03, 0.22, seg=5, color=shade(accent, 0.8)),
+                               offset=(sd * 0.24, 1.30, 0.74), rot=(0.0, 0.0, -sd * 0.9))
+            elif name == "Hare":
+                part.place(make_cone(0.055, 0.34, seg=5, color=base),
+                           offset=(sd * 0.10, 1.20, 0.72), rot=(0.0, 0.0, -sd * 0.16))
+            else:
+                part.place(make_cone(0.075, 0.20, seg=5, color=shade(base, 0.84)),
+                           offset=(sd * 0.14, 1.12, 0.72), rot=(0.0, 0.0, -sd * 0.42))
+        if name == "Boar":
+            for sd in (-1.0, 1.0):
+                part.place(make_cone(0.035, 0.16, seg=4, color=accent),
+                           offset=(sd * 0.07, 0.92, 1.02), rot=(0.4, 0.0, sd * 0.2))
+        if name == "Cat" or name == "Fox" or name == "Wolf":
+            legs = [(-0.24, 0.42, 0.42), (0.24, 0.42, 0.42), (-0.24, 0.42, -0.36), (0.24, 0.42, -0.36)]
+            for i, (x, y, z) in enumerate(legs):
+                part.place(make_cyl(0.085, 0.07, 0.52, seg=6, color=shade(base, 0.86 if i < 2 else 0.76)),
+                           offset=(x, 0.0, z))
+                part.place(make_box((0.16, 0.09, 0.22), color=dark), offset=(x, 0.02, z + 0.04))
+        else:
+            legs = [(-0.22, 0.44, 0.40), (0.22, 0.44, 0.40), (-0.22, 0.44, -0.34), (0.22, 0.44, -0.34)]
+            for i, (x, y, z) in enumerate(legs):
+                part.place(make_cyl(0.10, 0.085, 0.50, seg=6, color=shade(base, 0.82 if i < 2 else 0.72)),
+                           offset=(x, 0.0, z))
+                part.place(make_box((0.18, 0.10, 0.24), color=dark), offset=(x, 0.02, z + 0.04))
+        # tail
+        if name == "Fox":
+            part.place(make_cone(0.16, 0.62, seg=7, color=shade(base, 1.1)),
+                       offset=(0.0, 0.76, -0.54), rot=(-2.2, 0.0, 0.0))
+        else:
+            part.place(make_cone(0.075, 0.48, seg=6, color=dark),
+                       offset=(0.0, 0.72, -0.52), rot=(-1.95, 0.0, 0.0))
+        if name in ("Pony", "Bear", "Ox"):
+            part.place(make_sphere(0.34, seg=8, rings=5, color=shade(base, 0.94)),
+                       offset=(0.0, 0.94, -0.20), scale=(0.72, 0.40, 1.0))
+
+    if kind == "mammal":
+        body_mammal()
+    elif kind in ("drake", "raptor"):
+        part.place(make_sphere(0.44, seg=10, rings=6, color=base), offset=(0.0, 0.90, 0.0),
+                   scale=(0.78, 0.74, 1.55))
+        part.place(make_cyl(0.16, 0.12, 0.64, seg=7, color=base),
+                   offset=(0.0, 1.04, 0.42), rot=(-0.75, 0.0, 0.0))
+        part.place(make_box((0.30, 0.22, 0.44), color=shade(base, 0.9)), offset=(0.0, 1.46, 0.82))
+        for sd in (-1.0, 1.0):
+            part.place(make_cone(0.06, 0.32, seg=5, color=accent),
+                       offset=(sd * 0.12, 1.56, 0.72), rot=(-0.5, 0.0, -sd * 0.3))
+            part.place(make_sphere(0.04, seg=5, rings=3, color=(1.0, 0.7, 0.2), emissive=1.0),
+                       offset=(sd * 0.14, 1.52, 0.96))
+            if kind == "drake":
+                part.place(make_box((0.95, 0.06, 0.62), color=shade(base, 0.78)),
+                           offset=(sd * 0.62, 1.10, -0.05), rot=(0.0, 0.0, sd * 0.35))
+                part.place(make_box((0.65, 0.05, 0.44), color=shade(base, 0.68)),
+                           offset=(sd * 1.02, 1.28, -0.22), rot=(0.0, 0.0, sd * 0.65))
+            else:
+                part.place(make_cone(0.16, 0.44, seg=6, color=shade(base, 0.8)),
+                           offset=(sd * 0.26, 1.16, 0.20), rot=(0.6, 0.0, -sd * 0.45))
+        for i, (x, z) in enumerate([(-0.24, 0.36), (0.24, 0.36), (-0.24, -0.38), (0.24, -0.38)]):
+            part.place(make_cyl(0.11, 0.085, 0.66, seg=6, color=shade(base, 0.8)),
+                       offset=(x, 0.0, z))
+            part.place(make_box((0.20, 0.10, 0.28), color=dark), offset=(x, 0.02, z + 0.06))
+            for c in (-1.0, 0.0, 1.0):
+                part.place(make_cone(0.028, 0.10, seg=4, color=accent),
+                           offset=(x + c * 0.06, 0.0, z + 0.20), rot=(1.4, 0.0, 0.0))
+        for k in range(4):
+            part.place(make_cone(0.07, 0.42, seg=6, color=dark),
+                       offset=(0.0, 1.24, 0.12 - 0.30 * k), rot=(0.25, 0.0, 0.0))
+        part.place(make_cone(0.14, 1.10, seg=7, color=shade(base, 0.86)),
+                   offset=(0.0, 0.82, -0.52), rot=(-1.65, 0.0, 0.0))
+        for k in range(3):
+            part.place(make_cone(0.07, 0.26, seg=5, color=accent),
+                       offset=(0.0, 0.72 - 0.12 * k, -1.28 - 0.24 * k), rot=(-1.75, 0.0, 0.0))
+    elif kind in ("lizard", "serpent"):
+        n = 7 if kind == "serpent" else 5
+        for k in range(n):
+            t = k / float(n - 1)
+            z = 0.94 - 1.90 * t
+            x = math.sin(t * 5.2) * (0.34 if kind == "serpent" else 0.14)
+            r = 0.30 - 0.14 * t
+            part.place(make_sphere(r, seg=9, rings=5, color=shade(base, 0.86 + 0.14 * (k % 2))),
+                       offset=(x, 0.34 + 0.10 * math.cos(t * 6.0) + 0.08 * (1.0 - t), z),
+                       scale=(1.0, 0.84, 1.18))
+        hx = math.sin(0.0) * 0.34
+        part.place(make_sphere(0.26, seg=9, rings=5, color=base), offset=(hx, 0.62, 1.04),
+                   scale=(0.9, 0.76, 1.22))
+        part.place(make_box((0.22, 0.14, 0.28), color=shade(base, 0.86)), offset=(hx, 0.58, 1.30))
+        for sd in (-1.0, 1.0):
+            part.place(make_sphere(0.036, seg=5, rings=3, color=accent, emissive=0.9),
+                       offset=(hx + sd * 0.11, 0.70, 1.14))
+        if kind == "serpent":
+            part.place(make_box((0.62, 0.10, 0.46), color=shade(base, 0.76)),
+                       offset=(hx, 0.68, 1.18), rot=(0.25, 0.0, 0.0))
+        else:
+            for sd in (-1.0, 1.0):
+                for z in (0.30, -0.42):
+                    part.place(make_cyl(0.075, 0.06, 0.32, seg=6, color=dark),
+                               offset=(sd * 0.30, 0.0, z), rot=(0.0, 0.0, -sd * 0.35))
+                part.place(make_sphere(0.036, seg=5, rings=3, color=accent, emissive=0.8),
+                           offset=(sd * 0.18, 0.84, 0.94))
+        part.place(make_cone(0.10, 0.40, seg=6, color=dark), offset=(0.0, 0.40, -1.02), rot=(-1.6, 0.0, 0.0))
+    elif kind in ("bird", "phoenix"):
+        fire = kind == "phoenix"
+        body_col = hex_rgb("#d85a2a") if fire else base
+        part.place(make_sphere(0.32, seg=9, rings=6, color=body_col), offset=(0.0, 0.86, 0.0),
+                   scale=(0.86, 0.90, 1.25))
+        part.place(make_sphere(0.21, seg=9, rings=5, color=shade(body_col, 1.08)),
+                   offset=(0.0, 1.26, 0.34))
+        part.place(make_cone(0.085, 0.26, seg=6, color=hex_rgb("#e8b03a") if fire else accent),
+                   offset=(0.0, 1.22, 0.48), rot=(math.pi * 0.5, 0.0, 0.0))
+        for sd in (-1.0, 1.0):
+            part.place(make_sphere(0.036, seg=5, rings=3, color=accent, emissive=0.9),
+                       offset=(sd * 0.10, 1.32, 0.46))
+            part.place(make_box((0.86, 0.07, 0.56), color=shade(body_col, 0.78 if not fire else 1.05)),
+                       offset=(sd * 0.58, 0.94, 0.0),
+                       rot=(0.0, 0.0, sd * (0.48 if fire else 0.25)))
+            if fire:
+                part.place(make_cone(0.10, 0.66, seg=5, color=(1.0, 0.5, 0.16), emissive=0.9),
+                           offset=(sd * 0.92, 1.24, -0.08), rot=(0.0, 0.0, -sd * 0.9))
+                for k in range(3):
+                    part.place(make_cone(0.08, 0.50, seg=5, color=(1.0, 0.62, 0.2), emissive=0.9),
+                               offset=(-0.16 + 0.16 * k, 0.72, -0.44), rot=(-1.9 + 0.2 * k, 0.0, 0.0))
+            part.place(make_cyl(0.035, 0.03, 0.46, seg=5, color=hex_rgb("#d8a03a")),
+                       offset=(sd * 0.14, 0.0, 0.04))
+            part.place(make_box((0.16, 0.05, 0.24), color=hex_rgb("#d8a03a")), offset=(sd * 0.14, 0.02, 0.10))
+        if not fire:
+            for k in range(3):
+                part.place(make_box((0.16, 0.05, 0.46), color=shade(body_col, 0.72)),
+                           offset=(-0.14 + 0.14 * k, 0.82, -0.46), rot=(-0.25, (k - 1) * 0.2, 0.0))
+        else:
+            for k in range(4):
+                part.place(make_cone(0.07, 0.36, seg=5, color=(1.0, 0.78, 0.3), emissive=1.0),
+                           offset=(0.0, 1.48, 0.20 - 0.10 * k), rot=(0.25 * k, 0.0, 0.0))
+    elif kind == "moth":
+        part.place(make_sphere(0.20, seg=8, rings=5, color=shade(base, 0.8)), offset=(0.0, 1.10, 0.0),
+                   scale=(0.8, 1.3, 0.9))
+        for sd in (-1.0, 1.0):
+            part.place(make_box((0.86, 0.05, 0.72), color=base),
+                       offset=(sd * 0.58, 1.26, 0.06), rot=(0.15, 0.0, sd * 0.35))
+            part.place(make_box((0.62, 0.045, 0.52), color=shade(base, 0.8)),
+                       offset=(sd * 0.46, 0.98, 0.0), rot=(0.1, 0.0, sd * 0.55))
+            part.place(make_sphere(0.11, seg=6, rings=4, color=accent, emissive=0.5),
+                       offset=(sd * 0.58, 1.29, 0.10))
+            part.place(make_sphere(0.032, seg=5, rings=3, color=accent, emissive=0.9),
+                       offset=(sd * 0.055, 1.38, 0.16))
+            part.place(make_cone(0.02, 0.36, seg=4, color=dark),
+                       offset=(sd * 0.06, 1.46, 0.06), rot=(0.3, 0.0, -sd * 0.35))
+    elif kind in ("crab", "turtle", "beetle"):
+        shell = base if kind != "turtle" else hex_rgb("#4a7a4a")
+        part.place(make_sphere(0.52, seg=10, rings=6, color=shell), offset=(0.0, 0.46, 0.0),
+                   scale=(1.05, 0.62, 1.20))
+        if kind == "turtle":
+            for k in range(5):
+                part.place(make_box((0.14, 0.05, 0.44), color=shade(shell, 0.7)),
+                           offset=(-0.32 + 0.16 * k, 0.72, 0.0))
+        elif kind == "beetle":
+            part.place(make_box((0.05, 0.04, 0.96), color=shade(shell, 0.55)), offset=(0.0, 0.77, 0.0))
+            part.place(make_cone(0.075, 0.34, seg=5, color=shade(shell, 0.5)),
+                       offset=(0.0, 0.66, 0.62), rot=(0.35, 0.0, 0.0))
+        part.place(make_sphere(0.20, seg=8, rings=5, color=shade(base, 0.86)),
+                   offset=(0.0, 0.46, 0.58), scale=(1.0, 0.8, 1.0))
+        for sd in (-1.0, 1.0):
+            part.place(make_sphere(0.036, seg=5, rings=3, color=accent, emissive=0.9),
+                       offset=(sd * 0.10, 0.54, 0.72))
+        if kind == "crab":
+            for sd in (-1.0, 1.0):
+                part.place(make_cyl(0.07, 0.06, 0.42, seg=6, color=shade(base, 0.84)),
+                           offset=(sd * 0.44, 0.36, 0.30), rot=(0.0, 0.0, sd * -0.8))
+                part.place(make_sphere(0.17, seg=7, rings=4, color=shade(base, 1.06)),
+                           offset=(sd * 0.70, 0.44, 0.42), scale=(0.9, 0.7, 1.25))
+                for z in (-0.34, 0.04):
+                    part.place(make_cyl(0.05, 0.04, 0.28, seg=5, color=dark),
+                               offset=(sd * 0.42, 0.0, z), rot=(0.0, 0.0, -sd * 0.9))
+        else:
+            for sd in (-1.0, 1.0):
+                for z in (-0.34, 0.30):
+                    part.place(make_cyl(0.075, 0.06, 0.28, seg=6, color=dark),
+                               offset=(sd * 0.40, 0.0, z), rot=(0.0, 0.0, -sd * 0.7))
+    elif kind in ("sprite", "wisp"):
+        part.place(make_sphere(0.28, seg=10, rings=6, color=base, emissive=1.0), offset=(0.0, 0.92, 0.0))
+        part.place(make_sphere(0.16, seg=8, rings=5, color=shade(base, 1.2), emissive=1.2),
+                   offset=(0.0, 0.92, 0.0))
+        for k in range(4):
+            a = k / 4.0 * math.tau
+            part.place(make_gem(0.07, 0.26, accent, emissive=1.0, seg=5),
+                       offset=(math.cos(a) * 0.42, 0.92 + 0.14 * (k % 2), math.sin(a) * 0.42))
+        for sd in (-1.0, 1.0):
+            part.place(make_sphere(0.045, seg=6, rings=4, color=(0.1, 0.1, 0.14)),
+                       offset=(sd * 0.10, 0.99, 0.24))
+        part.place(make_cone(0.18, 0.44, seg=6, color=shade(base, 0.9), emissive=0.6),
+                   offset=(0.0, 0.62, 0.0), rot=(math.pi, 0.0, 0.0))
+    else:  # golem / unknown
+        rock = base
+        part.place(make_box((0.86, 0.82, 0.62), color=rock), offset=(0.0, 0.90, 0.0))
+        part.place(make_box((0.42, 0.34, 0.42), color=shade(rock, 0.86)), offset=(0.0, 1.46, 0.04))
+        part.place(make_box((0.62, 0.16, 0.48), color=shade(rock, 1.1)), offset=(0.0, 1.34, 0.0))
+        for sd in (-1.0, 1.0):
+            part.place(make_box((0.32, 0.78, 0.38), color=shade(rock, 0.9)),
+                       offset=(sd * 0.60, 0.84, 0.06), rot=(0.0, 0.0, sd * 0.12))
+            part.place(make_sphere(0.24, seg=7, rings=4, color=shade(rock, 0.8)),
+                       offset=(sd * 0.68, 0.36, 0.10))
+            part.place(make_box((0.30, 0.52, 0.40), color=shade(rock, 0.82)),
+                       offset=(sd * 0.26, 0.26, 0.0))
+            part.place(make_sphere(0.05, seg=6, rings=4, color=accent, emissive=1.0),
+                       offset=(sd * 0.11, 1.48, 0.25))
+        part.place(make_gem(0.14, 0.36, accent, emissive=1.0, seg=6), offset=(0.0, 0.94, 0.34))
+
+    return _scaled([part], s)
+
+
+def _scaled(parts, s):
+    out = []
+    for p in parts:
+        q = Part(p.name, p.role)
+        q.verts = [(v[0] * s, v[1] * s, v[2] * s, v[3], v[4], v[5], v[6], v[7],
+                    v[8], v[9], v[10], v[11], v[12]) for v in p.verts]
+        q.idx = list(p.idx)
+        out.append(q)
+    return out

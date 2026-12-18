@@ -26,7 +26,7 @@
 extern "C" {
 #endif
 
-#define DIONITE_ABI_VERSION 3
+#define DIONITE_ABI_VERSION 4
 
 #ifdef __cplusplus
 #define DI_NOEXCEPT noexcept
@@ -277,6 +277,20 @@ int32_t  dionite_asset_info(int32_t index, uint32_t seed, int32_t lod,
 int32_t  dionite_asset_mesh(int32_t index, uint32_t seed, int32_t lod,
                             DIAssetVertex* outVertices, int32_t maxVertices,
                             uint32_t* outIndices, int32_t maxIndices) DI_NOEXCEPT;
+
+// -- 3D model assets (assets/models/*.dmesh) -------------------------------
+// Every content entry resolves to a model file at boot; a missing or broken
+// model fails boot with a named error. Each model owns one or more part meshes
+// with global ids DI_MODEL_MESH_BASE + part index; the host pulls their
+// geometry here and draws them through the normal instance stream.
+int32_t  dionite_model_count(void) DI_NOEXCEPT;
+int32_t  dionite_model_info(int32_t index, DIModelInfo* out) DI_NOEXCEPT;
+int32_t  dionite_model_find(const char* id) DI_NOEXCEPT;   // -1 when absent
+int32_t  dionite_model_part_count(void) DI_NOEXCEPT;
+int32_t  dionite_model_part_info(int32_t meshId, DIModelPartInfo* out) DI_NOEXCEPT;
+int32_t  dionite_model_part_mesh(int32_t meshId, DIModelVertex* outVertices,
+                                 int32_t maxVertices, uint32_t* outIndices,
+                                 int32_t maxIndices) DI_NOEXCEPT;
 
 // -- Procedural audio (WS9) ------------------------------------------------
 int32_t  dionite_audio_recipe_count(void) DI_NOEXCEPT;

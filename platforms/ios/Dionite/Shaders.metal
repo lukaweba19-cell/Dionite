@@ -51,10 +51,14 @@ struct Scene {
 #define FLAG_GROUND_UV 0x8u
 #define FLAG_SOFT_DISC 0x10u
 
+// 52-byte vertex: pos3, normal3, uv2, rgba4, emissive (generated models carry
+// baked colour + per-vertex emissive; primitives supply white + 0).
 struct VertexIn {
     float3 position [[attribute(0)]];
     float3 normal   [[attribute(1)]];
     float2 uv       [[attribute(2)]];
+    float4 colour   [[attribute(3)]];
+    float  emissive [[attribute(4)]];
 };
 
 struct VertexOut {
@@ -109,8 +113,8 @@ vertex VertexOut vertex_instanced(VertexIn in [[stage_in]],
     out.worldPos = world;
     out.normal = normal;
     out.uv = in.uv;
-    out.colour = float4(unpackRGB(inst.rgba), unpackAlpha(inst.rgba));
-    out.emissive = inst.emissive;
+    out.colour = in.colour * float4(unpackRGB(inst.rgba), unpackAlpha(inst.rgba));
+    out.emissive = in.emissive + inst.emissive;
     out.phase = inst.phase;
     out.flags = float(flags);
     out.texIndex = float(inst.pad0);

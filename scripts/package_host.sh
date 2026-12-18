@@ -41,6 +41,7 @@ $CXX -std=c++17 -O2 -g -Wall -Wextra -Werror -Wno-missing-field-initializers \
 mkdir -p dist/host/server dist/host/assets
 cp -R server/src server/migrations server/bench server/test server/package.json dist/host/server/
 cp -R assets/data dist/host/assets/
+cp -R assets/models dist/host/assets/
 
 TARBALL="dist/dionite-core-$OS-$ARCH.tar.gz"
 tar -czf "$TARBALL" -C dist host
@@ -65,6 +66,7 @@ manifest = {
         'dionite_bench': 'dist/host/bin/dionite_bench',
         'server_sources': 'dist/host/server',
         'content': 'dist/host/assets/data',
+        'models': 'dist/host/assets/models',
         'tarball': tarball,
     },
     'tarball_sha256': h.hexdigest(),

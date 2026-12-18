@@ -54,6 +54,7 @@
 #include "Lifestyle/Economy/CompendiumSystem.h"
 #include "UI/ActionCatalog.h"
 #include "Rendering/AssetFactory.h"
+#include "Rendering/ModelLibrary.h"
 #include "Progression/Levels/LevelSystem.h"
 #include "Progression/Classes/ClassRegistry.h"
 #include "Progression/Skills/LoadoutManager.h"
@@ -279,6 +280,9 @@ public:
     void setAssetSeed(uint32_t seed);
     int propCount() const { return (int)props_.size(); }
     const std::vector<PropInstance>& propInstances() const { return props_; }
+
+    // -- 3D model assets (assets/models) -------------------------------------
+    const models::Registry* models() const { return models_.get(); }
 
     // -- Action catalogue (WS8 UI contract) ----------------------------------
     struct ActionState {
@@ -610,6 +614,8 @@ private:
     progression::ResourceState resource_;
     progression::LevelSystem levelSys_;
     const progression::ClassDefinition* classDef_ = nullptr;
+
+    std::shared_ptr<const models::Registry> models_;
 
     combat::WeaponBase weapon_;
     combat::WeaponSystem weaponSys_;

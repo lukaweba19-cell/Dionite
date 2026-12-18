@@ -97,6 +97,7 @@ jobs:
           test -f dist/Dionite.ipa
           unzip -l dist/Dionite.ipa | grep -q 'Payload/Dionite.app/Dionite'
           unzip -l dist/Dionite.ipa | grep -q 'Payload/Dionite.app/assets/data/manifest.json'
+          unzip -l dist/Dionite.ipa | grep -q 'Payload/Dionite.app/assets/models/manifest.json'
           unzip -l dist/Dionite.ipa | grep -q 'Payload/Dionite.app/Assets.car'
           unzip -p dist/Dionite.ipa Payload/Dionite.app/Info.plist > dist/ipa-info.plist
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' dist/ipa-info.plist | grep -qx 'AppIcon'

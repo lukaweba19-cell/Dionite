@@ -165,6 +165,7 @@ void releaseOneFrameButtons() {
 
 // Compile-time ABI checks: the host indexes these arrays directly.
 static_assert(sizeof(DIInstance) == 64, "DIInstance must stay 64 bytes");
+static_assert(sizeof(DIModelVertex) == 52, "DIModelVertex must stay 52 bytes");
 static_assert(sizeof(DIHudAbility) == 40, "DIHudAbility layout changed");
 static_assert(DI_MAX_ABILITIES == 6, "ability bar is six slots");
 static_assert(offsetof(DIInstance, rgba) == 32, "DIInstance::rgba offset changed");
@@ -675,6 +676,81 @@ int32_t dionite_asset_mesh(int32_t index, uint32_t seed, int32_t lod,
         o.u = v.u;           o.v = v.v;
     }
     for (int32_t i = 0; i < idx; ++i) outIndices[i] = built.mesh.indices[(size_t)i];
+    return 1;
+}
+
+int32_t dionite_model_count(void) noexcept {
+    const auto* reg = g_rt ? g_rt->models() : nullptr;
+    return reg ? (int32_t)reg->models.size() : 0;
+}
+
+int32_t dionite_model_info(int32_t index, DIModelInfo* out) noexcept {
+    const auto* reg = g_rt ? g_rt->models() : nullptr;
+    if (!reg || !out || index < 0 || index >= (int32_t)reg->models.size()) return 0;
+    const auto& m = reg->models[(size_t)index];
+    std::memset(out, 0, sizeof(*out));
+    std::snprintf(out->id, sizeof(out->id), "%s", m.id.c_str());
+    std::snprintf(out->category, sizeof(out->category), "%s", m.category.c_str());
+    std::snprintf(out->file, sizeof(out->file), "%s", m.file.c_str());
+    out->index = index;
+    out->firstMeshId = m.firstMeshId;
+    out->partCount = (int32_t)m.parts.size();
+    out->vertexCount = m.vertexCount;
+    out->triangleCount = m.triangleCount;
+    out->minX = m.minX; out->minY = m.minY; out->minZ = m.minZ;
+    out->maxX = m.maxX; out->maxY = m.maxY; out->maxZ = m.maxZ;
+    return 1;
+}
+
+int32_t dionite_model_find(const char* id) noexcept {
+    const auto* reg = g_rt ? g_rt->models() : nullptr;
+    if (!reg || !id) return -1;
+    auto it = reg->byId.find(id);
+    return it == reg->byId.end() ? -1 : it->second;
+}
+
+int32_t dionite_model_part_count(void) noexcept {
+    const auto* reg = g_rt ? g_rt->models() : nullptr;
+    return reg ? reg->partCount : 0;
+}
+
+int32_t dionite_model_part_info(int32_t meshId, DIModelPartInfo* out) noexcept {
+    const auto* reg = g_rt ? g_rt->models() : nullptr;
+    if (!reg || !out || meshId < dionite::models::kMeshBase) return 0;
+    const auto* part = reg->partForMesh(meshId);
+    if (!part) return 0;
+    std::memset(out, 0, sizeof(*out));
+    out->meshId = meshId;
+    std::snprintf(out->name, sizeof(out->name), "%s", part->name.c_str());
+    std::snprintf(out->role, sizeof(out->role), "%s", part->role.c_str());
+    out->vertexCount = (int32_t)part->vertices.size();
+    out->indexCount = (int32_t)part->indices.size();
+    out->triangleCount = (int32_t)(part->indices.size() / 3u);
+    out->minX = part->minX; out->minY = part->minY; out->minZ = part->minZ;
+    out->maxX = part->maxX; out->maxY = part->maxY; out->maxZ = part->maxZ;
+    return 1;
+}
+
+int32_t dionite_model_part_mesh(int32_t meshId, DIModelVertex* outVertices,
+                                int32_t maxVertices, uint32_t* outIndices,
+                                int32_t maxIndices) noexcept {
+    const auto* reg = g_rt ? g_rt->models() : nullptr;
+    if (!reg || meshId < dionite::models::kMeshBase) return 0;
+    const auto* part = reg->partForMesh(meshId);
+    if (!part || !outVertices || !outIndices || maxVertices <= 0 || maxIndices <= 0) return 0;
+    const int32_t verts = (int32_t)part->vertices.size();
+    const int32_t idx = (int32_t)part->indices.size();
+    if (verts > maxVertices || idx > maxIndices) return -1;  // caller grows buffers
+    for (int32_t i = 0; i < verts; ++i) {
+        const auto& v = part->vertices[(size_t)i];
+        DIModelVertex& o = outVertices[i];
+        o.px = v.px; o.py = v.py; o.pz = v.pz;
+        o.nx = v.nx; o.ny = v.ny; o.nz = v.nz;
+        o.u = v.u;   o.v = v.v;
+        o.r = v.r;   o.g = v.g;   o.b = v.b;   o.a = v.a;
+        o.emissive = v.emissive;
+    }
+    for (int32_t i = 0; i < idx; ++i) outIndices[i] = part->indices[(size_t)i];
     return 1;
 }
 

@@ -3,9 +3,9 @@
 #
 # Each stage is also a script under scripts/ci/, so the exact commands CI runs
 # can be executed locally. A failure names its stage: lint, core, content,
-# integrity, content-volume, docs-counts, abi, sanitize, server, benchmark or
-# smoke. The unsigned iOS IPA builds in its own workflow (ios-ipa.yml) on a
-# macOS runner.
+# models, integrity, content-volume, docs-counts, abi, sanitize, server,
+# benchmark or smoke. The unsigned iOS IPA builds in its own workflow
+# (ios-ipa.yml) on a macOS runner.
 # ============================================================================
 name: CI
 
@@ -51,6 +51,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate content
         run: sh ./scripts/ci/content.sh
+
+  models:
+    name: 3D models (pipeline determinism + coverage)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check models
+        run: sh ./scripts/ci/models.sh
 
   integrity:
     name: WS12 orphan headers and stubs

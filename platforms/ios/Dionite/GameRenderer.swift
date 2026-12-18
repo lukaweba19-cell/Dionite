@@ -3,12 +3,15 @@
 //
 // Draws the per-frame `DIInstance` list produced by the C++ runtime. Six
 // primitive 3D meshes (quad, box, capsule, sphere, cone, cylinder) live in
-// static vertex buffers; the frame buffer of instances is bucketed by
-// (pass, mesh, surface texture) so each combination becomes a single instanced
-// draw call. Only those 3D meshes can be drawn: the retired sprite mesh id is
-// not in the table and is skipped. Surface art (assets/art) is loaded once as
-// MTLTextures: ground and wall textures are sampled with mirrored world-space
-// UVs. There is no sprite/billboard path.
+// static vertex buffers; generated model parts (mesh ids >= DI_MODEL_MESH_BASE
+// = 64) are pulled lazily from the C++ model library through the C ABI
+// (dionite_model_part_count / _part_info / _part_mesh) and cached in GPU
+// buffers. The frame buffer of instances is bucketed by (pass, mesh, surface
+// texture) so each combination becomes a single instanced draw call. Mesh ids
+// 6..63 are reserved and skipped, so the retired sprite mesh id is never drawn.
+// Surface art (assets/art) is loaded once as MTLTextures: ground and wall
+// textures are sampled with mirrored world-space UVs. There is no
+// sprite/billboard path.
 //
 // SceneUniforms must match `struct Scene` in Shaders.metal (144 bytes).
 // ============================================================================
@@ -32,7 +35,8 @@ struct SceneUniforms {
 private typealias MeshData = (vertices: [Float], indices: [UInt16])
 
 enum MeshFactory {
-    static let vertexStride = 8 // pos3 + normal3 + uv2
+    /// pos3 + normal3 + uv2 + colour4 + emissive (52 bytes, matches DIModelVertex)
+    static let vertexStride = 13
 
     private static func lathe(
         _ profile: [(radius: Float, y: Float, nRadius: Float, nY: Float)],
@@ -56,7 +60,7 @@ enum MeshFactory {
                 let length = (nx * nx + ny * ny + nz * nz).squareRoot()
                 if length > 1e-5 { nx /= length; ny /= length; nz /= length }
                 vertices += [point.radius * cosine, point.y, point.radius * sine,
-                             nx, ny, nz, t, v]
+                             nx, ny, nz, t, v, 1, 1, 1, 1, 0]
             }
         }
 
@@ -75,14 +79,15 @@ enum MeshFactory {
 
     private static func disc(centerY: Float, radius: Float, normalY: Float,
                              segments: Int) -> MeshData {
-        var vertices: [Float] = [0, centerY, 0, 0, normalY, 0, 0.5, 0.5]
+        var vertices: [Float] = [0, centerY, 0, 0, normalY, 0, 0.5, 0.5, 1, 1, 1, 1, 0]
         var indices: [UInt16] = []
         for segment in 0...segments {
             let theta = Float(segment) / Float(segments) * 2.0 * Float.pi
             let cosine = cos(theta)
             let sine = sin(theta)
             vertices += [radius * cosine, centerY, radius * sine,
-                         0, normalY, 0, 0.5 + 0.5 * cosine, 0.5 + 0.5 * sine]
+                         0, normalY, 0, 0.5 + 0.5 * cosine, 0.5 + 0.5 * sine,
+                         1, 1, 1, 1, 0]
         }
         for segment in 0..<segments {
             let first = UInt16(segment + 1)
@@ -105,10 +110,10 @@ enum MeshFactory {
 
     fileprivate static func quad() -> MeshData {
         let vertices: [Float] = [
-            -0.5, 0, -0.5, 0, 1, 0, 0, 0,
-             0.5, 0, -0.5, 0, 1, 0, 1, 0,
-             0.5, 0, 0.5, 0, 1, 0, 1, 1,
-            -0.5, 0, 0.5, 0, 1, 0, 0, 1
+            -0.5, 0, -0.5, 0, 1, 0, 0, 0, 1, 1, 1, 1, 0,
+             0.5, 0, -0.5, 0, 1, 0, 1, 0, 1, 1, 1, 1, 0,
+             0.5, 0, 0.5, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0,
+            -0.5, 0, 0.5, 0, 1, 0, 0, 1, 1, 1, 1, 1, 0
         ]
         let indices: [UInt16] = [0, 1, 2, 0, 2, 3]
         return (vertices, indices)
@@ -137,7 +142,8 @@ enum MeshFactory {
             let base = UInt16(vertices.count / vertexStride)
             for (corner, uv) in zip(face.corners, uvs) {
                 vertices += [corner.x, corner.y, corner.z,
-                             face.normal.x, face.normal.y, face.normal.z, uv.x, uv.y]
+                             face.normal.x, face.normal.y, face.normal.z, uv.x, uv.y,
+                             1, 1, 1, 1, 0]
             }
             indices += [base, base + 1, base + 2, base, base + 2, base + 3]
         }
@@ -196,8 +202,10 @@ enum MeshFactory {
 
 final class GameRenderer {
     /// The six 3D mesh primitives: quad, box, capsule, sphere, cone, cylinder.
-    /// Mesh id 6 (the retired sprite id) is not in this table and is skipped.
+    /// Mesh id 6 (the retired sprite id) and ids 7..63 are reserved and skipped.
+    /// Model part meshes start at meshBase (DI_MODEL_MESH_BASE in Snapshot.h).
     static let meshCount = 6
+    static let meshBase = 64
     static let maxInstances = 24_000
 
     /// Surface-atlas order; texture indices in DIInstance.pad0 match this table
@@ -215,15 +223,19 @@ final class GameRenderer {
         let indexCount: Int
     }
 
-    private let meshes: [Mesh]
+    private let device: MTLDevice
+    private var primitiveMeshes: [Mesh] = []
     private let pipelines: [MTLRenderPipelineState]
     private let depthWriteState: MTLDepthStencilState
     private let depthReadState: MTLDepthStencilState
-    private let instanceBuffers: [MTLBuffer]
+    private var instanceBuffers: [MTLBuffer] = []
     private let textures: [MTLTexture?]
     private let whiteTexture: MTLTexture
     private let artSampler: MTLSamplerState
     private var bufferCursor = 0
+    // Generated model part meshes, pulled from the C++ model library lazily.
+    private var modelPartCount = 0
+    private var modelMeshes: [Int: Mesh] = [:]
 
     init?(device: MTLDevice, pixelFormat: MTLPixelFormat, depthFormat: MTLPixelFormat) {
         guard let library = device.makeDefaultLibrary(),
@@ -231,6 +243,8 @@ final class GameRenderer {
               let fragmentFunction = library.makeFunction(name: "fragment_instanced") else {
             return nil
         }
+
+        self.device = device
 
         let descriptor = MTLVertexDescriptor()
         descriptor.attributes[0].format = .float3
@@ -242,6 +256,12 @@ final class GameRenderer {
         descriptor.attributes[2].format = .float2
         descriptor.attributes[2].offset = 24
         descriptor.attributes[2].bufferIndex = 0
+        descriptor.attributes[3].format = .float4
+        descriptor.attributes[3].offset = 32
+        descriptor.attributes[3].bufferIndex = 0
+        descriptor.attributes[4].format = .float
+        descriptor.attributes[4].offset = 48
+        descriptor.attributes[4].bufferIndex = 0
         descriptor.layouts[0].stride = MeshFactory.vertexStride * 4
         descriptor.layouts[0].stepFunction = .perVertex
 
@@ -307,7 +327,7 @@ final class GameRenderer {
                                     indexBuffer: indexBuffer,
                                     indexCount: data.indices.count))
         }
-        meshes = builtMeshes
+        primitiveMeshes = builtMeshes
 
         // Load the individually painted art assets bundled under assets/art.
         let artRoot = Bundle.main.resourceURL?.appendingPathComponent("assets/art")
@@ -350,19 +370,11 @@ final class GameRenderer {
         }
         artSampler = sampler
 
-        // Room for per-(pass, mesh, texture) aligned buckets.
-        let bucketCount = 3 * GameRenderer.meshCount * GameRenderer.textureSlotCount
-        let capacity = GameRenderer.maxInstances * MemoryLayout<DIInstance>.stride
-                     + bucketCount * 256 + 4_096
-        var buffers: [MTLBuffer] = []
-        for _ in 0..<3 {
-            guard let buffer = device.makeBuffer(length: capacity,
-                                                 options: .storageModeShared) else {
-                return nil
-            }
-            buffers.append(buffer)
-        }
-        instanceBuffers = buffers
+        // Initial room for per-(pass, mesh, texture) aligned buckets; the
+        // buffers grow on demand when model part meshes are added.
+        guard ensureInstanceBuffers(required: GameRenderer.maxInstances * MemoryLayout<DIInstance>.stride
+                                    + 3 * GameRenderer.meshBase * GameRenderer.textureSlotCount * 256
+                                    + 65_536) else { return nil }
     }
 
     private static func bucketKey(mesh: Int, texture: Int) -> Int {
@@ -370,9 +382,89 @@ final class GameRenderer {
         return mesh * textureSlotCount + slot
     }
 
+    private func ensureInstanceBuffers(required: Int) -> Bool {
+        if let first = instanceBuffers.first, first.length >= required { return true }
+        let length = required + 65_536
+        var rebuilt: [MTLBuffer] = []
+        for _ in 0..<3 {
+            guard let buffer = device.makeBuffer(length: length,
+                                                 options: .storageModeShared) else {
+                return false
+            }
+            rebuilt.append(buffer)
+        }
+        instanceBuffers = rebuilt
+        bufferCursor = 0
+        return true
+    }
+
+    /// Refreshes the model part table when the runtime boots a new library.
+    private func syncModelMeshes() {
+        let partCount = max(0, Int(dionite_model_part_count()))
+        if partCount != modelPartCount {
+            modelPartCount = partCount
+            modelMeshes.removeAll(keepingCapacity: true)
+        }
+    }
+
+    /// Returns the GPU mesh for a DIInstance mesh id: primitives 0..5 come from
+    /// the static table; model part meshes (>= 64) are pulled through the C ABI
+    /// on first use and cached.
+    private func mesh(forMeshId meshId: Int) -> Mesh? {
+        if meshId < 0 { return nil }
+        if meshId < GameRenderer.meshCount {
+            return meshId < primitiveMeshes.count ? primitiveMeshes[meshId] : nil
+        }
+        guard meshId >= GameRenderer.meshBase,
+              meshId < GameRenderer.meshBase + modelPartCount else { return nil }
+        if let cached = modelMeshes[meshId] { return cached }
+        guard let built = loadModelMesh(meshId) else { return nil }
+        modelMeshes[meshId] = built
+        return built
+    }
+
+    private func loadModelMesh(_ meshId: Int) -> Mesh? {
+        var info = DIModelPartInfo()
+        guard dionite_model_part_info(Int32(meshId), &info) == 1 else { return nil }
+        let vertexCount = Int(info.vertexCount)
+        let indexCount = Int(info.indexCount)
+        guard vertexCount > 0, indexCount > 0, vertexCount <= 65_536 else { return nil }
+        var vertices = [DIModelVertex](repeating: DIModelVertex(), count: vertexCount)
+        var indices = [UInt32](repeating: 0, count: indexCount)
+        let status = vertices.withUnsafeMutableBufferPointer { vp in
+            indices.withUnsafeMutableBufferPointer { ip in
+                dionite_model_part_mesh(Int32(meshId), vp.baseAddress, Int32(vertexCount),
+                                        ip.baseAddress, Int32(indexCount))
+            }
+        }
+        guard status == 1 else { return nil }
+        var floats: [Float] = []
+        floats.reserveCapacity(vertexCount * MeshFactory.vertexStride)
+        for v in vertices {
+            floats.append(v.px); floats.append(v.py); floats.append(v.pz)
+            floats.append(v.nx); floats.append(v.ny); floats.append(v.nz)
+            floats.append(v.u); floats.append(v.v)
+            floats.append(v.r); floats.append(v.g); floats.append(v.b); floats.append(v.a)
+            floats.append(v.emissive)
+        }
+        var shorts: [UInt16] = []
+        shorts.reserveCapacity(indexCount)
+        for i in indices { shorts.append(UInt16(truncatingIfNeeded: i)) }
+        guard let vertexBuffer = device.makeBuffer(bytes: floats,
+                                                   length: floats.count * 4,
+                                                   options: .storageModeShared),
+              let indexBuffer = device.makeBuffer(bytes: shorts,
+                                                  length: shorts.count * 2,
+                                                  options: .storageModeShared) else {
+            return nil
+        }
+        return Mesh(vertexBuffer: vertexBuffer, indexBuffer: indexBuffer,
+                    indexCount: indexCount)
+    }
+
     /// Buckets the instance list by pass, mesh and surface texture, then issues
-    /// the instanced draws with the matching texture bound. Only the six 3D
-    /// meshes in `meshes` can be drawn; any other mesh id is skipped.
+    /// the instanced draws with the matching texture bound. Primitives 0..5 and
+    /// model part meshes >= 64 can be drawn; reserved ids 6..63 are skipped.
     func encode(_ encoder: MTLRenderCommandEncoder,
                 scene: inout SceneUniforms,
                 instances: UnsafePointer<DIInstance>?,
@@ -382,19 +474,21 @@ final class GameRenderer {
             return
         }
 
+        syncModelMeshes()
+        let slots = GameRenderer.meshBase + modelPartCount
         let ranges: [(start: Int, end: Int)] = [
             (0, Int(opaque)),
             (Int(opaque), Int(opaque + translucent)),
             (Int(opaque + translucent), total)
         ]
 
-        let keyCount = GameRenderer.meshCount * GameRenderer.textureSlotCount
+        let keyCount = slots * GameRenderer.textureSlotCount
         var counts = [[Int]](repeating: [Int](repeating: 0, count: keyCount), count: 3)
         for pass in 0..<3 {
             for index in ranges[pass].start..<ranges[pass].end {
-                let mesh = Int(instances[index].mesh)
-                guard mesh >= 0, mesh < GameRenderer.meshCount else { continue }
-                let key = GameRenderer.bucketKey(mesh: mesh, texture: Int(instances[index].pad0))
+                let meshId = Int(instances[index].mesh)
+                guard mesh(forMeshId: meshId) != nil else { continue }
+                let key = GameRenderer.bucketKey(mesh: meshId, texture: Int(instances[index].pad0))
                 counts[pass][key] += 1
             }
         }
@@ -410,7 +504,7 @@ final class GameRenderer {
                 cursor = aligned + counts[pass][key] * MemoryLayout<DIInstance>.stride
             }
         }
-        guard cursor <= instanceBuffers[0].length else { return }
+        guard ensureInstanceBuffers(required: cursor) else { return }
 
         let buffer = instanceBuffers[bufferCursor]
         bufferCursor = (bufferCursor + 1) % instanceBuffers.count
@@ -419,9 +513,9 @@ final class GameRenderer {
         var writeCursor = offsets
         for pass in 0..<3 {
             for index in ranges[pass].start..<ranges[pass].end {
-                let mesh = Int(instances[index].mesh)
-                guard mesh >= 0, mesh < GameRenderer.meshCount else { continue }
-                let key = GameRenderer.bucketKey(mesh: mesh, texture: Int(instances[index].pad0))
+                let meshId = Int(instances[index].mesh)
+                guard mesh(forMeshId: meshId) != nil else { continue }
+                let key = GameRenderer.bucketKey(mesh: meshId, texture: Int(instances[index].pad0))
                 destination[writeCursor[pass][key] / MemoryLayout<DIInstance>.stride] =
                     instances[index]
                 writeCursor[pass][key] += MemoryLayout<DIInstance>.stride
@@ -443,9 +537,9 @@ final class GameRenderer {
             for key in 0..<keyCount {
                 let count = counts[pass][key]
                 if count == 0 { continue }
-                let mesh = key / GameRenderer.textureSlotCount
+                let meshId = key / GameRenderer.textureSlotCount
                 let texture = key % GameRenderer.textureSlotCount
-                let target = meshes[mesh]
+                guard let target = mesh(forMeshId: meshId) else { continue }
                 encoder.setVertexBuffer(target.vertexBuffer, offset: 0, index: 0)
                 encoder.setVertexBuffer(buffer, offset: offsets[pass][key], index: 1)
                 if let art = textures[texture] {

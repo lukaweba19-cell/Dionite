@@ -147,14 +147,145 @@ void pushPart(std::vector<DIInstance>& out, float x, float y, float z, float yaw
                          yaw, sx, sy, sz, rgba, emissive, mesh, flags));
 }
 
-// Articulated 3D figure (humanoid or quadruped beast) with walk, attack, cast
-// and tool-swing animation. `walkPhase` advances with distance walked; the
-// three action inputs are 0..1 pulses eased by the caller.
-void pushFigure(std::vector<DIInstance>& out, const math::Vec3& pos, float yaw,
-                const FigurePalette& pal, float scale,
-                float walkPhase, float walkBlend, float attack, float cast,
-                float swing, int weaponKind, int toolFamily,
-                uint32_t weaponColor) {
+// ---------------------------------------------------------------------------
+// Model-backed rendering helpers.
+// Every content entity resolves to a generated model part mesh (mesh id
+// DI_MODEL_MESH_BASE + index in the registry). Characters are articulated by
+// placing each model part at its rig pivot with the walk/attack/cast/swing
+// offsets; the primitive builders below stay as a documented fallback for
+// models that are not present (boot fails before that can happen for content).
+// ---------------------------------------------------------------------------
+int modelMeshId(const models::Registry* reg, const std::string& modelId, const char* role) {
+    return reg ? reg->meshIdFor(modelId, role) : -1;
+}
+
+void pushModelMesh(std::vector<DIInstance>& out, int meshId,
+                   float x, float y, float z, float yaw,
+                   float sx, float sy, float sz, float emissiveAdd = 0.f,
+                   uint32_t tint = 0xFFFFFFFFu, float phase = 0.f) {
+    if (meshId < models::kMeshBase) return;
+    out.push_back(mkInst(x, y, z, yaw, sx, sy, sz, tint, emissiveAdd,
+                         (uint32_t)meshId, 0u, phase));
+}
+
+void pushModelLocal(std::vector<DIInstance>& out, int meshId,
+                    float x, float y, float z, float yaw,
+                    float lx, float ly, float lz,
+                    float sx, float sy, float sz, float emissiveAdd = 0.f,
+                    uint32_t tint = 0xFFFFFFFFu, float phase = 0.f) {
+    const float c = std::cos(yaw), s = std::sin(yaw);
+    pushModelMesh(out, meshId, x + lx * c + lz * s, y + ly, z - lx * s + lz * c,
+                  yaw, sx, sy, sz, emissiveAdd, tint, phase);
+}
+
+// Emits a model-backed humanoid or beast figure. Returns false when the
+// model or one of its rig parts is absent so the caller can use the fallback.
+bool pushFigureModel(std::vector<DIInstance>& out, const models::Registry* reg,
+                     const math::Vec3& pos, float yaw, float scale,
+                     float walkPhase, float walkBlend, float attack, float cast,
+                     float swing, bool quadruped, const std::string& modelId,
+                     const std::string& heldId, float flash) {
+    if (!reg || modelId.empty()) return false;
+    const float s = scale;
+    const float stride = std::sin(walkPhase) * walkBlend;
+    const float bob = std::fabs(std::sin(walkPhase)) * 0.045f * s * walkBlend;
+    const float x = pos.x, y = pos.y, z = pos.z;
+    if (quadruped) {
+        const int torso = modelMeshId(reg, modelId, "torso");
+        const int head = modelMeshId(reg, modelId, "head");
+        const int legL = modelMeshId(reg, modelId, "leg_l");
+        const int legR = modelMeshId(reg, modelId, "leg_r");
+        const int legBL = modelMeshId(reg, modelId, "leg_bl");
+        const int legBR = modelMeshId(reg, modelId, "leg_br");
+        if (torso < 0 || head < 0 || legL < 0 || legR < 0 || legBL < 0 || legBR < 0) {
+            return false;
+        }
+        pushModelLocal(out, torso, x, y, z, yaw, 0.f, 0.74f * s + bob, 0.f,
+                       s, s, s, flash);
+        pushModelLocal(out, head, x, y, z, yaw, 0.f, 0.86f * s + bob, 0.52f * s,
+                       s, s, s, flash);
+        const int legs[4] = { legL, legR, legBL, legBR };
+        const float legX[4] = { -0.20f, 0.20f, -0.20f, 0.20f };
+        const float legZ[4] = { 0.34f, 0.34f, -0.36f, -0.36f };
+        const float sign[4] = { 1.f, -1.f, -1.f, 1.f };
+        for (int i = 0; i < 4; ++i) {
+            const float off = stride * 0.16f * sign[i];
+            const float lift = std::max(0.f, std::sin(walkPhase +
+                (sign[i] > 0.f ? 0.f : 3.14159f))) * 0.10f * walkBlend;
+            pushModelLocal(out, legs[i], x, y, z, yaw, legX[i] * s, 0.52f * s + lift,
+                           (legZ[i] + off) * s, s, s, s, flash);
+        }
+        if (attack > 0.f) {
+            pushPart(out, x, y + bob, z, yaw, 0.f, 0.92f * s, 0.92f * s + attack * 0.25f * s,
+                     0.30f * s, 0.30f * s, 0.30f * s, rgb(255, 120, 220), 0.8f,
+                     DI_MESH_SPHERE, DI_FLAG_UNLIT);
+        }
+        return true;
+    }
+    const int torso = modelMeshId(reg, modelId, "torso");
+    const int head = modelMeshId(reg, modelId, "head");
+    const int armL = modelMeshId(reg, modelId, "arm_l");
+    const int armR = modelMeshId(reg, modelId, "arm_r");
+    const int legL = modelMeshId(reg, modelId, "leg_l");
+    const int legR = modelMeshId(reg, modelId, "leg_r");
+    if (torso < 0 || head < 0 || armL < 0 || armR < 0 || legL < 0 || legR < 0) {
+        return false;
+    }
+    const float legFwd[2] = { stride * 0.20f * s, -stride * 0.20f * s };
+    const float legLift[2] = { std::max(0.f, stride) * 0.12f * s,
+                               std::max(0.f, -stride) * 0.12f * s };
+    pushModelLocal(out, legL, x, y, z, yaw, -0.17f * s, 0.80f * s + legLift[0],
+                   legFwd[0], s, s, s, flash);
+    pushModelLocal(out, legR, x, y, z, yaw, 0.17f * s, 0.80f * s + legLift[1],
+                   legFwd[1], s, s, s, flash);
+    pushModelLocal(out, torso, x, y, z, yaw, 0.f, 0.74f * s + bob, 0.f,
+                   s, s, s, flash);
+    pushModelLocal(out, head, x, y, z, yaw, 0.f, 1.36f * s + bob, 0.f,
+                   s, s, s, flash);
+    float handX = 0.f, handY = 0.f, handZ = 0.f;
+    for (int i = 0; i < 2; ++i) {
+        const float side = i == 0 ? -1.f : 1.f;
+        const bool right = i == 1;
+        float armZ = -stride * 0.18f * s * (side < 0.f ? 1.f : -1.f);
+        float armY = 1.28f * s + bob;
+        float armX = side * 0.42f * s;
+        if (right) armZ += attack * 0.36f * s + swing * 0.32f * s;
+        else       armZ -= attack * 0.10f * s;
+        if (cast > 0.f) {
+            armY += cast * 0.34f * s;
+            armX += side * cast * 0.10f * s;
+            armZ += cast * 0.20f * s;
+        }
+        if (right && swing > 0.f) armY += std::sin(swing * 3.14159f) * 0.22f * s;
+        pushModelLocal(out, right ? armR : armL, x, y, z, yaw, armX, armY, armZ,
+                       s, s, s, flash);
+        if (right) {
+            handX = armX + 0.02f * s;
+            handY = armY - 0.58f * s;
+            handZ = armZ;
+        }
+    }
+    if (cast > 0.f) {
+        const float orb = 0.20f + 0.32f * cast;
+        pushPart(out, x, y, z, yaw, 0.f, 1.52f * s + bob + cast * 0.34f * s, 0.46f * s,
+                 orb * s, orb * s, orb * s, rgb(255, 226, 150), 0.95f,
+                 DI_MESH_SPHERE, DI_FLAG_UNLIT);
+    }
+    if (!heldId.empty()) {
+        const int held = modelMeshId(reg, heldId, "main");
+        if (held >= 0) {
+            pushModelLocal(out, held, x, y, z, yaw, handX, handY, handZ,
+                           s * 0.92f, s * 0.92f, s * 0.92f, flash * 0.5f);
+        }
+    }
+    return true;
+}
+
+void pushFigurePrimitive(std::vector<DIInstance>& out, const math::Vec3& pos, float yaw,
+                         const FigurePalette& pal, float scale,
+                         float walkPhase, float walkBlend, float attack, float cast,
+                         float swing, int weaponKind, int toolFamily,
+                         uint32_t weaponColor) {
     const float s = scale;
     const float stride = std::sin(walkPhase) * walkBlend;
     const float bob = std::fabs(std::sin(walkPhase)) * 0.045f * s * walkBlend;
@@ -340,8 +471,31 @@ void pushFigure(std::vector<DIInstance>& out, const math::Vec3& pos, float yaw,
     }
 }
 
-void pushTree3D(std::vector<DIInstance>& out, float x, float y, float z, float s,
+// Model-backed figure dispatcher: uses the generated model parts for the
+// entity and falls back to the primitive figure only when no model exists.
+void pushFigure(std::vector<DIInstance>& out, const models::Registry* reg,
+                const std::string& modelId, const std::string& heldId,
+                const math::Vec3& pos, float yaw,
+                const FigurePalette& pal, float scale,
+                float walkPhase, float walkBlend, float attack, float cast,
+                float swing, int weaponKind, int toolFamily,
+                uint32_t weaponColor, float flash = 0.f) {
+    if (pushFigureModel(out, reg, pos, yaw, scale, walkPhase, walkBlend,
+                        attack, cast, swing, pal.quadruped, modelId, heldId, flash)) {
+        return;
+    }
+    pushFigurePrimitive(out, pos, yaw, pal, scale, walkPhase, walkBlend,
+                        attack, cast, swing, weaponKind, toolFamily, weaponColor);
+}
+
+void pushTree3D(std::vector<DIInstance>& out, const models::Registry* reg,
+                float x, float y, float z, float s,
                 uint32_t trunk, uint32_t leafA, uint32_t leafB, float phase) {
+    const int mid = modelMeshId(reg, "prop:pine", "main");
+    if (mid >= 0) {
+        pushModelMesh(out, mid, x, y, z, phase, s, s, s, 0.f, 0xFFFFFFFFu, phase);
+        return;
+    }
     pushPart(out, x, y, z, phase, 0.f, 0.f, 0.f,
              0.24f * s, 1.25f * s, 0.24f * s, trunk, 0.f, DI_MESH_CYLINDER);
     pushPart(out, x, y, z, phase, 0.f, 0.88f * s, 0.f,
@@ -352,8 +506,13 @@ void pushTree3D(std::vector<DIInstance>& out, float x, float y, float z, float s
              0.74f * s, 1.05f * s, 0.74f * s, leafA, 0.f, DI_MESH_CONE);
 }
 
-void pushBoulder3D(std::vector<DIInstance>& out, float x, float y, float z,
-                   float s, uint32_t col, float phase) {
+void pushBoulder3D(std::vector<DIInstance>& out, const models::Registry* reg,
+                   float x, float y, float z, float s, uint32_t col, float phase) {
+    const int mid = modelMeshId(reg, "prop:boulder", "main");
+    if (mid >= 0) {
+        pushModelMesh(out, mid, x, y, z, phase, s, s, s, 0.f, 0xFFFFFFFFu, phase);
+        return;
+    }
     pushPart(out, x, y, z, phase, 0.f, 0.42f * s, 0.f,
              0.95f * s, 0.84f * s, 0.88f * s, col, 0.f, DI_MESH_SPHERE);
     pushPart(out, x, y, z, phase, 0.36f * s, 0.24f * s, 0.16f * s,
@@ -362,8 +521,13 @@ void pushBoulder3D(std::vector<DIInstance>& out, float x, float y, float z,
              0.48f * s, 0.42f * s, 0.46f * s, shade(col, 1.08f), 0.f, DI_MESH_SPHERE);
 }
 
-void pushCrystal3D(std::vector<DIInstance>& out, float x, float y, float z,
-                   float s, uint32_t col, float emissive, float phase) {
+void pushCrystal3D(std::vector<DIInstance>& out, const models::Registry* reg,
+                   float x, float y, float z, float s, uint32_t col, float emissive, float phase) {
+    const int mid = modelMeshId(reg, "prop:crystal_cluster", "main");
+    if (mid >= 0) {
+        pushModelMesh(out, mid, x, y, z, phase, s, s, s, emissive * 0.4f, 0xFFFFFFFFu, phase);
+        return;
+    }
     pushPart(out, x, y, z, phase, 0.f, 0.f, 0.f,
              0.42f * s, 1.20f * s, 0.42f * s, col, emissive * 0.5f, DI_MESH_CONE);
     pushPart(out, x, y, z, phase, 0.26f * s, 0.f, 0.12f * s,
@@ -372,16 +536,27 @@ void pushCrystal3D(std::vector<DIInstance>& out, float x, float y, float z,
              0.24f * s, 0.62f * s, 0.24f * s, shade(col, 1.1f), emissive * 0.5f, DI_MESH_CONE);
 }
 
-void pushGlowcap3D(std::vector<DIInstance>& out, float x, float y, float z,
-                   float s, uint32_t col, float emissive, float phase) {
+void pushGlowcap3D(std::vector<DIInstance>& out, const models::Registry* reg,
+                   float x, float y, float z, float s, uint32_t col, float emissive, float phase) {
+    const int mid = modelMeshId(reg, "prop:glowcap", "main");
+    if (mid >= 0) {
+        pushModelMesh(out, mid, x, y, z, phase, s, s, s, emissive * 0.4f, 0xFFFFFFFFu, phase);
+        return;
+    }
     pushPart(out, x, y, z, phase, 0.f, 0.f, 0.f,
              0.16f * s, 0.46f * s, 0.16f * s, rgb(214, 204, 176), 0.f, DI_MESH_CYLINDER);
     pushPart(out, x, y, z, phase, 0.f, 0.46f * s, 0.f,
              0.62f * s, 0.34f * s, 0.62f * s, col, emissive, DI_MESH_SPHERE);
 }
 
-void pushPillar3D(std::vector<DIInstance>& out, float x, float y, float z,
+void pushPillar3D(std::vector<DIInstance>& out, const models::Registry* reg,
+                  float x, float y, float z,
                   float w, float h, uint32_t col, uint32_t trim, float phase = 0.f) {
+    const int mid = modelMeshId(reg, "prop:pillar", "main");
+    if (mid >= 0) {
+        pushModelMesh(out, mid, x, y, z, phase, w / 0.95f, h / 2.1f, w / 0.95f, 0.f, 0xFFFFFFFFu, phase);
+        return;
+    }
     pushPart(out, x, y, z, phase, 0.f, 0.f, 0.f,
              w * 1.35f, 0.22f, w * 1.35f, shade(col, 0.82f), 0.f, DI_MESH_BOX);
     pushPart(out, x, y, z, phase, 0.f, 0.20f, 0.f,
@@ -391,11 +566,17 @@ void pushPillar3D(std::vector<DIInstance>& out, float x, float y, float z,
 }
 
 void pushBrazier3D(std::vector<DIInstance>& opaque, std::vector<DIInstance>& add,
+                   const models::Registry* reg,
                    float x, float y, float z, float s, uint32_t trim, float phase) {
-    pushPart(opaque, x, y, z, phase, 0.f, 0.f, 0.f,
-             0.30f * s, 0.86f * s, 0.30f * s, rgb(58, 52, 48), 0.f, DI_MESH_CYLINDER);
-    pushPart(opaque, x, y, z, phase, 0.f, 0.80f * s, 0.f,
-             0.66f * s, 0.30f * s, 0.66f * s, trim, 0.25f, DI_MESH_SPHERE);
+    const int mid = modelMeshId(reg, "prop:brazier", "main");
+    if (mid >= 0) {
+        pushModelMesh(opaque, mid, x, y, z, phase, s, s, s, 0.2f, 0xFFFFFFFFu, phase);
+    } else {
+        pushPart(opaque, x, y, z, phase, 0.f, 0.f, 0.f,
+                 0.30f * s, 0.86f * s, 0.30f * s, rgb(58, 52, 48), 0.f, DI_MESH_CYLINDER);
+        pushPart(opaque, x, y, z, phase, 0.f, 0.80f * s, 0.f,
+                 0.66f * s, 0.30f * s, 0.66f * s, trim, 0.25f, DI_MESH_SPHERE);
+    }
     const float flick = 0.86f + 0.14f * std::sin(phase);
     pushPart(add, x, y, z, phase, 0.f, 0.94f * s, 0.f,
              0.40f * s, 0.72f * s * flick, 0.40f * s,
@@ -406,28 +587,48 @@ void pushBrazier3D(std::vector<DIInstance>& opaque, std::vector<DIInstance>& add
 }
 
 void pushShrine3D(std::vector<DIInstance>& opaque, std::vector<DIInstance>& add,
+                  const models::Registry* reg,
                   float x, float y, float z, uint32_t tint, uint32_t glow, float phase) {
+    const int shrineMesh = modelMeshId(reg, "prop:shrine", "main");
+    if (shrineMesh >= 0) {
+        pushModelMesh(opaque, shrineMesh, x, y, z, 0.f, 1.f, 1.f, 1.f, 0.f,
+                      0xFFFFFFFFu, phase);
+    } else {
     const uint32_t stone = shade(rgb(136, 130, 120), 0.9f);
     pushPart(opaque, x, y, z, 0.f, 0.f, 0.f, 0.f, 2.0f, 0.24f, 1.3f, shade(stone, 0.82f), 0.f, DI_MESH_BOX);
     pushPart(opaque, x, y, z, 0.f, -0.72f, 0.22f, 0.f, 0.34f, 1.55f, 0.34f, stone, 0.f, DI_MESH_CYLINDER);
     pushPart(opaque, x, y, z, 0.f, 0.72f, 0.22f, 0.f, 0.34f, 1.55f, 0.34f, stone, 0.f, DI_MESH_CYLINDER);
     pushPart(opaque, x, y, z, 0.f, 0.f, 1.74f, 0.f, 2.05f, 0.28f, 1.35f, tint, 0.04f, DI_MESH_BOX);
     pushPart(opaque, x, y, z, 0.f, 0.f, 2.0f, 0.f, 0.9f, 0.5f, 0.9f, shade(stone, 0.75f), 0.f, DI_MESH_CONE);
+    }
     pushPart(add, x, y, z, 0.f, 0.f, 1.20f, 0.f, 0.44f, 0.44f, 0.44f,
              withAlpha(glow, 210), 0.85f, DI_MESH_SPHERE, DI_FLAG_UNLIT);
     (void)phase;
 }
 
-void pushBanner3D(std::vector<DIInstance>& opaque, float x, float y, float z,
+void pushBanner3D(std::vector<DIInstance>& opaque, const models::Registry* reg,
+                  float x, float y, float z,
                   uint32_t tint, uint32_t glow, float phase) {
+    const int mid = modelMeshId(reg, "prop:banner", "main");
+    if (mid >= 0) {
+        pushModelMesh(opaque, mid, x, y, z, 0.f, 1.f, 1.f, 1.f, 0.f, 0xFFFFFFFFu, phase);
+        return;
+    }
     pushPart(opaque, x, y, z, 0.f, 0.f, 0.f, 0.f, 0.12f, 2.5f, 0.12f, rgb(96, 76, 54), 0.f, DI_MESH_CYLINDER);
     pushPart(opaque, x, y, z, 0.f, 0.36f, 1.25f, 0.f, 0.66f, 1.05f, 0.07f, tint, 0.03f, DI_MESH_BOX);
-    pushPart(opaque, x, y, z, 0.f, 0.36f, 1.55f, 0.05f, 0.30f, 0.30f, 0.05f, glow, 0.5f, DI_MESH_BOX);
+    pushPart(opaque, x, 0.f + y, z, 0.f, 0.36f, 1.55f, 0.05f, 0.30f, 0.30f, 0.05f, glow, 0.5f, DI_MESH_BOX);
     pushPart(opaque, x, y, z, phase, 0.f, 2.5f, 0.f, 0.22f, 0.22f, 0.22f, glow, 0.4f, DI_MESH_SPHERE);
 }
 
-void pushChest3D(std::vector<DIInstance>& opaque, float x, float y, float z,
+void pushChest3D(std::vector<DIInstance>& opaque, const models::Registry* reg,
+                 float x, float y, float z,
                  uint32_t tint, bool opened, float phase) {
+    const int mid = modelMeshId(reg, "prop:chest", "main");
+    if (mid >= 0) {
+        const uint32_t t = (tint & 0x00FFFFFFu) ? tint : 0xFFFFFFFFu;
+        pushModelMesh(opaque, mid, x, y, z, 0.f, 1.f, 1.f, 1.f, 0.f, t, phase);
+        return;
+    }
     const uint32_t wood = shade(rgb(122, 88, 52), 1.f);
     const uint32_t band = rgb(196, 158, 74);
     pushPart(opaque, x, y, z, 0.f, 0.f, 0.f, 0.f, 1.0f, 0.56f, 0.68f, wood, 0.02f, DI_MESH_BOX);
@@ -443,12 +644,18 @@ void pushChest3D(std::vector<DIInstance>& opaque, float x, float y, float z,
 }
 
 void pushPortal3D(std::vector<DIInstance>& opaque, std::vector<DIInstance>& add,
+                  const models::Registry* reg,
                   float x, float y, float z, float baseY, uint32_t tint, uint32_t c, float phase) {
+    const int archMesh = modelMeshId(reg, "prop:portal", "main");
+    if (archMesh >= 0) {
+        pushModelMesh(opaque, archMesh, x, baseY, z, 0.f, 1.f, 1.f, 1.f, 0.f, 0xFFFFFFFFu, phase);
+    } else {
     const uint32_t stone = rgb(108, 104, 116);
     pushPart(opaque, x, baseY, z, 0.f, -1.0f, 0.f, 0.f, 0.55f, 2.6f, 0.55f, stone, 0.f, DI_MESH_BOX);
     pushPart(opaque, x, baseY, z, 0.f, 1.0f, 0.f, 0.f, 0.55f, 2.6f, 0.55f, stone, 0.f, DI_MESH_BOX);
     pushPart(opaque, x, baseY, z, 0.f, 0.f, 2.6f, 0.f, 2.75f, 0.5f, 0.65f, tint, 0.05f, DI_MESH_BOX);
     pushPart(opaque, x, baseY, z, 0.f, 0.f, 3.1f, 0.f, 0.7f, 0.6f, 0.7f, stone, 0.f, DI_MESH_CONE);
+    }
     const float swirl = 0.92f + 0.08f * std::sin(phase * 2.f);
     pushPart(add, x, baseY, z, 0.f, 0.f, 0.25f, 0.f, 1.25f * swirl, 2.2f, 1.25f * swirl,
              withAlpha(c, 95), 0.6f, DI_MESH_CYLINDER, DI_FLAG_UNLIT);
@@ -458,25 +665,36 @@ void pushPortal3D(std::vector<DIInstance>& opaque, std::vector<DIInstance>& add,
 }
 
 void pushProp3D(std::vector<DIInstance>& opaque, std::vector<DIInstance>& add,
+                const models::Registry* reg,
                 assets::PropKind kind, float x, float y, float z, float rotY,
                 float scale, uint32_t col, uint32_t glowCol, float emissive, uint32_t seed) {
     const float s = scale;
     const float phase = (float)(seed % 628u) * 0.01f;
+    const auto& defs = assets::propDefs();
+    const int kindIndex = (int)kind;
+    if (kindIndex >= 0 && kindIndex < (int)defs.size()) {
+        const int mid = modelMeshId(reg, "prop:" + defs[(size_t)kindIndex].id, "main");
+        if (mid >= 0) {
+            pushModelMesh(opaque, mid, x, y, z, rotY, s, s, s, emissive * 0.25f,
+                          0xFFFFFFFFu, phase);
+            return;
+        }
+    }
     switch (kind) {
     case assets::PropKind::Pine:
-        pushTree3D(opaque, x, y, z, s, rgb(104, 76, 50), rgb(46, 104, 58), rgb(34, 86, 48), phase);
+        pushTree3D(opaque, reg, x, y, z, s, rgb(104, 76, 50), rgb(46, 104, 58), rgb(34, 86, 48), phase);
         break;
     case assets::PropKind::Boulder:
-        pushBoulder3D(opaque, x, y, z, s, col, phase);
+        pushBoulder3D(opaque, reg, x, y, z, s, col, phase);
         break;
     case assets::PropKind::CrystalCluster:
-        pushCrystal3D(opaque, x, y, z, s, glowCol ? glowCol : col, std::max(0.3f, emissive), phase);
+        pushCrystal3D(opaque, reg, x, y, z, s, glowCol ? glowCol : col, std::max(0.3f, emissive), phase);
         break;
     case assets::PropKind::Glowcap:
-        pushGlowcap3D(opaque, x, y, z, s, glowCol ? glowCol : col, std::max(0.25f, emissive), phase);
+        pushGlowcap3D(opaque, reg, x, y, z, s, glowCol ? glowCol : col, std::max(0.25f, emissive), phase);
         break;
     case assets::PropKind::Pillar:
-        pushPillar3D(opaque, x, y, z, 0.95f * s, 2.1f * s, col, shade(col, 0.76f), phase);
+        pushPillar3D(opaque, reg, x, y, z, 0.95f * s, 2.1f * s, col, shade(col, 0.76f), phase);
         break;
     case assets::PropKind::Obelisk:
         pushPart(opaque, x, y, z, rotY, 0.f, 0.f, 0.f, 0.62f * s, 0.28f * s, 0.62f * s, shade(col, 0.8f), 0.f, DI_MESH_BOX);
@@ -496,7 +714,7 @@ void pushProp3D(std::vector<DIInstance>& opaque, std::vector<DIInstance>& add,
         pushPart(opaque, x, y, z, rotY, -0.62f * s, 0.f, -0.04f * s, 0.42f * s, 0.72f * s, 0.34f * s, shade(col, 1.08f), 0.f, DI_MESH_BOX);
         break;
     default:
-        pushBoulder3D(opaque, x, y, z, s * 0.6f, col, phase);
+        pushBoulder3D(opaque, reg, x, y, z, s * 0.6f, col, phase);
         break;
     }
 }
@@ -720,6 +938,109 @@ audio::Ambient ambientForRegion(int region) {
     if (id == "ice") return audio::Ambient::Ice;
     if (id == "sky") return audio::Ambient::Sky;
     return audio::Ambient::Forest;
+}
+
+std::string bossModelForRegion(int region) {
+    const auto& rows = core::catalogueArray("bossPatterns");
+    for (const auto& row : rows) {
+        if (row.value("region", -1) == region) {
+            return "boss:" + row.value("id", std::string("verdant_boss_patterns"));
+        }
+    }
+    if (!rows.empty()) {
+        return "boss:" + rows[0].value("id", std::string("verdant_boss_patterns"));
+    }
+    return "boss:verdant_boss_patterns";
+}
+
+// Boot-time coverage guarantee: every content entry must resolve to a model
+// and character models must carry the rig roles the runtime places.
+bool validateModelCoverage(const models::Registry& reg, const core::ContentDb& content,
+                           std::string& error) {
+    auto missing = [&](const std::string& id, const char* what) -> bool {
+        error = "no model for " + std::string(what) + " '" + id +
+                "' (run python3 tools/build_models.py)";
+        return false;
+    };
+    auto checkRoles = [&](const std::string& id, const char* what,
+                          std::initializer_list<const char*> roles) -> bool {
+        if (!reg.find(id)) return missing(id, what);
+        for (const char* role : roles) {
+            if (!reg.findPart(id, role)) {
+                error = "model '" + id + "' is missing rig part '" + role + "'";
+                return false;
+            }
+        }
+        return true;
+    };
+    auto requireHumanoid = [&](const std::string& id, const char* what) -> bool {
+        return checkRoles(id, what, { "torso", "head", "arm_l", "arm_r", "leg_l", "leg_r" });
+    };
+    auto requireBeast = [&](const std::string& id, const char* what) -> bool {
+        return checkRoles(id, what, { "torso", "head", "leg_l", "leg_r", "leg_bl", "leg_br" });
+    };
+    auto requirePlain = [&](const std::string& id, const char* what) -> bool {
+        return checkRoles(id, what, { "main" });
+    };
+    if (!requireHumanoid("player", "player")) return false;
+    for (const auto& def : progression::ClassRegistry::instance().all()) {
+        if (!requireHumanoid("class:" + def.codename, "class")) return false;
+    }
+    for (const auto& row : core::catalogueArray("enemyArchetypes")) {
+        const std::string id = row.value("id", std::string());
+        if (id == "stalker") {
+            if (!requireBeast("enemy:" + id, "enemy")) return false;
+        } else if (!requireHumanoid("enemy:" + id, "enemy")) {
+            return false;
+        }
+    }
+    for (const auto& row : core::catalogueArray("bossPatterns")) {
+        if (!requireHumanoid("boss:" + row.value("id", std::string()), "boss")) return false;
+    }
+    for (const auto& row : core::catalogueArray("factions")) {
+        if (!requireHumanoid("npc:" + row.value("id", std::string()), "npc")) return false;
+    }
+    for (const auto& row : content.weapons()) {
+        if (!requirePlain("weapon:" + row.value("id", std::string()), "weapon")) return false;
+    }
+    for (const auto& def : gathering::toolDefs()) {
+        if (!requirePlain("tool:" + def.id, "tool")) return false;
+    }
+    for (const auto& row : core::catalogueArray("rods")) {
+        if (!requirePlain("rod:" + row.value("id", std::string()), "rod")) return false;
+    }
+    for (const auto& def : assets::propDefs()) {
+        if (!requirePlain("prop:" + def.id, "prop")) return false;
+    }
+    for (const char* pid : { "shrine", "banner", "chest", "brazier", "portal",
+                             "gold_coin", "loot_bundle" }) {
+        if (!requirePlain(std::string("prop:") + pid, "prop")) return false;
+    }
+    for (const auto& def : gathering::nodes()) {
+        if (!requirePlain("node:" + def.id, "resource node")) return false;
+    }
+    for (const auto& row : core::itemArray("gems")) {
+        if (!requirePlain("gem:" + row.value("id", std::string()), "gem")) return false;
+    }
+    for (const auto& def : building::structures()) {
+        if (!requirePlain("building:" + def.id, "structure")) return false;
+    }
+    for (const auto& def : vehicles::vehicles()) {
+        if (!requirePlain("vehicle:" + def.id, "vehicle")) return false;
+    }
+    for (const auto& def : space::shipStages()) {
+        if (!requirePlain("ship:" + def.id, "ship stage")) return false;
+    }
+    for (const auto& row : core::catalogueArray("pets")) {
+        if (!requirePlain("pet:" + row.value("id", std::string()), "pet")) return false;
+    }
+    for (const auto& row : core::catalogueArray("animals")) {
+        if (!requirePlain("animal:" + row.value("id", std::string()), "animal")) return false;
+    }
+    for (const auto& row : core::catalogueArray("quarry")) {
+        if (!requirePlain("quarry:" + row.value("id", std::string()), "quarry")) return false;
+    }
+    return true;
 }
 
 std::vector<combat::BossPattern> bossPatternsFor(const char* phase, int region) {
@@ -1054,6 +1375,20 @@ void GameRuntime::boot(const std::string& saveDir, int classId, uint64_t seed, b
     if (!world::validateCampaignLayouts(contentError)) {
         bootError_ = "content: " + contentError;
         return;
+    }
+    {
+        std::string modelError;
+        auto reg = models::load(contentDir, modelError);
+        if (!reg) {
+            bootError_ = modelError.empty() ? std::string("models: failed to load model library")
+                                            : modelError;
+            return;
+        }
+        if (!validateModelCoverage(*reg, content_, modelError)) {
+            bootError_ = "models: " + modelError;
+            return;
+        }
+        models_ = std::move(reg);
     }
 
     const int classCount = (int)progression::ClassRegistry::instance().all().size();
@@ -1683,14 +2018,14 @@ void GameRuntime::buildLevelGeometry(const world::Dungeon& d, const std::string&
         const float pillarH = std::max(2.0f, kWallH * 0.9f);
         const float pillarW = std::max(0.75f, pillarH * 0.32f);
         for (const auto& c : { math::Vec3(px0, 0.f, pz0), math::Vec3(px1, 0.f, pz1) }) {
-            pushPillar3D(levelGeom_, c.x, 0.f, c.z, pillarW, pillarH,
+            pushPillar3D(levelGeom_, models_.get(), c.x, 0.f, c.z, pillarW, pillarH,
                          rgb(132, 126, 118), R.trim, 0.f);
             levelGeomTrans_.push_back(mkSoftShadow(c.x, 0.025f, c.z,
                                                    pillarW * 1.25f, pillarW * 0.92f, 95));
         }
         // brazier: forged stand, bowl and a real 3D flame
         const math::Vec3 bz((px0 + px1) * 0.5f, 0.f, pz0);
-        pushBrazier3D(levelGeom_, levelGeomAdd_, bz.x, 0.f, bz.z, 1.1f,
+        pushBrazier3D(levelGeom_, levelGeomAdd_, models_.get(), bz.x, 0.f, bz.z, 1.1f,
                       R.trim, 0.7f);
         levelGeomTrans_.push_back(mkSoftShadow(bz.x, 0.025f, bz.z, 1.05f, 0.8f, 100));
     }
@@ -1717,7 +2052,7 @@ void GameRuntime::buildLevelGeometry(const world::Dungeon& d, const std::string&
         const uint32_t glowCol = rgb((uint8_t)std::lround(mat.emissiveColor.x * 255.f),
                                      (uint8_t)std::lround(mat.emissiveColor.y * 255.f),
                                      (uint8_t)std::lround(mat.emissiveColor.z * 255.f));
-        pushProp3D(levelGeom_, levelGeomAdd_, p.kind, wx, 0.f, wz, p.rotY,
+        pushProp3D(levelGeom_, levelGeomAdd_, models_.get(), p.kind, wx, 0.f, wz, p.rotY,
                    p.scale, shade(col, variation), glowCol, mat.emissive, p.seed);
         const float shadowW = p.scale * 1.05f;
         levelGeomTrans_.push_back(mkSoftShadow(wx, 0.025f, wz,
@@ -5860,10 +6195,10 @@ void GameRuntime::rebuildInstances() {
         for (const auto& prop : bossEncounter_->props) {
             const float baseY = std::max(0.f, prop.position.y);
             if (prop.isLightSource) {
-                pushBrazier3D(instOpaque_, instAdd_, prop.position.x, baseY,
+                pushBrazier3D(instOpaque_, instAdd_, models_.get(), prop.position.x, baseY,
                               prop.position.z, prop.scale * 1.05f, R.trim, time_ * 2.2f);
             } else {
-                pushPillar3D(instOpaque_, prop.position.x, baseY, prop.position.z,
+                pushPillar3D(instOpaque_, models_.get(), prop.position.x, baseY, prop.position.z,
                              prop.scale * 0.62f, prop.scale * 2.1f,
                              rgb(128, 122, 116), rgb(168, 148, 104));
                 instTrans_.push_back(mkSoftShadow(prop.position.x, baseY + 0.028f,
@@ -5899,14 +6234,27 @@ void GameRuntime::rebuildInstances() {
     }
 
     // ---- gathering sites --------------------------------------------------
-    // Resource outcrops: a mossy stone patch inside a pale jade ring.
-    for (const auto& spot : gatherSpots_) {
+    // Resource outcrops: a dedicated node model on a mossy patch inside a pale
+    // jade ring.
+    for (size_t gi = 0; gi < gatherSpots_.size(); ++gi) {
+        const auto& spot = gatherSpots_[gi];
         instTrans_.push_back(mkInst(spot.x, 0.02f, spot.z, 0.f, 2.2f, 1.f, 2.2f,
                                     withAlpha(rgb(74, 88, 70), 100), 0.08f,
                                     DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 0.3f));
         instAdd_.push_back(mkInst(spot.x, 0.03f, spot.z, 0.f, 3.4f, 1.f, 3.4f,
                                   withAlpha(rgb(150, 226, 190), 42), 0.28f,
                                   DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 0.7f));
+        if (gi < gatherSiteIndices_.size()) {
+            const int ni = gatherSiteIndices_[gi];
+            const auto& nodes = gathering::nodes();
+            if (ni >= 0 && ni < (int)nodes.size()) {
+                const int nmid = modelMeshId(models_.get(), "node:" + nodes[(size_t)ni].id, "main");
+                if (nmid >= 0) {
+                    pushModelMesh(instOpaque_, nmid, spot.x, spot.y, spot.z,
+                                  (float)((ni * 37) % 628) * 0.01f, 1.f, 1.f, 1.f, 0.f);
+                }
+            }
+        }
     }
 
     // ---- structures -------------------------------------------------------
@@ -5916,15 +6264,21 @@ void GameRuntime::rebuildInstances() {
         if (placed.def < 0 || placed.def >= (int)building::structures().size()) continue;
         const building::StructureDef& def = building::structures()[(size_t)placed.def];
         if (placed.complete) {
-            const float height = 1.2f + 0.02f * (float)def.levelReq;
-            instOpaque_.push_back(mkInst(placed.x, 0.f, placed.z, 0.f,
-                                          1.6f, height, 1.6f,
-                                          rgb(126, 110, 90), 0.f,
-                                          DI_MESH_CAPSULE, 0));
-            instOpaque_.push_back(mkInst(placed.x, height, placed.z, 0.f,
-                                          1.9f, 0.18f, 1.9f,
-                                          withAlpha(rgb(64, 54, 42), 235), 0.f,
-                                          DI_MESH_QUAD, 0));
+            const int bmid = modelMeshId(models_.get(), "building:" + def.id, "main");
+            if (bmid >= 0) {
+                pushModelMesh(instOpaque_, bmid, placed.x, 0.f, placed.z, 0.f,
+                              1.f, 1.f, 1.f, 0.f);
+            } else {
+                const float height = 1.2f + 0.02f * (float)def.levelReq;
+                instOpaque_.push_back(mkInst(placed.x, 0.f, placed.z, 0.f,
+                                              1.6f, height, 1.6f,
+                                              rgb(126, 110, 90), 0.f,
+                                              DI_MESH_CAPSULE, 0));
+                instOpaque_.push_back(mkInst(placed.x, height, placed.z, 0.f,
+                                              1.9f, 0.18f, 1.9f,
+                                              withAlpha(rgb(64, 54, 42), 235), 0.f,
+                                              DI_MESH_QUAD, 0));
+            }
         } else {
             instAdd_.push_back(mkInst(placed.x, 0.02f, placed.z, 0.f, 1.8f, 1.f, 1.8f,
                                       withAlpha(rgb(206, 176, 120), 55), 0.28f,
@@ -6008,7 +6362,18 @@ void GameRuntime::rebuildInstances() {
             pal.clothDark = shade(pal.clothDark, 1.f + en.hitFlash * 1.5f);
         }
         const float attack = std::min(1.f, en.attackAnim / 0.28f);
-        pushFigure(instOpaque_, math::Vec3{ en.e.position.x, baseY, en.e.position.z },
+        std::string enemyModel = "enemy:grunt";
+        if (boss) {
+            enemyModel = bossModelForRegion(region_);
+        } else {
+            const auto& archRows = core::catalogueArray("enemyArchetypes");
+            if (arch < (int)archRows.size()) {
+                enemyModel = "enemy:" + archRows[(size_t)arch].value("id", std::string("grunt"));
+            }
+        }
+        const std::string enemyHeld = (!boss && arch == 2) ? std::string("weapon:longbow") : std::string();
+        pushFigure(instOpaque_, models_.get(), enemyModel, enemyHeld,
+                   math::Vec3{ en.e.position.x, baseY, en.e.position.z },
                    yaw, pal, scale, en.animPhase, en.walkBlend, attack, 0.f, 0.f,
                    weaponKind, -1, rgb(200, 204, 214));
         const float shadowW = scale * (pal.quadruped ? 1.30f : 0.90f);
@@ -6087,6 +6452,21 @@ void GameRuntime::rebuildInstances() {
 
         if (camera_.firstPerson()) {
             // First person: show the held weapon / tool in front of the eye.
+            const std::string held = (toolFamily >= 0 && tool) ? ("tool:" + tool->id) : ("weapon:" + weapon_.id);
+            const int heldMesh = modelMeshId(models_.get(), held, "main");
+            if (heldMesh >= 0) {
+                const math::Vec3 f = camera_.forwardHoriz();
+                const float cy = camera_.yawDeg() * 0.01745329f;
+                const float rx = std::cos(cy), rz = -std::sin(cy);
+                const float kick = attack * 0.12f;
+                const float hx = pp.x + f.x * (1.20f + kick) + rx * 0.44f;
+                const float hz = pp.z + f.z * (1.20f + kick) + rz * 0.44f;
+                const float hy = pp.y + 1.06f - attack * 0.04f;
+                pushModelMesh(instOpaque_, heldMesh, hx, hy - 0.30f, hz, cy, 1.f, 1.f, 1.f, 0.f);
+                const float gx = hx - f.x * 0.22f, gz = hz - f.z * 0.22f;
+                pushPart(instOpaque_, gx, hy - 0.13f, gz, cy, 0.f, 0.f, 0.f,
+                         0.12f, 0.12f, 0.12f, pal.skin, 0.05f, DI_MESH_SPHERE);
+            } else {
             const math::Vec3 f = camera_.forwardHoriz();
             const float cy = camera_.yawDeg() * 0.01745329f;
             const float rx = std::cos(cy), rz = -std::sin(cy);
@@ -6122,9 +6502,12 @@ void GameRuntime::rebuildInstances() {
                 pushPart(instOpaque_, gx, hy - 0.06f, gz, cy, 0.f, 0.f, 0.f,
                          0.09f, 0.09f, 0.09f, pal.metal, 0.05f, DI_MESH_SPHERE);
             }
+            }
         } else {
-            pushFigure(instOpaque_, pp, yaw, pal, 1.05f, heroWalkPhase_, heroWalkBlend_,
-                       attack, cast, swing, weaponKind, toolFamily, weaponCol);
+            const std::string heldId = (toolFamily >= 0 && tool) ? ("tool:" + tool->id) : ("weapon:" + weapon_.id);
+            const std::string playerModel = classDef_ ? ("class:" + classDef_->codename) : std::string("player");
+            pushFigure(instOpaque_, models_.get(), playerModel, heldId, pp, yaw, pal, 1.05f,
+                       heroWalkPhase_, heroWalkBlend_, attack, cast, swing, weaponKind, toolFamily, weaponCol);
         }
         if (cast > 0.f) {
             const float shell = 1.7f + cast * 0.9f;
@@ -6156,7 +6539,12 @@ void GameRuntime::rebuildInstances() {
         rpal.metal = rgb(150, 154, 164);
         rpal.glow = rgb(240, 224, 170);
         rpal.cloak = (r.classId % 3 == 0);
-        pushFigure(instOpaque_, math::Vec3{ r.renderPos.x, baseY, r.renderPos.z },
+        std::string remoteModel = "player";
+        if (const auto* cdef = progression::ClassRegistry::instance().find((progression::ClassId)r.classId)) {
+            remoteModel = "class:" + cdef->codename;
+        }
+        pushFigure(instOpaque_, models_.get(), remoteModel, std::string(),
+                   math::Vec3{ r.renderPos.x, baseY, r.renderPos.z },
                    r.yaw, rpal, 1.05f, time_ * 5.f, 0.55f, 0.f, 0.f, 0.f, 11, -1,
                    rgb(200, 204, 214));
     }
@@ -6173,12 +6561,18 @@ void GameRuntime::rebuildInstances() {
                                       withAlpha(rgb(255, 206, 84), 65), 0.30f,
                                       DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC,
                                       time_ * 3.f));
-            // Spinning 3D coin: a thin gold disc with an embossed core.
-            const float cy = baseY + 0.52f + bob;
+            // Spinning 3D coin: model asset when present, primitive disc fallback.
+            const int coinMesh = modelMeshId(models_.get(), "prop:gold_coin", "main");
+            const float cy = baseY + 0.46f + bob;
+            if (coinMesh >= 0) {
+                pushModelMesh(instOpaque_, coinMesh, pk.pos.x, cy, pk.pos.z, spin,
+                              1.f, 1.f, 1.f, 0.35f);
+            } else {
             pushPart(instOpaque_, pk.pos.x, 0.f, pk.pos.z, spin, 0.f, cy, 0.f,
                      0.54f, 0.54f, 0.10f, rgb(255, 202, 74), 0.55f, DI_MESH_SPHERE);
             pushPart(instOpaque_, pk.pos.x, 0.f, pk.pos.z, spin, 0.f, cy, 0.f,
                      0.24f, 0.24f, 0.15f, rgb(206, 148, 36), 0.35f, DI_MESH_BOX);
+            }
         } else {
             const int r = std::max(0, std::min(5, (int)pk.item.rarity));
             const uint32_t c = rarityColorFor(r);
@@ -6188,10 +6582,18 @@ void GameRuntime::rebuildInstances() {
             instAdd_.push_back(mkInst(pk.pos.x, 0.45f, pk.pos.z, 0.f,
                                       0.42f, 3.4f, 0.42f, withAlpha(c, 60), 0.50f,
                                       DI_MESH_CYLINDER, DI_FLAG_UNLIT, time_ * 2.f));
+            const int bundleMesh = modelMeshId(models_.get(), "prop:loot_bundle", "main");
+            if (bundleMesh >= 0) {
+                pushModelMesh(instOpaque_, bundleMesh, pk.pos.x,
+                              0.16f + std::sin(time_ * 3.f + pk.age) * 0.05f, pk.pos.z,
+                              time_ * 1.6f, 0.9f, 0.9f, 0.9f, 0.25f,
+                              withAlpha(shade(c, 1.12f), 255));
+            } else {
             pushPart(instOpaque_, pk.pos.x, 0.f, pk.pos.z, time_ * 1.6f, 0.f, 0.42f, 0.f,
                      0.52f, 0.32f, 0.82f, shade(c, 1.1f), 0.6f, DI_MESH_BOX);
             pushPart(instOpaque_, pk.pos.x, 0.f, pk.pos.z, time_ * 1.6f, 0.f, 0.74f, 0.f,
                      0.20f, 0.24f, 0.20f, rgb(214, 180, 96), 0.4f, DI_MESH_SPHERE);
+            }
         }
     }
 
@@ -6201,7 +6603,7 @@ void GameRuntime::rebuildInstances() {
         const bool mimic = c.chest.isMimic();
         const uint32_t tint = mimic ? rgb(255, 186, 186)
                             : (c.chest.opened ? rgb(168, 168, 168) : 0xFFFFFFFFu);
-        pushChest3D(instOpaque_, c.pos.x, 0.f, c.pos.z, tint, c.chest.opened, time_ * 2.f);
+        pushChest3D(instOpaque_, models_.get(), c.pos.x, 0.f, c.pos.z, tint, c.chest.opened, time_ * 2.f);
         instTrans_.push_back(mkSoftShadow(c.pos.x, 0.026f, c.pos.z, 1.15f, 0.78f, 100));
         if (!c.chest.opened) {
             instAdd_.push_back(mkInst(c.pos.x, 0.05f, c.pos.z, time_,
@@ -6215,9 +6617,9 @@ void GameRuntime::rebuildInstances() {
     for (const auto& poi : worldPois_) {
         const float baseY = std::max(0.f, poi.pos.y);
         const uint32_t tint = poi.claimed ? shade(0xFFFFFFFFu, 0.62f) : 0xFFFFFFFFu;
-        pushShrine3D(instOpaque_, instAdd_, poi.pos.x, baseY, poi.pos.z,
+        pushShrine3D(instOpaque_, instAdd_, models_.get(), poi.pos.x, baseY, poi.pos.z,
                      tint, rgb(255, 214, 130), time_ * 1.2f);
-        pushBanner3D(instOpaque_, poi.pos.x + 1.35f, baseY, poi.pos.z + 0.25f,
+        pushBanner3D(instOpaque_, models_.get(), poi.pos.x + 1.35f, baseY, poi.pos.z + 0.25f,
                      tint, rgb(255, 214, 130), time_);
         instTrans_.push_back(mkSoftShadow(poi.pos.x, baseY + 0.028f, poi.pos.z,
                                           2.1f, 1.5f, 100));
@@ -6238,9 +6640,9 @@ void GameRuntime::rebuildInstances() {
         if (!pt.alive) return;
         const uint32_t c = (pt.kind == 1) ? rgb(147, 51, 234) : R.accent;
         const float baseY = std::max(0.f, pt.pos.y);
-        pushPortal3D(instOpaque_, instAdd_, pt.pos.x, pt.pos.y, pt.pos.z, baseY,
+        pushPortal3D(instOpaque_, instAdd_, models_.get(), pt.pos.x, pt.pos.y, pt.pos.z, baseY,
                      R.trim, c, time_);
-        pushBanner3D(instOpaque_, pt.pos.x + 1.75f, baseY, pt.pos.z + 0.35f,
+        pushBanner3D(instOpaque_, models_.get(), pt.pos.x + 1.75f, baseY, pt.pos.z + 0.35f,
                      R.trim, c, time_ * 1.3f);
         instTrans_.push_back(mkSoftShadow(pt.pos.x, baseY + 0.028f, pt.pos.z,
                                           2.6f, 1.7f, 120));
@@ -6286,21 +6688,21 @@ void GameRuntime::rebuildInstances() {
                                     : region_ == 1 ? rgb(92, 78, 72)
                                     : rgb(112, 110, 104);
                 if (roll < 42) {
-                    pushTree3D(instOpaque_, wx, wy, wz, sc, trunk, leafA, leafB, phase);
+                    pushTree3D(instOpaque_, models_.get(), wx, wy, wz, sc, trunk, leafA, leafB, phase);
                     instTrans_.push_back(mkSoftShadow(wx, wy + 0.03f, wz,
                                                       1.1f * sc, 0.85f * sc, 80));
                 } else if (roll < 76) {
-                    pushBoulder3D(instOpaque_, wx, wy, wz, sc * 1.15f, rock, phase);
+                    pushBoulder3D(instOpaque_, models_.get(), wx, wy, wz, sc * 1.15f, rock, phase);
                     instTrans_.push_back(mkSoftShadow(wx, wy + 0.03f, wz,
                                                       1.0f * sc, 0.8f * sc, 85));
                 } else if (roll < 90) {
                     const uint32_t cc = region_ == 1 ? rgb(255, 150, 90) : rgb(120, 208, 255);
-                    pushCrystal3D(instOpaque_, wx, wy, wz, sc * 0.95f, cc, 0.75f, phase);
+                    pushCrystal3D(instOpaque_, models_.get(), wx, wy, wz, sc * 0.95f, cc, 0.75f, phase);
                     instAdd_.push_back(mkInst(wx, wy + 0.55f * sc, wz, 0.f,
                                               0.9f, 0.9f, 0.9f, withAlpha(cc, 70), 0.5f,
                                               DI_MESH_SPHERE, DI_FLAG_UNLIT, phase));
                 } else {
-                    pushGlowcap3D(instOpaque_, wx, wy, wz, sc * 1.2f,
+                    pushGlowcap3D(instOpaque_, models_.get(), wx, wy, wz, sc * 1.2f,
                                   region_ == 2 ? rgb(120, 255, 220) : rgb(130, 220, 200),
                                   0.8f, phase);
                 }

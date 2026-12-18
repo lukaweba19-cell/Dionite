@@ -97,6 +97,7 @@ int main() {
     check(camDx * camDx + camDy * camDy + camDz * camDz > 0.04f,
           "3D camera responds to look and first-person toggle");
     int abiSprites = 0;
+    int abiModelInstances = 0;
     int32_t abiInstances = 0;
     if (frame && frame->instances) {
         abiInstances = frame->opaqueCount + frame->translucentCount + frame->additiveCount;
@@ -106,10 +107,13 @@ int main() {
                 (in.flags & (DI_FLAG_SPRITE | DI_FLAG_BILLBOARD)) != 0u) {
                 ++abiSprites;
             }
+            if (in.mesh >= DI_MODEL_MESH_BASE) ++abiModelInstances;
         }
     }
     check(abiInstances > 100 && abiSprites == 0,
           "world frame has 3D geometry and no sprite or billboard instances");
+    check(abiModelInstances >= 5,
+          "world frame draws generated model-part meshes");
     dionite_camera_toggle();
     check(dionite_camera_first_person() == 0, "first-person toggle returns to third person");
 
@@ -157,6 +161,65 @@ int main() {
             if (index >= vertices.size()) inRange = false;
         }
         check(inRange, "asset indices stay inside the vertex buffer");
+    }
+
+    // ---- generated 3D model library (assets/models) ----------------------
+    const int modelCount = dionite_model_count();
+    check(modelCount == 488, "model library exposes 488 generated models");
+    check(dionite_model_find("player") >= 0, "model lookup resolves the player");
+    const int crusaderIdx = dionite_model_find("class:crusader");
+    check(crusaderIdx >= 0, "model lookup resolves class:crusader");
+    check(dionite_model_find("weapon:no_such_weapon") == -1, "unknown model ids report -1");
+    DIModelInfo minfo{};
+    check(dionite_model_info(crusaderIdx, &minfo) == 1, "model info resolves");
+    check(std::strcmp(minfo.id, "class:crusader") == 0 && minfo.partCount == 6 &&
+          minfo.vertexCount > 0 && minfo.triangleCount > 0,
+          "class model carries six rig parts and real geometry");
+    check(dionite_model_find("boss:ashen_boss_patterns") >= 0 &&
+          dionite_model_find("building:struct_campfire") >= 0 &&
+          dionite_model_find("ship:ship_hull") >= 0 &&
+          dionite_model_find("prop:pine") >= 0 &&
+          dionite_model_find("node:res_1_0") >= 0,
+          "model lookup resolves bosses, buildings, ships, props and nodes");
+    const int partCount = dionite_model_part_count();
+    bool partsOk = partCount > 0 && partCount == dionite_model_part_count();
+    int32_t totalVerts = 0;
+    for (int i = 0; i < partCount; ++i) {
+        const int meshId = DI_MODEL_MESH_BASE + i;
+        DIModelPartInfo pinfo{};
+        if (dionite_model_part_info(meshId, &pinfo) != 1) { partsOk = false; continue; }
+        if (pinfo.meshId != meshId || pinfo.vertexCount <= 0 || pinfo.indexCount <= 0 ||
+            pinfo.indexCount % 3 != 0 || pinfo.vertexCount > 65535) partsOk = false;
+        totalVerts += pinfo.vertexCount;
+    }
+    check(partsOk, "every model part reports contiguous mesh ids and valid geometry counts");
+    check(totalVerts > 100000, "model part table holds the full vertex set");
+    check(dionite_model_part_info(6, nullptr) == 0 &&
+          dionite_model_part_info(DI_MODEL_MESH_BASE + partCount, nullptr) == 0,
+          "reserved and out-of-range mesh ids have no model part");
+    {
+        DIModelPartInfo pinfo{};
+        check(dionite_model_part_info(minfo.firstMeshId, &pinfo) == 1,
+              "first model part info resolves");
+        std::vector<DIModelVertex> verts(static_cast<size_t>(pinfo.vertexCount));
+        std::vector<uint32_t> idx(static_cast<size_t>(pinfo.indexCount));
+        check(dionite_model_part_mesh(minfo.firstMeshId, verts.data(), pinfo.vertexCount,
+                                      idx.data(), pinfo.indexCount) == 1,
+              "model part mesh copies through the ABI");
+        check(dionite_model_part_mesh(minfo.firstMeshId, verts.data(), 1,
+                                      idx.data(), pinfo.indexCount) == -1,
+              "too-small model buffers report the grow signal");
+        bool inRange = true;
+        float minY = 1e9f, maxY = -1e9f;
+        for (uint32_t index : idx) {
+            if (index >= verts.size()) inRange = false;
+        }
+        for (const auto& v : verts) {
+            if (v.py < minY) minY = v.py;
+            if (v.py > maxY) maxY = v.py;
+        }
+        check(inRange, "model indices stay inside the vertex buffer");
+        check(maxY - minY > 0.1f, "model part has real world scale");
     }
 
     const int recipeCount = dionite_audio_recipe_count();

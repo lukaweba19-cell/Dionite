@@ -40,6 +40,10 @@ typedef enum DIMesh {
     DI_MESH_COUNT = 7
 } DIMesh;
 
+// Model part meshes use ids from DI_MODEL_MESH_BASE upward: meshId = base +
+// global part index over assets/models in manifest order (see
+// docs/MODEL-PIPELINE.md). Ids 6..63 are reserved and not drawable.
+
 // -- Instance flags ---------------------------------------------------------
 // BILLBOARD and SPRITE are legacy ids kept ABI-stable; the 3D world path never
 // emits them. Every visible object is a 3D mesh (box/capsule/sphere/cone/
@@ -533,6 +537,46 @@ typedef struct DIRemotePlayer {
     float    x, y, z;   // interpolated render position (world space)
     float    yaw;
 } DIRemotePlayer;
+
+// -- 3D model assets (assets/models/*.dmesh) -------------------------------
+// Model meshes are registered from assets/models in manifest order. The host
+// renders them with the same instancing path as the primitives: mesh id
+// DI_MODEL_MESH_BASE + global part index. Every content entry resolves to a
+// model at boot; a missing model fails boot with a named error.
+#define DI_MODEL_MESH_BASE 64
+
+typedef struct DIModelVertex {
+    float px, py, pz;
+    float nx, ny, nz;
+    float u, v;
+    float r, g, b, a;
+    float emissive;
+} DIModelVertex; // 52 bytes, matches the renderer's vertex layout
+
+typedef struct DIModelPartInfo {
+    int32_t meshId;
+    char    name[24];
+    char    role[16];
+    int32_t vertexCount;
+    int32_t indexCount;
+    int32_t triangleCount;
+    float   minX, minY, minZ;
+    float   maxX, maxY, maxZ;
+    int32_t pad0;
+} DIModelPartInfo;
+
+typedef struct DIModelInfo {
+    char    id[64];
+    char    category[24];
+    char    file[64];
+    int32_t index;
+    int32_t firstMeshId;
+    int32_t partCount;
+    int32_t vertexCount;
+    int32_t triangleCount;
+    float   minX, minY, minZ;
+    float   maxX, maxY, maxZ;
+} DIModelInfo;
 
 #ifdef __cplusplus
 } // extern "C"

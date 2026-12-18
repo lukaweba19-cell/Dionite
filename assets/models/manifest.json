@@ -1,0 +1,5939 @@
+{
+ "format": "dionite-models-v1",
+ "version": 1,
+ "generator": "tools/build_models.py",
+ "meshBase": 64,
+ "modelCount": 488,
+ "partCount": 623,
+ "vertexCount": 193948,
+ "triangleCount": 177606,
+ "categories": {
+  "animal": 60,
+  "boss": 5,
+  "building": 120,
+  "class": 12,
+  "enemy": 4,
+  "gem": 12,
+  "node": 30,
+  "npc": 5,
+  "pet": 48,
+  "player": 1,
+  "prop": 15,
+  "quarry": 30,
+  "rod": 12,
+  "ship": 6,
+  "tool": 20,
+  "vehicle": 18,
+  "weapon": 90
+ },
+ "models": [
+  {
+   "id": "player",
+   "category": "player",
+   "file": "player.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "class:crusader",
+   "category": "class",
+   "file": "class_crusader.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "class:necromancer",
+   "category": "class",
+   "file": "class_necromancer.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "class:sorcerer",
+   "category": "class",
+   "file": "class_sorcerer.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "class:ranger",
+   "category": "class",
+   "file": "class_ranger.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "class:monk",
+   "category": "class",
+   "file": "class_monk.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "class:barbarian",
+   "category": "class",
+   "file": "class_barbarian.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "class:artificer",
+   "category": "class",
+   "file": "class_artificer.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "class:warden",
+   "category": "class",
+   "file": "class_warden.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "class:corsair",
+   "category": "class",
+   "file": "class_corsair.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "class:voidwalker",
+   "category": "class",
+   "file": "class_voidwalker.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "class:echo_knight",
+   "category": "class",
+   "file": "class_echo_knight.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "class:alchemist",
+   "category": "class",
+   "file": "class_alchemist.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "enemy:grunt",
+   "category": "enemy",
+   "file": "enemy_grunt.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "enemy:brute",
+   "category": "enemy",
+   "file": "enemy_brute.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "enemy:ranged",
+   "category": "enemy",
+   "file": "enemy_ranged.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "enemy:stalker",
+   "category": "enemy",
+   "file": "enemy_stalker.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    },
+    {
+     "name": "leg_bl",
+     "role": "leg_bl"
+    },
+    {
+     "name": "leg_br",
+     "role": "leg_br"
+    }
+   ]
+  },
+  {
+   "id": "boss:verdant_boss_patterns",
+   "category": "boss",
+   "file": "boss_verdant_boss_patterns.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "boss:ashen_boss_patterns",
+   "category": "boss",
+   "file": "boss_ashen_boss_patterns.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "boss:drowned_boss_patterns",
+   "category": "boss",
+   "file": "boss_drowned_boss_patterns.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "boss:frozen_boss_patterns",
+   "category": "boss",
+   "file": "boss_frozen_boss_patterns.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "boss:sky_boss_patterns",
+   "category": "boss",
+   "file": "boss_sky_boss_patterns.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "npc:verdant_circle",
+   "category": "npc",
+   "file": "npc_verdant_circle.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "npc:ashguild",
+   "category": "npc",
+   "file": "npc_ashguild.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "npc:tidewardens",
+   "category": "npc",
+   "file": "npc_tidewardens.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "npc:starfarers",
+   "category": "npc",
+   "file": "npc_starfarers.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "npc:night_market",
+   "category": "npc",
+   "file": "npc_night_market.dmesh",
+   "parts": [
+    {
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "arm_l",
+     "role": "arm_l"
+    },
+    {
+     "name": "arm_r",
+     "role": "arm_r"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    }
+   ]
+  },
+  {
+   "id": "weapon:pistol",
+   "category": "weapon",
+   "file": "weapon_pistol.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:smg",
+   "category": "weapon",
+   "file": "weapon_smg.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:shotgun",
+   "category": "weapon",
+   "file": "weapon_shotgun.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:rifle",
+   "category": "weapon",
+   "file": "weapon_rifle.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:launcher",
+   "category": "weapon",
+   "file": "weapon_launcher.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:staff",
+   "category": "weapon",
+   "file": "weapon_staff.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:frostwand",
+   "category": "weapon",
+   "file": "weapon_frostwand.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:longbow",
+   "category": "weapon",
+   "file": "weapon_longbow.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:crossbow",
+   "category": "weapon",
+   "file": "weapon_crossbow.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:cannon",
+   "category": "weapon",
+   "file": "weapon_cannon.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_00",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_00.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_01",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_01.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_02",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_02.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_03",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_03.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_04",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_04.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_05",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_05.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_06",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_06.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_07",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_07.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_08",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_08.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_09",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_09.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_10",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_10.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_11",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_11.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_12",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_12.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_13",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_13.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_14",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_14.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_15",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_15.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_16",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_16.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_17",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_17.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_18",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_18.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_19",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_19.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_20",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_20.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_21",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_21.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_22",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_22.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_23",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_23.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_24",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_24.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_25",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_25.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_26",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_26.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_27",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_27.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_28",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_28.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_29",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_29.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_30",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_30.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_31",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_31.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_32",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_32.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_33",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_33.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_34",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_34.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_35",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_35.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_36",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_36.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_37",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_37.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_38",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_38.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_39",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_39.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_40",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_40.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_41",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_41.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_42",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_42.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_43",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_43.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_44",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_44.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_45",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_45.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_46",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_46.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_47",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_47.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_48",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_48.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_49",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_49.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_50",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_50.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_51",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_51.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_52",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_52.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_53",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_53.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_54",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_54.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_55",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_55.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_56",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_56.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_57",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_57.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_58",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_58.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_59",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_59.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_60",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_60.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_61",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_61.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_62",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_62.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_63",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_63.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_64",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_64.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_65",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_65.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_66",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_66.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_67",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_67.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_68",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_68.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_69",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_69.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_70",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_70.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_71",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_71.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_72",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_72.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_73",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_73.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_74",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_74.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_75",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_75.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_76",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_76.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_77",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_77.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_78",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_78.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:wpn_breadth_79",
+   "category": "weapon",
+   "file": "weapon_wpn_breadth_79.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_0_1",
+   "category": "tool",
+   "file": "tool_tool_0_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_0_2",
+   "category": "tool",
+   "file": "tool_tool_0_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_0_3",
+   "category": "tool",
+   "file": "tool_tool_0_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_0_4",
+   "category": "tool",
+   "file": "tool_tool_0_4.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_0_5",
+   "category": "tool",
+   "file": "tool_tool_0_5.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_1_1",
+   "category": "tool",
+   "file": "tool_tool_1_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_1_2",
+   "category": "tool",
+   "file": "tool_tool_1_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_1_3",
+   "category": "tool",
+   "file": "tool_tool_1_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_1_4",
+   "category": "tool",
+   "file": "tool_tool_1_4.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_1_5",
+   "category": "tool",
+   "file": "tool_tool_1_5.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_2_1",
+   "category": "tool",
+   "file": "tool_tool_2_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_2_2",
+   "category": "tool",
+   "file": "tool_tool_2_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_2_3",
+   "category": "tool",
+   "file": "tool_tool_2_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_2_4",
+   "category": "tool",
+   "file": "tool_tool_2_4.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_2_5",
+   "category": "tool",
+   "file": "tool_tool_2_5.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_3_1",
+   "category": "tool",
+   "file": "tool_tool_3_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_3_2",
+   "category": "tool",
+   "file": "tool_tool_3_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_3_3",
+   "category": "tool",
+   "file": "tool_tool_3_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_3_4",
+   "category": "tool",
+   "file": "tool_tool_3_4.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "tool:tool_3_5",
+   "category": "tool",
+   "file": "tool_tool_3_5.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "rod:rod_wooden",
+   "category": "rod",
+   "file": "rod_rod_wooden.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "rod:rod_oak",
+   "category": "rod",
+   "file": "rod_rod_oak.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "rod:rod_steelspine",
+   "category": "rod",
+   "file": "rod_rod_steelspine.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "rod:rod_willow",
+   "category": "rod",
+   "file": "rod_rod_willow.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "rod:rod_deeprod",
+   "category": "rod",
+   "file": "rod_rod_deeprod.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "rod:rod_cosmic",
+   "category": "rod",
+   "file": "rod_rod_cosmic.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "rod:rod_tidewhisper",
+   "category": "rod",
+   "file": "rod_rod_tidewhisper.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "rod:rod_hollowcrown",
+   "category": "rod",
+   "file": "rod_rod_hollowcrown.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "rod:rod_stormcaller",
+   "category": "rod",
+   "file": "rod_rod_stormcaller.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "rod:rod_gravecurrent",
+   "category": "rod",
+   "file": "rod_rod_gravecurrent.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "rod:rod_sunkenchoir",
+   "category": "rod",
+   "file": "rod_rod_sunkenchoir.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "rod:rod_worldspine",
+   "category": "rod",
+   "file": "rod_rod_worldspine.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:boulder",
+   "category": "prop",
+   "file": "prop_boulder.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:crystal_cluster",
+   "category": "prop",
+   "file": "prop_crystal_cluster.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:pine",
+   "category": "prop",
+   "file": "prop_pine.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:pillar",
+   "category": "prop",
+   "file": "prop_pillar.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:crate",
+   "category": "prop",
+   "file": "prop_crate.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:glowcap",
+   "category": "prop",
+   "file": "prop_glowcap.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:ruin_wall",
+   "category": "prop",
+   "file": "prop_ruin_wall.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:obelisk",
+   "category": "prop",
+   "file": "prop_obelisk.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:shrine",
+   "category": "prop",
+   "file": "prop_shrine.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:banner",
+   "category": "prop",
+   "file": "prop_banner.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:chest",
+   "category": "prop",
+   "file": "prop_chest.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:brazier",
+   "category": "prop",
+   "file": "prop_brazier.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:portal",
+   "category": "prop",
+   "file": "prop_portal.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:gold_coin",
+   "category": "prop",
+   "file": "prop_gold_coin.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "prop:loot_bundle",
+   "category": "prop",
+   "file": "prop_loot_bundle.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_0_0",
+   "category": "node",
+   "file": "node_res_0_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_0_1",
+   "category": "node",
+   "file": "node_res_0_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_0_2",
+   "category": "node",
+   "file": "node_res_0_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_0_3",
+   "category": "node",
+   "file": "node_res_0_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_0_4",
+   "category": "node",
+   "file": "node_res_0_4.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_1_0",
+   "category": "node",
+   "file": "node_res_1_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_1_1",
+   "category": "node",
+   "file": "node_res_1_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_1_2",
+   "category": "node",
+   "file": "node_res_1_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_1_3",
+   "category": "node",
+   "file": "node_res_1_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_1_4",
+   "category": "node",
+   "file": "node_res_1_4.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_2_0",
+   "category": "node",
+   "file": "node_res_2_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_2_1",
+   "category": "node",
+   "file": "node_res_2_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_2_2",
+   "category": "node",
+   "file": "node_res_2_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_2_3",
+   "category": "node",
+   "file": "node_res_2_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_2_4",
+   "category": "node",
+   "file": "node_res_2_4.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_3_0",
+   "category": "node",
+   "file": "node_res_3_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_3_1",
+   "category": "node",
+   "file": "node_res_3_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_3_2",
+   "category": "node",
+   "file": "node_res_3_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_3_3",
+   "category": "node",
+   "file": "node_res_3_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_3_4",
+   "category": "node",
+   "file": "node_res_3_4.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_4_0",
+   "category": "node",
+   "file": "node_res_4_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_4_1",
+   "category": "node",
+   "file": "node_res_4_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_4_2",
+   "category": "node",
+   "file": "node_res_4_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_4_3",
+   "category": "node",
+   "file": "node_res_4_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_4_4",
+   "category": "node",
+   "file": "node_res_4_4.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_5_0",
+   "category": "node",
+   "file": "node_res_5_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_5_1",
+   "category": "node",
+   "file": "node_res_5_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_5_2",
+   "category": "node",
+   "file": "node_res_5_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_5_3",
+   "category": "node",
+   "file": "node_res_5_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "node:res_5_4",
+   "category": "node",
+   "file": "node_res_5_4.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "gem:gem_ruby",
+   "category": "gem",
+   "file": "gem_gem_ruby.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "gem:gem_sapphire",
+   "category": "gem",
+   "file": "gem_gem_sapphire.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "gem:gem_emerald",
+   "category": "gem",
+   "file": "gem_gem_emerald.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "gem:gem_topaz",
+   "category": "gem",
+   "file": "gem_gem_topaz.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "gem:gem_amethyst",
+   "category": "gem",
+   "file": "gem_gem_amethyst.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "gem:gem_diamond",
+   "category": "gem",
+   "file": "gem_gem_diamond.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "gem:gem_onyx",
+   "category": "gem",
+   "file": "gem_gem_onyx.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "gem:gem_citrine",
+   "category": "gem",
+   "file": "gem_gem_citrine.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "gem:gem_garnet",
+   "category": "gem",
+   "file": "gem_gem_garnet.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "gem:gem_peridot",
+   "category": "gem",
+   "file": "gem_gem_peridot.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "gem:gem_aquamarine",
+   "category": "gem",
+   "file": "gem_gem_aquamarine.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "gem:gem_opal",
+   "category": "gem",
+   "file": "gem_gem_opal.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_campfire",
+   "category": "building",
+   "file": "building_struct_campfire.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_chest",
+   "category": "building",
+   "file": "building_struct_chest.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_workbench",
+   "category": "building",
+   "file": "building_struct_workbench.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_petbed",
+   "category": "building",
+   "file": "building_struct_petbed.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_dock",
+   "category": "building",
+   "file": "building_struct_dock.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_blind",
+   "category": "building",
+   "file": "building_struct_blind.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_lumberyard",
+   "category": "building",
+   "file": "building_struct_lumberyard.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_quarry",
+   "category": "building",
+   "file": "building_struct_quarry.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_mine",
+   "category": "building",
+   "file": "building_struct_mine.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_crystalarray",
+   "category": "building",
+   "file": "building_struct_crystalarray.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_watchtower",
+   "category": "building",
+   "file": "building_struct_watchtower.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_trophyhall",
+   "category": "building",
+   "file": "building_struct_trophyhall.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_000",
+   "category": "building",
+   "file": "building_struct_breadth_000.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_001",
+   "category": "building",
+   "file": "building_struct_breadth_001.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_002",
+   "category": "building",
+   "file": "building_struct_breadth_002.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_003",
+   "category": "building",
+   "file": "building_struct_breadth_003.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_004",
+   "category": "building",
+   "file": "building_struct_breadth_004.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_005",
+   "category": "building",
+   "file": "building_struct_breadth_005.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_006",
+   "category": "building",
+   "file": "building_struct_breadth_006.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_007",
+   "category": "building",
+   "file": "building_struct_breadth_007.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_008",
+   "category": "building",
+   "file": "building_struct_breadth_008.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_009",
+   "category": "building",
+   "file": "building_struct_breadth_009.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_010",
+   "category": "building",
+   "file": "building_struct_breadth_010.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_011",
+   "category": "building",
+   "file": "building_struct_breadth_011.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_012",
+   "category": "building",
+   "file": "building_struct_breadth_012.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_013",
+   "category": "building",
+   "file": "building_struct_breadth_013.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_014",
+   "category": "building",
+   "file": "building_struct_breadth_014.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_015",
+   "category": "building",
+   "file": "building_struct_breadth_015.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_016",
+   "category": "building",
+   "file": "building_struct_breadth_016.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_017",
+   "category": "building",
+   "file": "building_struct_breadth_017.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_018",
+   "category": "building",
+   "file": "building_struct_breadth_018.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_019",
+   "category": "building",
+   "file": "building_struct_breadth_019.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_020",
+   "category": "building",
+   "file": "building_struct_breadth_020.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_021",
+   "category": "building",
+   "file": "building_struct_breadth_021.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_022",
+   "category": "building",
+   "file": "building_struct_breadth_022.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_023",
+   "category": "building",
+   "file": "building_struct_breadth_023.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_024",
+   "category": "building",
+   "file": "building_struct_breadth_024.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_025",
+   "category": "building",
+   "file": "building_struct_breadth_025.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_026",
+   "category": "building",
+   "file": "building_struct_breadth_026.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_027",
+   "category": "building",
+   "file": "building_struct_breadth_027.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_028",
+   "category": "building",
+   "file": "building_struct_breadth_028.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_029",
+   "category": "building",
+   "file": "building_struct_breadth_029.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_030",
+   "category": "building",
+   "file": "building_struct_breadth_030.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_031",
+   "category": "building",
+   "file": "building_struct_breadth_031.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_032",
+   "category": "building",
+   "file": "building_struct_breadth_032.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_033",
+   "category": "building",
+   "file": "building_struct_breadth_033.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_034",
+   "category": "building",
+   "file": "building_struct_breadth_034.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_035",
+   "category": "building",
+   "file": "building_struct_breadth_035.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_036",
+   "category": "building",
+   "file": "building_struct_breadth_036.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_037",
+   "category": "building",
+   "file": "building_struct_breadth_037.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_038",
+   "category": "building",
+   "file": "building_struct_breadth_038.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_039",
+   "category": "building",
+   "file": "building_struct_breadth_039.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_040",
+   "category": "building",
+   "file": "building_struct_breadth_040.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_041",
+   "category": "building",
+   "file": "building_struct_breadth_041.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_042",
+   "category": "building",
+   "file": "building_struct_breadth_042.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_043",
+   "category": "building",
+   "file": "building_struct_breadth_043.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_044",
+   "category": "building",
+   "file": "building_struct_breadth_044.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_045",
+   "category": "building",
+   "file": "building_struct_breadth_045.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_046",
+   "category": "building",
+   "file": "building_struct_breadth_046.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_047",
+   "category": "building",
+   "file": "building_struct_breadth_047.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_048",
+   "category": "building",
+   "file": "building_struct_breadth_048.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_049",
+   "category": "building",
+   "file": "building_struct_breadth_049.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_050",
+   "category": "building",
+   "file": "building_struct_breadth_050.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_051",
+   "category": "building",
+   "file": "building_struct_breadth_051.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_052",
+   "category": "building",
+   "file": "building_struct_breadth_052.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_053",
+   "category": "building",
+   "file": "building_struct_breadth_053.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_054",
+   "category": "building",
+   "file": "building_struct_breadth_054.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_055",
+   "category": "building",
+   "file": "building_struct_breadth_055.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_056",
+   "category": "building",
+   "file": "building_struct_breadth_056.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_057",
+   "category": "building",
+   "file": "building_struct_breadth_057.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_058",
+   "category": "building",
+   "file": "building_struct_breadth_058.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_059",
+   "category": "building",
+   "file": "building_struct_breadth_059.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_060",
+   "category": "building",
+   "file": "building_struct_breadth_060.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_061",
+   "category": "building",
+   "file": "building_struct_breadth_061.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_062",
+   "category": "building",
+   "file": "building_struct_breadth_062.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_063",
+   "category": "building",
+   "file": "building_struct_breadth_063.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_064",
+   "category": "building",
+   "file": "building_struct_breadth_064.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_065",
+   "category": "building",
+   "file": "building_struct_breadth_065.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_066",
+   "category": "building",
+   "file": "building_struct_breadth_066.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_067",
+   "category": "building",
+   "file": "building_struct_breadth_067.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_068",
+   "category": "building",
+   "file": "building_struct_breadth_068.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_069",
+   "category": "building",
+   "file": "building_struct_breadth_069.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_070",
+   "category": "building",
+   "file": "building_struct_breadth_070.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_071",
+   "category": "building",
+   "file": "building_struct_breadth_071.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_072",
+   "category": "building",
+   "file": "building_struct_breadth_072.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_073",
+   "category": "building",
+   "file": "building_struct_breadth_073.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_074",
+   "category": "building",
+   "file": "building_struct_breadth_074.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_075",
+   "category": "building",
+   "file": "building_struct_breadth_075.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_076",
+   "category": "building",
+   "file": "building_struct_breadth_076.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_077",
+   "category": "building",
+   "file": "building_struct_breadth_077.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_078",
+   "category": "building",
+   "file": "building_struct_breadth_078.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_079",
+   "category": "building",
+   "file": "building_struct_breadth_079.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_080",
+   "category": "building",
+   "file": "building_struct_breadth_080.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_081",
+   "category": "building",
+   "file": "building_struct_breadth_081.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_082",
+   "category": "building",
+   "file": "building_struct_breadth_082.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_083",
+   "category": "building",
+   "file": "building_struct_breadth_083.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_084",
+   "category": "building",
+   "file": "building_struct_breadth_084.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_085",
+   "category": "building",
+   "file": "building_struct_breadth_085.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_086",
+   "category": "building",
+   "file": "building_struct_breadth_086.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_087",
+   "category": "building",
+   "file": "building_struct_breadth_087.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_088",
+   "category": "building",
+   "file": "building_struct_breadth_088.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_089",
+   "category": "building",
+   "file": "building_struct_breadth_089.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_090",
+   "category": "building",
+   "file": "building_struct_breadth_090.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_091",
+   "category": "building",
+   "file": "building_struct_breadth_091.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_092",
+   "category": "building",
+   "file": "building_struct_breadth_092.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_093",
+   "category": "building",
+   "file": "building_struct_breadth_093.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_094",
+   "category": "building",
+   "file": "building_struct_breadth_094.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_095",
+   "category": "building",
+   "file": "building_struct_breadth_095.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_096",
+   "category": "building",
+   "file": "building_struct_breadth_096.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_097",
+   "category": "building",
+   "file": "building_struct_breadth_097.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_098",
+   "category": "building",
+   "file": "building_struct_breadth_098.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_099",
+   "category": "building",
+   "file": "building_struct_breadth_099.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_100",
+   "category": "building",
+   "file": "building_struct_breadth_100.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_101",
+   "category": "building",
+   "file": "building_struct_breadth_101.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_102",
+   "category": "building",
+   "file": "building_struct_breadth_102.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_103",
+   "category": "building",
+   "file": "building_struct_breadth_103.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_104",
+   "category": "building",
+   "file": "building_struct_breadth_104.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_105",
+   "category": "building",
+   "file": "building_struct_breadth_105.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_106",
+   "category": "building",
+   "file": "building_struct_breadth_106.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "building:struct_breadth_107",
+   "category": "building",
+   "file": "building_struct_breadth_107.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_pony",
+   "category": "vehicle",
+   "file": "vehicle_veh_pony.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_wolf",
+   "category": "vehicle",
+   "file": "vehicle_veh_wolf.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_drake",
+   "category": "vehicle",
+   "file": "vehicle_veh_drake.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_handcart",
+   "category": "vehicle",
+   "file": "vehicle_veh_handcart.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_wagon",
+   "category": "vehicle",
+   "file": "vehicle_veh_wagon.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_caravan",
+   "category": "vehicle",
+   "file": "vehicle_veh_caravan.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_raft",
+   "category": "vehicle",
+   "file": "vehicle_veh_raft.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_rowboat",
+   "category": "vehicle",
+   "file": "vehicle_veh_rowboat.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_sailboat",
+   "category": "vehicle",
+   "file": "vehicle_veh_sailboat.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_steamship",
+   "category": "vehicle",
+   "file": "vehicle_veh_steamship.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_glider",
+   "category": "vehicle",
+   "file": "vehicle_veh_glider.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_airship",
+   "category": "vehicle",
+   "file": "vehicle_veh_airship.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_breadth_0",
+   "category": "vehicle",
+   "file": "vehicle_veh_breadth_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_breadth_1",
+   "category": "vehicle",
+   "file": "vehicle_veh_breadth_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_breadth_2",
+   "category": "vehicle",
+   "file": "vehicle_veh_breadth_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_breadth_3",
+   "category": "vehicle",
+   "file": "vehicle_veh_breadth_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_breadth_4",
+   "category": "vehicle",
+   "file": "vehicle_veh_breadth_4.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "vehicle:veh_breadth_5",
+   "category": "vehicle",
+   "file": "vehicle_veh_breadth_5.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "ship:ship_hull",
+   "category": "ship",
+   "file": "ship_ship_hull.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "ship:ship_engine",
+   "category": "ship",
+   "file": "ship_ship_engine.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "ship:ship_life",
+   "category": "ship",
+   "file": "ship_ship_life.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "ship:ship_cargo",
+   "category": "ship",
+   "file": "ship_ship_cargo.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "ship:ship_gear",
+   "category": "ship",
+   "file": "ship_ship_gear.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "ship:ship_systems",
+   "category": "ship",
+   "file": "ship_ship_systems.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Wolf_0",
+   "category": "pet",
+   "file": "pet_pet_wolf_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Wolf_1",
+   "category": "pet",
+   "file": "pet_pet_wolf_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Wolf_2",
+   "category": "pet",
+   "file": "pet_pet_wolf_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Wolf_3",
+   "category": "pet",
+   "file": "pet_pet_wolf_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Cat_0",
+   "category": "pet",
+   "file": "pet_pet_cat_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Cat_1",
+   "category": "pet",
+   "file": "pet_pet_cat_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Cat_2",
+   "category": "pet",
+   "file": "pet_pet_cat_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Cat_3",
+   "category": "pet",
+   "file": "pet_pet_cat_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Drake_0",
+   "category": "pet",
+   "file": "pet_pet_drake_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Drake_1",
+   "category": "pet",
+   "file": "pet_pet_drake_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Drake_2",
+   "category": "pet",
+   "file": "pet_pet_drake_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Drake_3",
+   "category": "pet",
+   "file": "pet_pet_drake_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Sprite_0",
+   "category": "pet",
+   "file": "pet_pet_sprite_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Sprite_1",
+   "category": "pet",
+   "file": "pet_pet_sprite_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Sprite_2",
+   "category": "pet",
+   "file": "pet_pet_sprite_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Sprite_3",
+   "category": "pet",
+   "file": "pet_pet_sprite_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Golem_0",
+   "category": "pet",
+   "file": "pet_pet_golem_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Golem_1",
+   "category": "pet",
+   "file": "pet_pet_golem_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Golem_2",
+   "category": "pet",
+   "file": "pet_pet_golem_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Golem_3",
+   "category": "pet",
+   "file": "pet_pet_golem_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Phoenix_0",
+   "category": "pet",
+   "file": "pet_pet_phoenix_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Phoenix_1",
+   "category": "pet",
+   "file": "pet_pet_phoenix_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Phoenix_2",
+   "category": "pet",
+   "file": "pet_pet_phoenix_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Phoenix_3",
+   "category": "pet",
+   "file": "pet_pet_phoenix_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Wisp_0",
+   "category": "pet",
+   "file": "pet_pet_wisp_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Wisp_1",
+   "category": "pet",
+   "file": "pet_pet_wisp_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Wisp_2",
+   "category": "pet",
+   "file": "pet_pet_wisp_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Wisp_3",
+   "category": "pet",
+   "file": "pet_pet_wisp_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Turtle_0",
+   "category": "pet",
+   "file": "pet_pet_turtle_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Turtle_1",
+   "category": "pet",
+   "file": "pet_pet_turtle_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Turtle_2",
+   "category": "pet",
+   "file": "pet_pet_turtle_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Turtle_3",
+   "category": "pet",
+   "file": "pet_pet_turtle_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Serpent_0",
+   "category": "pet",
+   "file": "pet_pet_serpent_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Serpent_1",
+   "category": "pet",
+   "file": "pet_pet_serpent_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Serpent_2",
+   "category": "pet",
+   "file": "pet_pet_serpent_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Serpent_3",
+   "category": "pet",
+   "file": "pet_pet_serpent_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Owl_0",
+   "category": "pet",
+   "file": "pet_pet_owl_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Owl_1",
+   "category": "pet",
+   "file": "pet_pet_owl_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Owl_2",
+   "category": "pet",
+   "file": "pet_pet_owl_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Owl_3",
+   "category": "pet",
+   "file": "pet_pet_owl_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Fox_0",
+   "category": "pet",
+   "file": "pet_pet_fox_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Fox_1",
+   "category": "pet",
+   "file": "pet_pet_fox_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Fox_2",
+   "category": "pet",
+   "file": "pet_pet_fox_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Fox_3",
+   "category": "pet",
+   "file": "pet_pet_fox_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Beetle_0",
+   "category": "pet",
+   "file": "pet_pet_beetle_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Beetle_1",
+   "category": "pet",
+   "file": "pet_pet_beetle_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Beetle_2",
+   "category": "pet",
+   "file": "pet_pet_beetle_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "pet:pet_Beetle_3",
+   "category": "pet",
+   "file": "pet_pet_beetle_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_00",
+   "category": "animal",
+   "file": "animal_animal_00.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_01",
+   "category": "animal",
+   "file": "animal_animal_01.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_02",
+   "category": "animal",
+   "file": "animal_animal_02.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_03",
+   "category": "animal",
+   "file": "animal_animal_03.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_04",
+   "category": "animal",
+   "file": "animal_animal_04.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_05",
+   "category": "animal",
+   "file": "animal_animal_05.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_06",
+   "category": "animal",
+   "file": "animal_animal_06.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_07",
+   "category": "animal",
+   "file": "animal_animal_07.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_08",
+   "category": "animal",
+   "file": "animal_animal_08.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_09",
+   "category": "animal",
+   "file": "animal_animal_09.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_10",
+   "category": "animal",
+   "file": "animal_animal_10.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_11",
+   "category": "animal",
+   "file": "animal_animal_11.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_12",
+   "category": "animal",
+   "file": "animal_animal_12.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_13",
+   "category": "animal",
+   "file": "animal_animal_13.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_14",
+   "category": "animal",
+   "file": "animal_animal_14.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_15",
+   "category": "animal",
+   "file": "animal_animal_15.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_16",
+   "category": "animal",
+   "file": "animal_animal_16.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_17",
+   "category": "animal",
+   "file": "animal_animal_17.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_18",
+   "category": "animal",
+   "file": "animal_animal_18.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_19",
+   "category": "animal",
+   "file": "animal_animal_19.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_20",
+   "category": "animal",
+   "file": "animal_animal_20.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_21",
+   "category": "animal",
+   "file": "animal_animal_21.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_22",
+   "category": "animal",
+   "file": "animal_animal_22.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_23",
+   "category": "animal",
+   "file": "animal_animal_23.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_24",
+   "category": "animal",
+   "file": "animal_animal_24.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_25",
+   "category": "animal",
+   "file": "animal_animal_25.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_26",
+   "category": "animal",
+   "file": "animal_animal_26.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_27",
+   "category": "animal",
+   "file": "animal_animal_27.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_28",
+   "category": "animal",
+   "file": "animal_animal_28.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_29",
+   "category": "animal",
+   "file": "animal_animal_29.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_30",
+   "category": "animal",
+   "file": "animal_animal_30.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_31",
+   "category": "animal",
+   "file": "animal_animal_31.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_32",
+   "category": "animal",
+   "file": "animal_animal_32.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_33",
+   "category": "animal",
+   "file": "animal_animal_33.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_34",
+   "category": "animal",
+   "file": "animal_animal_34.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_35",
+   "category": "animal",
+   "file": "animal_animal_35.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_36",
+   "category": "animal",
+   "file": "animal_animal_36.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_37",
+   "category": "animal",
+   "file": "animal_animal_37.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_38",
+   "category": "animal",
+   "file": "animal_animal_38.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_39",
+   "category": "animal",
+   "file": "animal_animal_39.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_40",
+   "category": "animal",
+   "file": "animal_animal_40.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_41",
+   "category": "animal",
+   "file": "animal_animal_41.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_42",
+   "category": "animal",
+   "file": "animal_animal_42.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_43",
+   "category": "animal",
+   "file": "animal_animal_43.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_44",
+   "category": "animal",
+   "file": "animal_animal_44.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_45",
+   "category": "animal",
+   "file": "animal_animal_45.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_46",
+   "category": "animal",
+   "file": "animal_animal_46.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_47",
+   "category": "animal",
+   "file": "animal_animal_47.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_48",
+   "category": "animal",
+   "file": "animal_animal_48.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_49",
+   "category": "animal",
+   "file": "animal_animal_49.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_50",
+   "category": "animal",
+   "file": "animal_animal_50.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_51",
+   "category": "animal",
+   "file": "animal_animal_51.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_52",
+   "category": "animal",
+   "file": "animal_animal_52.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_53",
+   "category": "animal",
+   "file": "animal_animal_53.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_54",
+   "category": "animal",
+   "file": "animal_animal_54.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_55",
+   "category": "animal",
+   "file": "animal_animal_55.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_56",
+   "category": "animal",
+   "file": "animal_animal_56.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_57",
+   "category": "animal",
+   "file": "animal_animal_57.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_58",
+   "category": "animal",
+   "file": "animal_animal_58.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "animal:animal_59",
+   "category": "animal",
+   "file": "animal_animal_59.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Deer_0",
+   "category": "quarry",
+   "file": "quarry_quarry_deer_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Deer_1",
+   "category": "quarry",
+   "file": "quarry_quarry_deer_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Deer_2",
+   "category": "quarry",
+   "file": "quarry_quarry_deer_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Deer_3",
+   "category": "quarry",
+   "file": "quarry_quarry_deer_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Deer_4",
+   "category": "quarry",
+   "file": "quarry_quarry_deer_4.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Boar_0",
+   "category": "quarry",
+   "file": "quarry_quarry_boar_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Boar_1",
+   "category": "quarry",
+   "file": "quarry_quarry_boar_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Boar_2",
+   "category": "quarry",
+   "file": "quarry_quarry_boar_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Boar_3",
+   "category": "quarry",
+   "file": "quarry_quarry_boar_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Boar_4",
+   "category": "quarry",
+   "file": "quarry_quarry_boar_4.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Wolf_0",
+   "category": "quarry",
+   "file": "quarry_quarry_wolf_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Wolf_1",
+   "category": "quarry",
+   "file": "quarry_quarry_wolf_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Wolf_2",
+   "category": "quarry",
+   "file": "quarry_quarry_wolf_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Wolf_3",
+   "category": "quarry",
+   "file": "quarry_quarry_wolf_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Wolf_4",
+   "category": "quarry",
+   "file": "quarry_quarry_wolf_4.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Raptor_0",
+   "category": "quarry",
+   "file": "quarry_quarry_raptor_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Raptor_1",
+   "category": "quarry",
+   "file": "quarry_quarry_raptor_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Raptor_2",
+   "category": "quarry",
+   "file": "quarry_quarry_raptor_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Raptor_3",
+   "category": "quarry",
+   "file": "quarry_quarry_raptor_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Raptor_4",
+   "category": "quarry",
+   "file": "quarry_quarry_raptor_4.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Serpent_0",
+   "category": "quarry",
+   "file": "quarry_quarry_serpent_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Serpent_1",
+   "category": "quarry",
+   "file": "quarry_quarry_serpent_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Serpent_2",
+   "category": "quarry",
+   "file": "quarry_quarry_serpent_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Serpent_3",
+   "category": "quarry",
+   "file": "quarry_quarry_serpent_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Serpent_4",
+   "category": "quarry",
+   "file": "quarry_quarry_serpent_4.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Beast_0",
+   "category": "quarry",
+   "file": "quarry_quarry_beast_0.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Beast_1",
+   "category": "quarry",
+   "file": "quarry_quarry_beast_1.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Beast_2",
+   "category": "quarry",
+   "file": "quarry_quarry_beast_2.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Beast_3",
+   "category": "quarry",
+   "file": "quarry_quarry_beast_3.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "quarry:quarry_Beast_4",
+   "category": "quarry",
+   "file": "quarry_quarry_beast_4.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  }
+ ]
+}

@@ -7,6 +7,7 @@ src/World/OpenWorld/OpenWorld.cpp
 src/Progression/Classes/ClassRegistry.cpp
 src/UI/ActionCatalog.cpp
 src/Rendering/AssetFactory.cpp
+src/Rendering/ModelLibrary.cpp
 src/Audio/SoundRecipes.cpp
 src/Lifestyle/Fishing/FishDatabase.cpp
 src/Lifestyle/Fishing/FishingSystem.cpp

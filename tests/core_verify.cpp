@@ -84,17 +84,28 @@ void pump(GameRuntime& rt, DIHud& hud, int frames, bool pokeAbilities) {
 // meshes, no camera-facing billboard flags, and real 3D primitive kinds in
 // use. Reports the instance total, the sprite/billboard count and how many
 // distinct 3D mesh kinds are present.
-void scanWorldMeshes3D(GameRuntime& rt, int* outTotal, int* outBad, int* outKinds) {
+void scanWorldMeshes3D(GameRuntime& rt, int* outTotal, int* outBad, int* outKinds,
+                       int* outModelInstances = nullptr, int* outModelKinds = nullptr) {
     int32_t op = 0, tr = 0, ad = 0;
     const DIInstance* inst = rt.instanceData(op, tr, ad);
     const int total = op + tr + ad;
+    const dionite::models::Registry* reg = rt.models();
+    const uint32_t modelLimit = reg ? (uint32_t)(DI_MODEL_MESH_BASE + reg->partCount) : 0u;
     int bad = 0;
     bool seen[DI_MESH_COUNT] = {false, false, false, false, false, false, false};
+    std::set<uint32_t> modelKinds;
+    int modelInstances = 0;
     for (int i = 0; i < total; ++i) {
         const DIInstance& in = inst[i];
         if (in.mesh == DI_MESH_SPRITE) ++bad;
+        if (in.mesh >= 6u && in.mesh < DI_MODEL_MESH_BASE) ++bad;  // reserved ids
         if ((in.flags & (DI_FLAG_SPRITE | DI_FLAG_BILLBOARD)) != 0u) ++bad;
         if (in.mesh < DI_MESH_COUNT) seen[in.mesh] = true;
+        if (in.mesh >= DI_MODEL_MESH_BASE) {
+            if (!reg || in.mesh >= modelLimit) ++bad;
+            ++modelInstances;
+            modelKinds.insert(in.mesh);
+        }
     }
     int kinds = 0;
     for (int m = 0; m < DI_MESH_COUNT; ++m)
@@ -102,6 +113,8 @@ void scanWorldMeshes3D(GameRuntime& rt, int* outTotal, int* outBad, int* outKind
     if (outTotal) *outTotal = total;
     if (outBad) *outBad = bad;
     if (outKinds) *outKinds = kinds;
+    if (outModelInstances) *outModelInstances = modelInstances;
+    if (outModelKinds) *outModelKinds = (int)modelKinds.size();
 }
 
 // Walk toward a world point while shooting, re-aiming at the live boss each
@@ -222,14 +235,17 @@ int main() {
         check(!rt.firstPersonCamera(), "camera toggles back to third person");
         rt.fillHud(hud);
 
-        int total = 0, bad = 0, kinds = 0;
-        scanWorldMeshes3D(rt, &total, &bad, &kinds);
+        int total = 0, bad = 0, kinds = 0, modelInstances = 0, modelKinds = 0;
+        scanWorldMeshes3D(rt, &total, &bad, &kinds, &modelInstances, &modelKinds);
         checkf(total > 500 && bad == 0,
                "campaign world emits %d 3D instances with 0 sprite/billboard instances",
                total);
-        checkf(kinds >= 5,
-               "campaign world uses boxes, capsules, spheres, cones, cylinders (%d kinds)",
+        checkf(kinds >= 3,
+               "campaign world uses 3D primitives for terrain/effects (%d kinds)",
                kinds);
+        checkf(rt.models() != nullptr && modelInstances >= 10 && modelKinds >= 3,
+               "campaign world draws %d model-part instances from %d distinct model meshes",
+               modelInstances, modelKinds);
     }
 
     int32_t op = 0, tr = 0, ad = 0;
@@ -2272,6 +2288,125 @@ int main() {
     }
 
     // --------------------------------------------------------------------
+    // 3D model assets: library coverage, loadable geometry, loud failure.
+    // --------------------------------------------------------------------
+    {
+        GameRuntime mr;
+        mr.resize(1707, 960);
+        mr.boot("build/ws_models_save", 0, 1, false, "assets/data");
+        checkf(mr.ready(), "runtime boots with the generated model library (%s)",
+               mr.bootError().c_str());
+        const dionite::models::Registry* reg = mr.models();
+        check(reg != nullptr, "boot attaches the model registry");
+        if (reg) {
+            checkf(reg->models.size() == 488,
+                   "model library holds %zu models", reg->models.size());
+            check(reg->countCategory("player") == 1 && reg->countCategory("class") == 12 &&
+                  reg->countCategory("enemy") == 4 && reg->countCategory("boss") == 5 &&
+                  reg->countCategory("npc") == 5,
+                  "character categories cover player, 12 classes, enemies, bosses and NPCs");
+            check(reg->countCategory("weapon") == 90 && reg->countCategory("tool") == 20 &&
+                  reg->countCategory("rod") == 12 && reg->countCategory("gem") == 12,
+                  "item categories cover weapons, tools, rods and gems");
+            check(reg->countCategory("prop") == 15 && reg->countCategory("node") == 30 &&
+                  reg->countCategory("building") == 120 && reg->countCategory("vehicle") == 18 &&
+                  reg->countCategory("ship") == 6,
+                  "world categories cover props, nodes, buildings, vehicles and ships");
+            check(reg->countCategory("pet") == 48 && reg->countCategory("animal") == 60 &&
+                  reg->countCategory("quarry") == 30,
+                  "creature categories cover pets, animals and quarry");
+            bool allValid = true;
+            int32_t expectedMesh = dionite::models::kMeshBase;
+            for (const auto& m : reg->models) {
+                if (m.parts.empty() || m.vertexCount <= 0 || m.triangleCount <= 0) allValid = false;
+                for (const auto& p : m.parts) {
+                    if (p.meshId != expectedMesh++) allValid = false;
+                    if (p.vertices.empty() || p.indices.empty() || p.indices.size() % 3 != 0) allValid = false;
+                    for (uint32_t idx : p.indices) {
+                        if (idx >= p.vertices.size()) allValid = false;
+                    }
+                    for (const auto& v : p.vertices) {
+                        if (!std::isfinite(v.px) || !std::isfinite(v.py) || !std::isfinite(v.pz) ||
+                            !std::isfinite(v.emissive)) allValid = false;
+                        if (v.r < 0.f || v.r > 1.f || v.g < 0.f || v.g > 1.f ||
+                            v.b < 0.f || v.b > 1.f) allValid = false;
+                    }
+                }
+            }
+            checkf(allValid && expectedMesh == dionite::models::kMeshBase + reg->partCount,
+                   "all %d model parts have valid buffers, colours and in-range indices",
+                   reg->partCount);
+        }
+
+        // A content entry whose model is gone must fail boot by name, not fall back.
+        const std::string gapRoot = "build/ws_models_gap";
+        std::filesystem::remove_all(gapRoot);
+        std::filesystem::create_directories(gapRoot + "/data");
+        std::filesystem::create_directories(gapRoot + "/models");
+        for (const auto& entry : std::filesystem::directory_iterator("assets/data")) {
+            if (entry.is_regular_file()) {
+                std::filesystem::copy_file(entry.path(),
+                                           std::filesystem::path(gapRoot + "/data") / entry.path().filename(),
+                                           std::filesystem::copy_options::overwrite_existing);
+            }
+        }
+        for (const auto& entry : std::filesystem::directory_iterator("assets/models")) {
+            if (entry.is_regular_file()) {
+                std::filesystem::copy_file(entry.path(),
+                                           std::filesystem::path(gapRoot + "/models") / entry.path().filename(),
+                                           std::filesystem::copy_options::overwrite_existing);
+            }
+        }
+        {
+            std::ifstream in(gapRoot + "/models/manifest.json");
+            nlohmann::json doc;
+            in >> doc;
+            in.close();
+            auto& rows = doc["models"];
+            nlohmann::json kept = nlohmann::json::array();
+            for (const auto& row : rows) {
+                if (row.value("id", std::string()) != "gem:gem_opal") kept.push_back(row);
+            }
+            doc["models"] = kept;
+            std::ofstream out(gapRoot + "/models/manifest.json", std::ios::trunc);
+            out << doc.dump();
+        }
+        {
+            GameRuntime gapRt;
+            gapRt.resize(1707, 960);
+            gapRt.boot("build/ws_models_gap_save", 0, 1, false, gapRoot + "/data");
+            checkf(!gapRt.ready() && gapRt.bootError().find("no model for gem 'gem:gem_opal'") != std::string::npos,
+                   "a content entry with no model fails boot by name (%s)",
+                   gapRt.bootError().c_str());
+        }
+        // A manifest row whose file is removed must also fail loudly.
+        {
+            std::ifstream in("assets/models/manifest.json");
+            nlohmann::json doc;
+            in >> doc;
+            in.close();
+            std::ofstream out(gapRoot + "/models/manifest.json", std::ios::trunc);
+            out << doc.dump();
+        }
+        std::filesystem::remove(gapRoot + "/models/player.dmesh");
+        // A fresh path avoids the per-directory registry cache so the edited
+        // manifest is parsed again.
+        const std::string gapRoot2 = "build/ws_models_gap2";
+        std::filesystem::remove_all(gapRoot2);
+        std::filesystem::rename(gapRoot, gapRoot2);
+        {
+            GameRuntime gapRt;
+            gapRt.resize(1707, 960);
+            gapRt.boot("build/ws_models_gap_save2", 0, 1, false, gapRoot2 + "/data");
+            checkf(!gapRt.ready() && gapRt.bootError().find("player") != std::string::npos &&
+                   gapRt.bootError().find("missing") != std::string::npos,
+                   "a missing model file fails boot by name (%s)",
+                   gapRt.bootError().c_str());
+        }
+        std::filesystem::remove_all(gapRoot2);
+    }
+
+    // --------------------------------------------------------------------
     // WS2 follow-up: outdoor meshes, seam water and physical traversal.
     // --------------------------------------------------------------------
     {
@@ -2318,11 +2453,12 @@ int main() {
               wr.currentWeather() < (int)wr.world().weatherTypes().size(),
               "weather feeds the camera fog and stays in range");
         check(wr.worldWaterCount() > 0, "water chunks produce water quads");
-        int owTotal = 0, owBad = 0, owKinds = 0;
-        scanWorldMeshes3D(wr, &owTotal, &owBad, &owKinds);
-        checkf(owBad == 0 && owKinds >= 5,
-               "open world emits %d 3D instances, 0 sprites/billboards, %d mesh kinds",
-               owTotal, owKinds);
+        int owTotal = 0, owBad = 0, owKinds = 0, owModels = 0, owModelKinds = 0;
+        scanWorldMeshes3D(wr, &owTotal, &owBad, &owKinds, &owModels, &owModelKinds);
+        checkf(owBad == 0 && owKinds >= 2 && owModels >= 10 && owModelKinds >= 3,
+               "open world emits %d 3D instances (%d model parts, %d model meshes), "
+               "0 sprites/billboards, %d primitive kinds",
+               owTotal, owModels, owModelKinds, owKinds);
         int32_t op = 0, tr = 0, add = 0;
         const DIInstance* all = wr.instanceData(op, tr, add);
         check(all != nullptr && op + tr + add >= wr.worldMeshCount() + wr.worldWaterCount(),
