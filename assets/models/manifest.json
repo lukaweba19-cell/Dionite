@@ -3,10 +3,10 @@
  "version": 2,
  "generator": "tools/build_models.py",
  "meshBase": 64,
- "modelCount": 524,
- "partCount": 684,
- "vertexCount": 561224,
- "triangleCount": 637738,
+ "modelCount": 525,
+ "partCount": 690,
+ "vertexCount": 584186,
+ "triangleCount": 657098,
  "categories": {
   "animal": 60,
   "boss": 5,
@@ -26,7 +26,7 @@
   "tool": 21,
   "townnpc": 5,
   "vehicle": 18,
-  "weapon": 90
+  "weapon": 91
  },
  "models": [
   {
@@ -1849,6 +1849,17 @@
    "id": "weapon:wpn_breadth_79",
    "category": "weapon",
    "file": "weapon_wpn_breadth_79.dmesh",
+   "parts": [
+    {
+     "name": "main",
+     "role": "main"
+    }
+   ]
+  },
+  {
+   "id": "weapon:oathblade",
+   "category": "weapon",
+   "file": "weapon_oathblade.dmesh",
    "parts": [
     {
      "name": "main",
@@ -4899,8 +4910,28 @@
    "file": "mob_boar.dmesh",
    "parts": [
     {
-     "name": "main",
-     "role": "main"
+     "name": "torso",
+     "role": "torso"
+    },
+    {
+     "name": "head",
+     "role": "head"
+    },
+    {
+     "name": "leg_l",
+     "role": "leg_l"
+    },
+    {
+     "name": "leg_r",
+     "role": "leg_r"
+    },
+    {
+     "name": "leg_bl",
+     "role": "leg_bl"
+    },
+    {
+     "name": "leg_br",
+     "role": "leg_br"
     }
    ]
   },

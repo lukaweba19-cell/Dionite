@@ -103,6 +103,8 @@ public:
     /// the simulator evidence step; normal play never calls it.
     void startModelPreview(const std::string& which);
     int modelPreviewMode() const { return previewMode_; }
+    // Summary of the simulated animation pose held by the last preview.
+    std::string modelPreviewPose() const;
 
     /// 3D orbit look: rotate the third-person camera (or first-person view).
     void cameraLook(float deltaYawDeg, float deltaPitchDeg);
@@ -743,8 +745,10 @@ private:
     // -- Runtime objects ----------------------------------------------------
     player::PlayerController player_;
     player::GameCamera camera_;
-    int previewMode_ = 0;          // 0 off, 1 hero close-up, 2 boar close-up
-    math::Vec3 previewFocus_{};    // boar focus point for preview mode 2
+    int previewMode_ = 0;          // 0 off, 1 hero, 2 boar, 3 hero_walk, 4 hero_attack,
+                                   // 5 hero_cast, 6 boar_walk, 7 boar_bite
+    math::Vec3 previewFocus_{};    // boar / combat focus point for preview modes 2, 6, 7
+    std::string previewPose_;      // simulated pose summary logged by the evidence step
     player::AbilityRegistry soulAbilities_;
     progression::PlayerLoadout loadout_{progression::ClassId::Crusader};
     progression::LoadoutManager loadoutMgr_;

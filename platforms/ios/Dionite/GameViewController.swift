@@ -33,7 +33,7 @@ final class GameViewController: UIViewController, MTKViewDelegate {
     private var lastUploadAt: CFTimeInterval = 0
     private var lastSpireBest: Int32 = -1
     private var lastLoggedBridgeError = ""
-    private var previewMode = ""   // "hero" or "boar" when launched by the evidence step
+    private var previewMode = ""   // set by DIONITE_PREVIEW when launched by the evidence step
     private var loggedFirstTick = false
     private var loggedFirstAudio = false
     private var loggedFirstFrame = false
@@ -133,9 +133,12 @@ final class GameViewController: UIViewController, MTKViewDelegate {
             + "saveExists=\(DioniteBridge.saveExists(in: saveDir))")
 
         // Verification showcase: skip auth and class select, boot the crusader
-        // in the opening camp and frame the hero or the boar close up.
+        // in the opening camp and frame the hero / boar (static close-ups or
+        // simulated mid-animation poses: walk, attack, cast, move, bite).
         let requestedPreview = ProcessInfo.processInfo.environment["DIONITE_PREVIEW"] ?? ""
-        if requestedPreview == "hero" || requestedPreview == "boar" {
+        let previewNames: Set<String> = ["hero", "boar", "hero_walk", "hero_attack",
+                                         "hero_cast", "boar_walk", "boar_bite"]
+        if previewNames.contains(requestedPreview) {
             previewMode = requestedPreview
             AppLog.shared.info("Model preview requested: \(requestedPreview)")
             boot(classId: 0, hasSave: false)
@@ -293,6 +296,10 @@ final class GameViewController: UIViewController, MTKViewDelegate {
             moveStick.isHidden = true
             menu.isHidden = true
             AppLog.shared.info("Model preview active: \(previewMode) mode=\(mode)")
+            let pose = bridge.modelPreviewPose()
+            if pose.isEmpty == false {
+                AppLog.shared.info("Model preview pose: \(previewMode) \(pose)")
+            }
         }
         AppLog.shared.info("Boot OK; starting simulation")
     }

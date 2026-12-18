@@ -2299,15 +2299,15 @@ int main() {
         const dionite::models::Registry* reg = mr.models();
         check(reg != nullptr, "boot attaches the model registry");
         if (reg) {
-            checkf(reg->models.size() == 524,
+            checkf(reg->models.size() == 525,
                    "model library holds %zu models", reg->models.size());
             check(reg->countCategory("player") == 1 && reg->countCategory("class") == 12 &&
                   reg->countCategory("enemy") == 4 && reg->countCategory("boss") == 5 &&
                   reg->countCategory("npc") == 5,
                   "character categories cover player, 12 classes, enemies, bosses and NPCs");
-            check(reg->countCategory("weapon") == 90 && reg->countCategory("tool") == 21 &&
+            check(reg->countCategory("weapon") == 91 && reg->countCategory("tool") == 21 &&
                   reg->countCategory("rod") == 12 && reg->countCategory("gem") == 12,
-                  "item categories cover weapons, tools (incl. shovel), rods and gems");
+                  "item categories cover weapons (incl. Oathblade), tools (incl. shovel), rods and gems");
             check(reg->countCategory("prop") == 35 && reg->countCategory("node") == 30 &&
                   reg->countCategory("building") == 128 && reg->countCategory("vehicle") == 18 &&
                   reg->countCategory("ship") == 6 && reg->countCategory("townnpc") == 5 &&
@@ -2365,8 +2365,8 @@ int main() {
             // Smooth-mesh proof in the loaded runtime data: the hero and boar
             // must carry dense, curved, smoothly shaded surfaces, not just the
             // six axis-aligned face normals of a box-like primitive mesh.
-            auto curvedPart = [](const dionite::models::Part* p) -> bool {
-                if (!p || p->vertices.size() < 3000) return false;
+            auto curvedPart = [](const dionite::models::Part* p, size_t minVerts = 3000) -> bool {
+                if (!p || p->vertices.size() < minVerts) return false;
                 std::vector<uint32_t> dirs;
                 dirs.reserve(p->vertices.size());
                 for (const auto& v : p->vertices) {
@@ -2386,12 +2386,61 @@ int main() {
                 for (const auto& pp : heroModel->parts) if (pp.role == "torso") heroTorso = &pp;
             check(heroTorso && curvedPart(heroTorso),
                   "hero torso has smooth, curved normals in many directions (sculpted mesh, not a primitive)");
-            check(boarModel && boarModel->parts.size() == 1 && boarModel->parts[0].role == "main" &&
-                  curvedPart(&boarModel->parts[0]),
-                  "boar keeps its single main rig part with a dense curved sculpted surface");
+            bool boarRigOk = boarModel && boarModel->parts.size() == 6;
+            if (boarRigOk) {
+                const char* broles[6] = { "torso", "head", "leg_l", "leg_r", "leg_bl", "leg_br" };
+                for (int i = 0; i < 6 && boarRigOk; ++i) {
+                    const dionite::models::Part* bp = nullptr;
+                    for (const auto& pp : boarModel->parts) if (pp.role == broles[i]) bp = &pp;
+                    if (!bp) { boarRigOk = false; break; }
+                    const size_t minVerts = i < 2 ? 3000u : 1000u;
+                    if (!curvedPart(bp, minVerts)) boarRigOk = false;
+                }
+            }
+            check(boarRigOk,
+                  "boar uses the six-part quadruped rig (torso, head, four legs) with dense curved sculpted surfaces");
+            const dionite::models::Model* bladeModel = reg->find("weapon:oathblade");
+            check(bladeModel && bladeModel->parts.size() == 1 &&
+                  bladeModel->parts[0].role == "main" && bladeModel->vertexCount >= 4000 &&
+                  curvedPart(&bladeModel->parts[0]),
+                  "sculpted Oathblade held weapon loads as one dense curved main part");
             const dionite::models::Model* crusModel = reg->find("class:crusader");
             check(crusModel && crusModel->vertexCount == heroModel->vertexCount,
                   "class:crusader uses the same sculpted reference hero as player");
+            // Animation previews step the real simulation (movement input, weapon
+            // fire, class ability, enemy AI) and hold a mid-motion pose.
+            mr.startModelPreview("hero_walk");
+            const std::string walkPose = mr.modelPreviewPose();
+            checkf(mr.modelPreviewMode() == 3 &&
+                   walkPose.find("walkBlend=1.00") != std::string::npos &&
+                   walkPose.find("stride=-") != std::string::npos &&
+                   walkPose.find("moved=0.00") == std::string::npos,
+                   "hero_walk preview holds a simulated mid-stride pose (%s)", walkPose.c_str());
+            mr.startModelPreview("hero_attack");
+            const std::string attackPose = mr.modelPreviewPose();
+            checkf(mr.modelPreviewMode() == 4 &&
+                   attackPose.find("attack=1.00") != std::string::npos,
+                   "hero_attack preview holds a simulated firing pose (%s)", attackPose.c_str());
+            mr.startModelPreview("hero_cast");
+            const std::string castPose = mr.modelPreviewPose();
+            checkf(mr.modelPreviewMode() == 5 &&
+                   castPose.find("cast=1.00") != std::string::npos,
+                   "hero_cast preview holds a simulated ability-cast pose (%s)", castPose.c_str());
+            mr.startModelPreview("boar_walk");
+            const std::string boarWalkPose = mr.modelPreviewPose();
+            checkf(mr.modelPreviewMode() == 6 &&
+                   boarWalkPose.find("stride=+0.9") != std::string::npos &&
+                   boarWalkPose.find("hop=0.04") != std::string::npos &&
+                   boarWalkPose.find("moved=0.00") == std::string::npos,
+                   "boar_walk preview holds a simulated mid-trot pose (%s)", boarWalkPose.c_str());
+            mr.startModelPreview("boar_bite");
+            const std::string boarBitePose = mr.modelPreviewPose();
+            checkf(mr.modelPreviewMode() == 7 &&
+                   boarBitePose.find("attack=1.00") != std::string::npos &&
+                   boarBitePose.find("lunge=0.4") != std::string::npos,
+                   "boar_bite preview holds a simulated lunge/bite pose (%s)", boarBitePose.c_str());
+            mr.startModelPreview("hero");
+            check(mr.modelPreviewMode() == 1, "static hero close-up preview still works");
         }
 
         // A content entry whose model is gone must fail boot by name, not fall back.

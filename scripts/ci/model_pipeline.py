@@ -362,8 +362,9 @@ def inspect_part(p, label, checks):
 def test_reference_models():
     man = json.loads((ROOT / "assets" / "models" / "manifest.json").read_text())
     rows = {r["id"]: r for r in man["models"]} if isinstance(man, dict) and "models" in man else {}
-    ok(bool(rows) and "player" in rows and "mob:boar" in rows, "manifest lists player and mob:boar")
-    ok(len(rows) == 524, f"manifest keeps all 524 models (got {len(rows)})")
+    ok(bool(rows) and "player" in rows and "mob:boar" in rows and "weapon:oathblade" in rows,
+       "manifest lists player, mob:boar and weapon:oathblade")
+    ok(len(rows) == 525, f"manifest keeps all 525 models (got {len(rows)})")
 
     # --- hero ---------------------------------------------------------------
     hero = read_dmesh("player")
@@ -398,24 +399,68 @@ def test_reference_models():
 
     # --- boar ---------------------------------------------------------------
     boar = read_dmesh("mob:boar")
-    ok([p["role"] for p in boar] == ["main"], "boar keeps the single 'main' rig part (hop/lunge/bite hooks)")
-    bp = boar[0]
-    ok(bp["nv"] >= 18000 and bp["ni"] // 3 >= 30000,
-       f"boar is a dense sculpted mesh ({bp['nv']} verts, {bp['ni'] // 3} tris)")
-    dirs, cols, mats, uvspan = inspect_part(bp, "boar", [])
-    ok(len(dirs) > 800, f"boar surface has {len(dirs)} distinct normal directions")
-    ok(len(cols) > 20, f"boar vertex shading varies across the hide ({len(cols)} tones)")
-    ok(uvspan[0] > 0.3 and uvspan[1] > 0.3, f"boar UVs span the body {uvspan}")
-    ok(bp["ni"] % 3 == 0 and max(bp["idx"]) < bp["nv"], "boar index buffer valid")
-    ok({model_kit.MAT_LEATHER, model_kit.MAT_METAL} <= mats,
-       f"boar uses leather hide and metal collar/tusks ({sorted(mats)})")
-    size = [bp["max"][k] - bp["min"][k] for k in range(3)]
+    boar_roles = ["torso", "head", "leg_l", "leg_r", "leg_bl", "leg_br"]
+    ok([p["role"] for p in boar] == boar_roles,
+       f"boar uses the six-part quadruped rig {boar_roles}")
+    by_role_b = {p["role"]: p for p in boar}
+    boar_rig = {"torso": (0.0, 0.90, -0.10), "head": (0.0, 0.98, 0.62),
+                "leg_l": (-0.265, 0.80, 0.30), "leg_r": (0.265, 0.80, 0.30),
+                "leg_bl": (-0.275, 0.80, -0.56), "leg_br": (0.275, 0.80, -0.56)}
+    bnv = nv_sum(boar)
+    bni = sum(p["ni"] for p in boar)
+    ok(bnv >= 18000 and bni // 3 >= 30000,
+       f"boar is a dense sculpted mesh ({bnv} verts, {bni // 3} tris)")
+    ok(by_role_b["torso"]["nv"] >= 6000 and by_role_b["head"]["nv"] >= 6000 and
+       all(by_role_b[r]["nv"] >= 1200 for r in ("leg_l", "leg_r", "leg_bl", "leg_br")),
+       "boar torso, head and four legs are dense sculpted parts")
+    bdirs, bcols, bmats = set(), set(), set()
+    for p in boar:
+        dirs, cols, mats, uvspan = inspect_part(p, "boar " + p["role"], [])
+        ok(len(dirs) > 150, f"boar {p['role']}: curved surface has {len(dirs)} distinct normal directions")
+        ok(len(cols) > 12, f"boar {p['role']}: vertex shading varies ({len(cols)} tones)")
+        ok(uvspan[0] > 0.05 and uvspan[1] > 0.05, f"boar {p['role']}: UVs span the part {uvspan}")
+        ok(p["ni"] % 3 == 0 and max(p["idx"]) < p["nv"], f"boar {p['role']}: index buffer valid")
+        bdirs |= dirs; bcols |= cols; bmats |= mats
+    ok(len(bdirs) > 1200, f"boar surface has {len(bdirs)} distinct normal directions")
+    ok(len(bcols) > 20, f"boar vertex shading varies across the hide ({len(bcols)} tones)")
+    ok({model_kit.MAT_LEATHER, model_kit.MAT_METAL} <= bmats,
+       f"boar uses leather hide and metal collar/tusks ({sorted(bmats)})")
+    # Assemble the parts at their rig pivots for the silhouette checks.
+    bmin = [1e9, 1e9, 1e9]; bmax = [-1e9, -1e9, -1e9]
+    for p in boar:
+        piv = boar_rig[p["role"]]
+        for k in range(3):
+            bmin[k] = min(bmin[k], p["min"][k] + piv[k])
+            bmax[k] = max(bmax[k], p["max"][k] + piv[k])
+    size = [bmax[k] - bmin[k] for k in range(3)]
     ok(size[2] > 2.0 and size[1] > 1.4 and size[0] > 0.6,
        f"boar proportions: long body, tall hump/mane, four legs (bounds {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} m)")
-    ok(bp["min"][1] > -0.05 and bp["min"][1] < 0.05, "boar hooves rest on the ground plane")
+    ok(bmin[1] > -0.05 and bmin[1] < 0.05, "boar hooves rest on the ground plane")
+    ok(by_role_b["leg_l"]["min"][1] + boar_rig["leg_l"][1] > -0.05 and
+       by_role_b["head"]["max"][2] + boar_rig["head"][2] > 1.4,
+       "boar pivots keep hooves grounded and head forward of the torso")
 
     scav = read_dmesh("mob:scavenger")
-    ok(sum(p["nv"] for p in scav) < bp["nv"], "other opening mob (scavenger) was not bulk-regenerated into the boar sculpt")
+    ok(sum(p["nv"] for p in scav) < bnv, "other opening mob (scavenger) was not bulk-regenerated into the boar sculpt")
+
+    # --- sculpted held weapon (Crusader Oathblade) --------------------------
+    blade = read_dmesh("weapon:oathblade")
+    ok([p["role"] for p in blade] == ["main"], "sculpted Oathblade is one held 'main' part")
+    wp = blade[0]
+    ok(wp["nv"] >= 4000 and wp["ni"] // 3 >= 4000,
+       f"Oathblade is a dense sculpted mesh ({wp['nv']} verts, {wp['ni'] // 3} tris)")
+    dirs, cols, mats, uvspan = inspect_part(wp, "oathblade", [])
+    ok(len(dirs) > 300, f"Oathblade surface has {len(dirs)} distinct normal directions")
+    ok(len(cols) > 20, f"Oathblade shading varies along blade, guard, grip and pommel ({len(cols)} tones)")
+    ok(uvspan[0] > 0.05 and uvspan[1] > 0.05, f"Oathblade UVs span the weapon {uvspan}")
+    ok(wp["ni"] % 3 == 0 and max(wp["idx"]) < wp["nv"], "Oathblade index buffer valid")
+    ok({model_kit.MAT_METAL, model_kit.MAT_LEATHER, model_kit.MAT_NONE} <= mats,
+       f"Oathblade uses metal blade/guard, leather grip and gem material ({sorted(mats)})")
+    ok(wp["min"][1] < -0.15 and wp["max"][1] > 1.0 and wp["max"][0] > 0.2,
+       "Oathblade has a pommel below the grip, a curved crossguard wider than the blade and a long blade above (+Y)")
+    ok(any(abs(v[0]) > 0.24 for v in wp["verts"]) and
+       any(abs(v[2]) < 0.06 and v[1] > 1.0 for v in wp["verts"]),
+       "Oathblade guard sweeps wide with corner fins and the blade tapers to the tip")
 
 
 def main():

@@ -30,11 +30,11 @@ Pipeline files:
 | `tools/model_town.py` | Eight bespoke Oakhaven town buildings |
 | `tools/model_smooth.py` | Smooth-mesh toolkit: `lathe`, `loft`, `sweep`, `torus`, `ellipsoid`, Catmull-Rom spines, `subdivide` (Catmull-Clark), `warp`/`xform_geo`/`mirror_x`/`merge_geo`, and `bake()` (smooth or crease-split normals, metre UVs, vertex shading, material id) |
 | `tools/model_import.py` | External model importer: OBJ (+MTL) and glTF/GLB (`load_obj_parts`, `load_gltf_parts`, `load_parts`) plus `find_override()` for per-model source overrides |
-| `tools/model_sculpt.py`, `tools/model_sculpt_hero.py`, `tools/model_sculpt_boar.py` | Hand-sculpted reference models: the heroic knight (`player`, `class:crusader`) and the opening `mob:boar` |
+| `tools/model_sculpt.py`, `tools/model_sculpt_hero.py`, `tools/model_sculpt_boar.py`, `tools/model_sculpt_weapon.py` | Hand-sculpted reference models: the heroic knight (`player`, `class:crusader`), the rigged opening `mob:boar` and the held `weapon:oathblade` |
 | `assets/models_src/` | Optional authored-model overrides: `<slug>.obj`/`.glb`/`.gltf` + optional `<slug>.json` sidecar (directory is created on demand) |
 | `tools/build_models.py` | Reads the content packs, applies any authored override, builds every model and writes `.dmesh` + `manifest.json` |
 | `scripts/check_models.py` | Coverage check: enumerates every content entry and asserts its model exists, loads and carries the right parts |
-| `scripts/ci/model_pipeline.py` | Self-test: smooth toolkit winding/smoothness, OBJ/GLB round trip and override lookup, hero + boar reference-model thresholds |
+| `scripts/ci/model_pipeline.py` | Self-test: smooth toolkit winding/smoothness, OBJ/GLB round trip and override lookup, hero + boar + Oathblade reference-model thresholds |
 | `scripts/ci/models.sh` | CI stage: determinism check + coverage check + pipeline self-test (job `models` in `ci.yml`) |
 
 ## Model library and runtime loading
@@ -152,14 +152,27 @@ pouches; pleated tunic skirt, tassets and tabards; a sculpted face (nose,
   bristle mane (three flanking rows per side starting behind the ears) and
   tail tuft, four jointed legs bent at the knee / hock with calloused joints,
   fetlock tufts and cloven two-toe hooves with dewclaws, plus a studded
-  leather collar and brass medallion. A dark woodland hide palette keeps the
-  tan leather albedo from washing the boar out in full sun. `build_models.py` uses these builders for `player`,
-  `class:crusader` and `mob:boar`; the other 521 models keep the existing
+  leather collar and brass medallion. The boar is split into the six quadruped
+  rig parts (`torso`, `head`, `leg_l`, `leg_r`, `leg_bl`, `leg_br`) around the
+  `BOAR_RIG` pivots so the runtime can pose its limbs, head and torso; a neck
+  stump buried in the chest keeps the head joined through the lunge. A dark
+  woodland hide palette keeps the tan leather albedo from washing the boar out
+  in full sun. `tools/model_sculpt_weapon.py` builds the Oathblade the Crusader
+  hero holds: a diamond-section, fullered steel blade with a convex taper, a
+  curved gold crossguard with leaf-tipped quillons and sapphire cabochons, a
+  spiral-wrapped crimson grip with gold ferrules and a faceted pommel with
+  gems; its origin is the grip centre, the blade runs along +Y and the flat
+  faces +Z, so the runtime's held-item placement shows it upright in the hand.
+  `build_models.py` uses these builders for `player`, `class:crusader`,
+  `mob:boar` and `weapon:oathblade`; the other 523 models keep the existing
   builders and rigs.
-- **Primitive shapes still come from the kit** for the other 521 models; the
+- **Primitive shapes still come from the kit** for the other 523 models; the
   reference models keep the same rig roles (`torso`, `head`, `arm_l`, `arm_r`,
-  `leg_l`, `leg_r` for the hero; single `main` part for the boar), so the
-  runtime's walk/attack/cast/hop/lunge/bite animation hooks are unchanged.
+  `leg_l`, `leg_r` for the hero; the six quadruped parts for the boar; one
+  `main` part for the held weapon), so the runtime's walk/attack/cast/hop/
+  lunge/bite and held-item hooks drive them by rig role and pivot. The hero's
+  arm/cast/attack offsets are kept small enough that the translation-only rig
+  never opens a shoulder seam, and the held blade moves with the right hand.
 
 ### Loading models authored outside the kit
 
@@ -199,15 +212,19 @@ an `IMPORTED OVERRIDES` summary.
   (front hips), `leg_bl`, `leg_br` (rear hips), legs hang to -0.50.
 - All other models are a single part named `main` with role `main`, base at
   y = 0 (ground) and real-world scale (about 1 unit = 1 metre).
-- `mob:boar` is the sculpted single-part reference beast (role `main`, 25k
-  verts); its hop, lunge and bite effects still drive the whole part in the
-  runtime.
+- `mob:boar` is the sculpted reference beast on the six-part quadruped rig
+  (torso, head, four legs; 25k verts); the runtime hop stride poses the legs,
+  head and torso and the bite lunge adds a forward/down head thrust.
+- `weapon:oathblade` is the sculpted held reference weapon (one `main` part,
+  22k verts, grip at the origin); the Crusader hero draws it in hand in
+  third-person, first-person and preview renders, and it follows the right
+  hand through walk, attack and cast poses.
 
 ## Content coverage
 
-The manifest holds **524 models / 684 parts / 561,224 vertices / 637,738
-triangles** (39 MB, 524 `.dmesh` files + `manifest.json`), one dedicated model
-per content entry. Every model has its own geometry: builders vary structure
+The manifest holds **525 models / 690 parts / 584,186 vertices / 657,098
+triangles** (40 MB, 525 `.dmesh` files + `manifest.json`), one dedicated model
+per content entry plus the Crusader's sculpted held `weapon:oathblade`. Every model has its own geometry: builders vary structure
 and detail per entity id (gem cut, creature markings/crest/proportions,
 weapon and rod fittings, building kit, vehicle cargo, node cluster, character
 belt charm), so no two `.dmesh` files share the same vertex geometry.
@@ -219,7 +236,7 @@ belt charm), so no two `.dmesh` files share the same vertex geometry.
 | Enemies | `enemy:<id>` | 4 | 4 (stalker is the beast rig) |
 | Bosses | `boss:<bossPatterns id>` | 5 | 5 |
 | NPCs | `npc:<faction id>` | 5 | 5 |
-| Weapons | `weapon:<id>` | 90 | 90 |
+| Weapons | `weapon:<id>` | 91 | 91 (90 loot templates + the held `weapon:oathblade`) |
 | Tools | `tool:<id>` | 21 | 21 (20 + the opening `tool:shovel`) |
 | Fishing rods | `rod:<id>` | 12 | 12 |
 | Props | `prop:<id>` | 35 | 35 (15 + 10 opening camp/town props + 10 world-dressing props) |
@@ -261,22 +278,24 @@ models, all built by dedicated code in `tools/model_town.py`,
   packs, belt gear and faces for Mara the vendor, Aldric the warden, Brann the
   crafter, Vex the mechanic and Elowen the lore keeper.
 - **2 tutorial mobs** (`mob:boar`, `mob:scavenger`): the boar is the
-  hand-sculpted reference model from `tools/model_sculpt_boar.py` (humped
-  body, bristle mane, tusks, cloven hooves, studded collar); the plumed
-  scavenger is built by `build_opening_mob` (layered wings, curved neck,
-  two-part beak and talons).
+  hand-sculpted reference model from `tools/model_sculpt_boar.py` on the
+  six-part quadruped rig (humped body, bristle mane, tusks, cloven hooves,
+  studded collar; torso, head and four leg parts); the plumed scavenger is
+  built by `build_opening_mob` (layered wings, curved neck, two-part beak and
+  talons).
 - **10 props** (`prop:camp_tent` … `prop:town_lantern`) plus the
   **`tool:shovel`** the player holds while digging soil mounds.
 
 `scripts/check_models.py` requires every one of these ids and the existing
-geometry-uniqueness rule covers them: no two of the 524 models share the same
+geometry-uniqueness rule covers them: no two of the 525 models share the same
 vertex geometry.
 
 ### Dedicated models vs fallback
 
 - **Dedicated models:** every entity listed above, i.e. all current content:
-  player, all 12 classes, all enemies, all bosses, faction NPCs, all 90
-  weapons, 21 tools, 12 rods, 35 props, 30 resource nodes, 12 gems, 128
+  player, all 12 classes, all enemies, all bosses, faction NPCs, all 90 loot
+  weapons plus the sculpted `weapon:oathblade`, 21 tools, 12 rods, 35 props,
+  30 resource nodes, 12 gems, 128
   structures, 18 vehicles, 6 ship stages, 48 pets, 60 animals, 30 quarry.
   All humanoids share the detailed 6-part humanoid rig (`player` and
   `class:crusader` use the smooth reference sculpt; the rest use
@@ -344,8 +363,11 @@ two models with identical geometry.
 - `sh scripts/ci/models.sh` — runs the pipeline and asserts determinism, then
   runs the coverage check. Wired as the `models` job in CI.
 - `tests/core_verify.cpp` and `tests/abi_verify.cpp` assert the booted model
-  registry (524 models, category counts, valid parts/indices/materials), that
-  the hero has six detailed rig parts, the opening mobs are distinct models,
+  registry (525 models, category counts, valid parts/indices/materials), that
+  the hero has six detailed rig parts, the boar keeps its six-part quadruped
+  rig, the Oathblade loads with dense curved geometry, the opening mobs are
+  distinct models, that the animation previews hold simulated walk/attack/
+  cast/trot/bite poses,
   the terrain emits 4 m slope-flagged sub-tiles with dressing instances, that
   runtime frames contain model-part instances, and that boot fails loudly when
   a content entry has no model or a model file is missing.

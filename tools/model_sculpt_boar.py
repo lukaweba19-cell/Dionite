@@ -3,9 +3,10 @@
 A curved, muscular wild boar built with model_smooth.py: one continuous lofted
 torso with a shoulder hump and belly, a sculpted head with brow, jowls,
 nostril disc, lower jaw, curved tusks, eyes, leaf ears, a dense bristle mane,
-four jointed legs with cloven hooves and a tufted tail.  It is a single part
-with role "main", facing +Z, hooves on y = 0, so the runtime hop / lunge / bite
-animation drives it unchanged.
+four jointed legs with cloven hooves and a tufted tail.  It faces +Z with its
+hooves on y = 0 and is split into the six quadruped rig parts (torso, head,
+leg_l, leg_r, leg_bl, leg_br) around the pivots in BOAR_RIG so the runtime can
+pose its limbs, head and torso for the hop stride and the bite lunge.
 """
 import math
 
@@ -31,6 +32,27 @@ def _boar_palette():
         "leather": hex_rgb("#241810"),
         "brass": hex_rgb("#c8963c"),
     }
+
+
+# Rig pivots in model space (hooves on y = 0, facing +Z).  The runtime
+# opening-mob rig in GameRuntime.cpp uses the same numbers, multiplied by the
+# instance scale; each part's vertices are stored relative to its pivot.
+BOAR_RIG = {
+    "torso": (0.0, 0.90, -0.10),
+    "head": (0.0, 0.98, 0.62),
+    "leg_l": (-0.265, 0.80, 0.30),
+    "leg_r": (0.265, 0.80, 0.30),
+    "leg_bl": (-0.275, 0.80, -0.56),
+    "leg_br": (0.275, 0.80, -0.56),
+}
+BOAR_ROLES = ("torso", "head", "leg_l", "leg_r", "leg_bl", "leg_br")
+
+
+def _recenter(part, pivot):
+    """Store part vertices relative to its rig pivot (model-space sculpting)."""
+    px, py, pz = pivot
+    part.verts = [(v[0] - px, v[1] - py, v[2] - pz) + tuple(v[3:]) for v in part.verts]
+    return part
 
 
 def _hide_grad(p, x, y, z):
@@ -119,6 +141,17 @@ def _build_head(main, p):
     hide, belly, tusk = p["hide"], p["belly"], p["tusk"]
     hide_mid = shade(hide, 0.94)
     hide_dark = p["hide_dark"]
+
+    # ---- Neck stump tucked inside the chest -------------------------------
+    # The translation-only rig thrusts and dips the head for the bite; this
+    # collar stays buried in the torso through the whole move so no seam opens.
+    neck = sm.loft([(0.0, 0.965, 0.22), (0.0, 0.975, 0.42), (0.0, 0.985, 0.62)],
+                   lambda t: interp_keys([
+                       (0.0, {"rx": 0.225, "ry": 0.220, "exp": 2.25}),
+                       (0.5, {"rx": 0.245, "ry": 0.238, "exp": 2.25}),
+                       (1.0, {"rx": 0.262, "ry": 0.250, "exp": 2.25}),
+                   ], t), seg=28, steps=5, ref=(0.0, 1.0, 0.0))
+    add(main, neck, hide, MAT_LEATHER, color_fn=lambda x, y, z: _hide_grad(p, x, y, z))
 
     # ---- Skull, cheeks and muzzle: one continuous loft --------------------
     spine = [(0.0, 1.010, 0.58), (0.0, 0.995, 0.78), (0.0, 0.955, 0.98),
@@ -359,10 +392,12 @@ def _leg(main, p, x, z_top, front=True):
             shade(dark, 1.1), MAT_NONE)
 
 
-def _build_mane(main, p):
+def _build_mane(torso, head, p):
     # centre line of the crest from forehead over the hump to the rump
     # Crest starts behind the forehead (between the ears) so no stray spikes
-    # sit above the eyes; it runs over the hump down to the rump.
+    # sit above the eyes; it runs over the hump down to the rump.  Bristles
+    # rooted on the neck/head side follow the head part so the bite does not
+    # leave them floating; the rest ride the torso.
     crest = [(0.88, 1.275), (0.80, 1.300), (0.70, 1.328), (0.60, 1.350),
              (0.48, 1.368), (0.36, 1.385), (0.22, 1.380), (0.08, 1.350),
              (-0.06, 1.312), (-0.20, 1.272), (-0.34, 1.228), (-0.48, 1.185),
@@ -382,7 +417,8 @@ def _build_mane(main, p):
         if t > 0.80:
             length *= 0.62 + 0.38 * (1.0 - t) / 0.20
         jitter = math.sin(i * 2.7) * 0.026
-        _bristle(main, (0.012 * math.sin(i * 2.1), y, z), length + jitter,
+        _bristle(head if z >= 0.62 else torso,
+                 (0.012 * math.sin(i * 2.1), y, z), length + jitter,
                  0.74 + 0.16 * math.sin(i * 1.3), 0.10 * math.sin(i * 1.9), p,
                  base_r=0.044 + 0.008 * math.sin(t * math.pi),
                  seg=8, color_k=1.0 + 0.12 * math.sin(i * 3.1))
@@ -399,14 +435,15 @@ def _build_mane(main, p):
                 kk = min(len(samples) - 2, max(0, int((z_front - z) / nz * (len(samples) - 1))))
                 yk = samples[kk][1] - 0.072 - row * 0.024
                 length = (0.085 + 0.175 * math.sin(min(1.0, t * 1.22) * math.pi) ** 0.7) * lscale
-                _bristle(main, (s * xoff * (0.9 + 0.25 * t), yk, z), length, 0.76,
+                _bristle(head if z >= 0.62 else torso,
+                         (s * xoff * (0.9 + 0.25 * t), yk, z), length, 0.76,
                          s * (0.26 + 0.14 * row) * (0.85 + 0.22 * math.sin(i * 1.9)), p,
                          base_r=(0.033 if row == 0 else (0.030 if row == 1 else 0.027)), seg=7,
                          color_k=0.92 + 0.10 * math.sin(i * 2.3 + row))
         # cheek and jowl ruff
         for i in range(6):
             t = i / 5.0
-            _bristle(main, (s * (0.205 - 0.045 * t), 0.950 - 0.105 * t, 0.80 - 0.10 * t),
+            _bristle(head, (s * (0.205 - 0.045 * t), 0.950 - 0.105 * t, 0.80 - 0.10 * t),
                      0.11 - 0.03 * t, 0.35, s * 0.60, p, base_r=0.027, seg=6, color_k=0.9)
 
 
@@ -451,16 +488,20 @@ def _build_harness(main, p):
 
 
 def build_sculpted_boar():
-    """Build the detailed sculpted opening boar as a single 'main' Part."""
+    """Build the detailed sculpted opening boar as six rigged quadruped parts."""
     p = _boar_palette()
-    main = Part("main", "main")
-    _build_body(main, p)
-    _build_head(main, p)
-    for s in (-1.0, 1.0):
-        _leg(main, p, s * 0.265, 0.30, front=True)
-        _leg(main, p, s * 0.275, -0.56, front=False)
-    _build_mane(main, p)
-    _build_tail(main, p)
-    _build_harness(main, p)
-    return [main]
+    parts = {role: Part(role, role) for role in BOAR_ROLES}
+    torso, head = parts["torso"], parts["head"]
+    _build_body(torso, p)
+    _build_head(head, p)
+    _leg(parts["leg_l"], p, -0.265, 0.30, front=True)
+    _leg(parts["leg_r"], p, 0.265, 0.30, front=True)
+    _leg(parts["leg_bl"], p, -0.275, -0.56, front=False)
+    _leg(parts["leg_br"], p, 0.275, -0.56, front=False)
+    _build_mane(torso, head, p)
+    _build_tail(torso, p)
+    _build_harness(torso, p)
+    for role, part in parts.items():
+        _recenter(part, BOAR_RIG[role])
+    return [parts[role] for role in BOAR_ROLES]
 

@@ -247,7 +247,10 @@ bool pushFigureModel(std::vector<DIInstance>& out, const models::Registry* reg,
                    legFwd[1], s, s, s, flash);
     pushModelLocal(out, torso, x, y, z, yaw, 0.f, 0.74f * s + bob, 0.f,
                    s, s, s, flash);
-    pushModelLocal(out, head, x, y, z, yaw, 0.f, 1.36f * s + bob, 0.f,
+    // Head leads the attack (small forward/down lean) and lifts slightly on a cast.
+    const float headZ = attack * 0.05f * s + cast * 0.02f * s;
+    const float headYOff = -attack * 0.025f * s + cast * 0.03f * s;
+    pushModelLocal(out, head, x, y, z, yaw, 0.f, 1.36f * s + bob + headYOff, headZ,
                    s, s, s, flash);
     float handX = 0.f, handY = 0.f, handZ = 0.f;
     for (int i = 0; i < 2; ++i) {
@@ -256,25 +259,33 @@ bool pushFigureModel(std::vector<DIInstance>& out, const models::Registry* reg,
         float armZ = -stride * 0.18f * s * (side < 0.f ? 1.f : -1.f);
         float armY = 1.28f * s + bob;
         float armX = side * 0.42f * s;
-        if (right) armZ += attack * 0.36f * s + swing * 0.32f * s;
-        else       armZ -= attack * 0.10f * s;
+        if (right) {
+            // Kept small enough that the shoulder cap stays under the pauldron
+            // (the rig translates parts; large offsets would open a seam).
+            armZ += attack * 0.20f * s + swing * 0.32f * s;
+            armY += attack * 0.14f * s;
+            armX += attack * 0.05f * s;
+        } else {
+            armZ -= attack * 0.10f * s;
+        }
         if (cast > 0.f) {
-            armY += cast * 0.34f * s;
-            armX += side * cast * 0.10f * s;
-            armZ += cast * 0.20f * s;
+            armY += cast * 0.16f * s;
+            armX += side * cast * 0.08f * s;
+            armZ += cast * 0.16f * s;
         }
         if (right && swing > 0.f) armY += std::sin(swing * 3.14159f) * 0.22f * s;
         pushModelLocal(out, right ? armR : armL, x, y, z, yaw, armX, armY, armZ,
                        s, s, s, flash);
         if (right) {
+            // Held items pivot at the palm (the wrist cuff ends near -0.60).
             handX = armX + 0.02f * s;
-            handY = armY - 0.58f * s;
+            handY = armY - 0.62f * s;
             handZ = armZ;
         }
     }
     if (cast > 0.f) {
         const float orb = 0.20f + 0.32f * cast;
-        pushPart(out, x, y, z, yaw, 0.f, 1.52f * s + bob + cast * 0.34f * s, 0.46f * s,
+        pushPart(out, x, y, z, yaw, 0.f, 1.16f * s + bob + cast * 0.22f * s, 0.48f * s,
                  orb * s, orb * s, orb * s, rgb(255, 226, 150), 0.95f,
                  DI_MESH_SPHERE, DI_FLAG_UNLIT);
     }
@@ -2209,23 +2220,72 @@ void GameRuntime::startModelPreview(const std::string& which) {
     enemies_.clear();
     pickups_.clear();
     effects_.clear();
+    player_.clearNavTarget();
     player_.setPosition(openingSpawn_);
     camera_ = player::GameCamera();
     player::CameraConfig& cfg = camera_.config();
     cfg.fovYRad = 0.95f;
     cfg.minPitchDeg = -35.f;
     cfg.maxPitchDeg = 65.f;
-    camera_.applyLook(24.f - camera_.yawDeg(), 6.f - camera_.pitchDeg());
+
+    // Drop input / transient animation state left over from the live session so
+    // every preview starts from the same clean pose.
+    inputMove_ = math::Vec2{0.f, 0.f};
+    inputAim_ = math::Vec2{0.f, 0.f};
+    inputFire_ = false;
+    prevFire_ = false;
+    inputDash_ = false;
+    prevDash_ = false;
+    dashQueued_ = false;
+    for (int i = 0; i < DI_MAX_ABILITIES; ++i) {
+        inputAbility_[i] = false;
+        prevAbility_[i] = false;
+        abilityQueued_[i] = false;
+    }
+    hasNavGoal_ = false;
+    navPath_.clear();
+    pendingClick_ = false;
+    attackAnim_ = 0.f;
+    castAnim_ = 0.f;
+    heroWalkBlend_ = 0.f;
+    heroWalkPhase_ = 0.f;
+    heroAnimInit_ = false;
+    heroAnimLast_ = openingSpawn_;
+    lastAnimTime_ = time_;
+    previewPose_.clear();
+    previewFocus_ = openingSpawn_;
+
+    const float baseYaw = 24.f;
+    // Camera-relative input vector that makes the player face / move along a
+    // world direction (0 deg = +Z, positive toward +X).
+    auto cameraInputFor = [&](float worldYawDeg) {
+        const float th = worldYawDeg * 0.01745329f;
+        const float cy = camera_.yawDeg() * 0.01745329f;
+        const float fx = std::sin(th), fz = std::cos(th);
+        return math::Vec2{ fx * std::cos(cy) - fz * std::sin(cy),
+                          -(fx * std::sin(cy) + fz * std::cos(cy)) };
+    };
+    auto setPose = [&](float walkBlend, float stride, float attack, float cast,
+                       float hop, float lunge, float moved, float dist) {
+        char buf[256];
+        std::snprintf(buf, sizeof(buf),
+                      "walkBlend=%.2f stride=%+.2f attack=%.2f cast=%.2f hop=%.3f lunge=%.2f moved=%.2f dist=%.2f",
+                      walkBlend, stride, attack, cast, hop, lunge, moved, dist);
+        previewPose_ = buf;
+    };
+    auto findBoarDef = [&]() -> const OpeningMobDef* {
+        for (const auto& m : openingMobDefs_)
+            if (m.id == "boar") return &m;
+        return openingMobDefs_.empty() ? nullptr : &openingMobDefs_[0];
+    };
+
     if (which == "boar") {
         previewMode_ = 2;
         // Place one opening boar on the flat camp ground in front of the
         // spawn, facing +Z toward the camera.
         const math::Vec3 pos{ openingSpawn_.x, world_.heightAt(openingSpawn_.x, openingSpawn_.z + 3.1f),
                               openingSpawn_.z + 3.1f };
-        const OpeningMobDef* def = nullptr;
-        for (const auto& m : openingMobDefs_)
-            if (m.id == "boar") { def = &m; break; }
-        if (!def && !openingMobDefs_.empty()) def = &openingMobDefs_[0];
+        const OpeningMobDef* def = findBoarDef();
         if (def) {
             spawnOpeningMob(*def, pos, "preview");
             Enemy& en = enemies_.back();
@@ -2238,25 +2298,167 @@ void GameRuntime::startModelPreview(const std::string& which) {
             en.attackAnim = 0.f;
         }
         previewFocus_ = pos;
+        camera_.applyLook(baseYaw - camera_.yawDeg(), 6.f - camera_.pitchDeg());
         cfg.distance = 2.85f;
         cfg.pivotHeight = 0.80f;
-    } else {
-        previewMode_ = 1;
-        cfg.distance = 2.25f;
-        cfg.pivotHeight = 0.98f;
+        setPose(0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f);
+        followCamera(1.f, true);
+        return;
     }
+
+    const bool heroWalk = which == "hero_walk";
+    const bool heroAttack = which == "hero_attack";
+    const bool heroCast = which == "hero_cast";
+    const bool boarWalk = which == "boar_walk";
+    const bool boarBite = which == "boar_bite";
+    if (heroWalk || heroAttack || heroCast) {
+        previewMode_ = heroWalk ? 3 : (heroAttack ? 4 : 5);
+        camera_.applyLook(baseYaw - camera_.yawDeg(), 8.f - camera_.pitchDeg());
+        cfg.distance = heroWalk ? 3.25f : 2.70f;
+        cfg.pivotHeight = heroWalk ? 0.95f : 1.02f;
+        if (heroWalk) {
+            // Walk across the camp with the camera on the hero's sword side;
+            // step the real simulation until a clear mid-stride frame.
+            inputMove_ = cameraInputFor(baseYaw - 62.f);
+            for (int i = 0; i < 90; ++i) {
+                stepFixed(kFixedDt);
+                rebuildInstances();
+                const float stride = std::sin(heroWalkPhase_) * heroWalkBlend_;
+                if (i >= 24 && heroWalkBlend_ > 0.997f && stride < -0.93f) break;
+            }
+            inputMove_ = math::Vec2{0.f, 0.f};
+            const float dx = player_.position().x - openingSpawn_.x;
+            const float dz = player_.position().z - openingSpawn_.z;
+            setPose(heroWalkBlend_, std::sin(heroWalkPhase_) * heroWalkBlend_,
+                    std::min(1.f, attackAnim_ / 0.26f), std::min(1.f, castAnim_ / 0.40f),
+                    0.f, 0.f, std::sqrt(dx * dx + dz * dz), 0.f);
+        } else if (heroAttack) {
+            // Face three-quarter to the camera, then fire one real shot.
+            inputAim_ = cameraInputFor(baseYaw - 12.f);
+            stepFixed(kFixedDt);
+            rebuildInstances();
+            inputFire_ = true;
+            for (int i = 0; i < 10; ++i) {
+                stepFixed(kFixedDt);
+                rebuildInstances();
+                if (attackAnim_ >= 0.26f) break;
+            }
+            inputFire_ = false;
+            setPose(heroWalkBlend_, 0.f, std::min(1.f, attackAnim_ / 0.26f),
+                    std::min(1.f, castAnim_ / 0.40f), 0.f, 0.f, 0.f, 0.f);
+        } else {
+            // Cast the class basic ability so the real cast pose and VFX play.
+            inputAim_ = cameraInputFor(baseYaw - 12.f);
+            stepFixed(kFixedDt);
+            rebuildInstances();
+            abilityCd_[0] = 0.f;
+            resource_.current = resource_.maximum;
+            const bool castOk = tryAbility(0);
+            if (castOk) {
+                for (int i = 0; i < 2; ++i) {
+                    stepFixed(kFixedDt);
+                    rebuildInstances();
+                }
+            }
+            setPose(heroWalkBlend_, 0.f, std::min(1.f, attackAnim_ / 0.26f),
+                    std::min(1.f, castAnim_ / 0.40f), 0.f, 0.f, 0.f, 0.f);
+        }
+        inputAim_ = math::Vec2{0.f, 0.f};
+        followCamera(1.f, true);
+        return;
+    }
+
+    if (boarWalk || boarBite) {
+        previewMode_ = boarWalk ? 6 : 7;
+        const OpeningMobDef* def = findBoarDef();
+        if (def) {
+            // The boar stands on +Z of the hero (known clear camp ground) and
+            // faces -Z toward the hero; the camera watches from the side.
+            const float boarDist = boarWalk ? 4.9f : 1.9f;
+            const math::Vec3 bpos{ openingSpawn_.x,
+                                   world_.heightAt(openingSpawn_.x, openingSpawn_.z + boarDist),
+                                   openingSpawn_.z + boarDist };
+            spawnOpeningMob(*def, bpos, "preview");
+            {
+                Enemy& en = enemies_.back();
+                en.e.position = bpos;
+                en.e.targetDir = math::Vec3{ 0.f, 0.f, -1.f };
+                en.e.stats.state = combat::AIState::Idle;
+                en.animPhase = 0.f;
+                en.walkBlend = 0.f;
+                en.attackAnim = 0.f;
+                en.animInit = false;
+            }
+            player_.stats().invulnTimer = 5.f; // keep the bite frame free of hurt shake
+            inputAim_ = cameraInputFor(0.f);   // hero faces +Z toward the boar
+            camera_.applyLook(90.f - camera_.yawDeg(), 10.f - camera_.pitchDeg());
+            cfg.distance = boarWalk ? 3.50f : 3.05f;
+            cfg.pivotHeight = 0.82f;
+            float moved = 0.f;
+            if (boarWalk) {
+                for (int i = 0; i < 40; ++i) {
+                    stepFixed(kFixedDt);
+                    rebuildInstances();
+                    if (enemies_.empty()) break;
+                    const Enemy& b = enemies_.back();
+                    const float bdx = b.e.position.x - bpos.x, bdz = b.e.position.z - bpos.z;
+                    moved = std::sqrt(bdx * bdx + bdz * bdz);
+                    if (i >= 12 && b.walkBlend > 0.95f && std::sin(b.animPhase) > 0.93f) break;
+                }
+            } else {
+                // Inside bite range: let the boar's own AI lunge at the hero.
+                for (int i = 0; i < 120; ++i) {
+                    stepFixed(kFixedDt);
+                    rebuildInstances();
+                    if (!enemies_.empty() && enemies_.back().attackAnim >= 0.30f) break;
+                }
+            }
+            inputAim_ = math::Vec2{0.f, 0.f};
+            const Enemy* b = enemies_.empty() ? nullptr : &enemies_.back();
+            const math::Vec3 bp = b ? b->e.position : bpos;
+            const int arch = std::max(0, std::min(3, b ? b->arch : 0));
+            const float bscale = archetypes()[(size_t)arch].size;
+            const float attack = b ? std::min(1.f, b->attackAnim / 0.28f) : 0.f;
+            const float bphase = b ? b->animPhase : 0.f;
+            const float bwalk = b ? b->walkBlend : 0.f;
+            const float hop = std::fabs(std::sin(bphase)) * 0.045f * bscale + attack * 0.18f * bscale;
+            const float lunge = attack * 0.45f * bscale;
+            const float stride = std::sin(bphase) * bwalk;
+            const float dx = bp.x - player_.position().x, dz = bp.z - player_.position().z;
+            // Frame both combatants: midpoint between the boar and the hero.
+            const math::Vec3 mid{ (bp.x + player_.position().x) * 0.5f, 0.f,
+                                  (bp.z + player_.position().z) * 0.5f };
+            previewFocus_ = math::Vec3{ mid.x, world_.heightAt(mid.x, mid.z), mid.z };
+            setPose(bwalk, stride, attack, 0.f, hop, lunge, moved, std::sqrt(dx * dx + dz * dz));
+            followCamera(1.f, true);
+            return;
+        }
+    }
+
+    // Default / "hero": intimate sculpted close-up.
+    previewMode_ = 1;
+    camera_.applyLook(baseYaw - camera_.yawDeg(), 6.f - camera_.pitchDeg());
+    cfg.distance = 2.25f;
+    cfg.pivotHeight = 0.98f;
+    setPose(0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f);
     followCamera(1.f, true);
+}
+
+std::string GameRuntime::modelPreviewPose() const {
+    return previewPose_;
 }
 
 // Follow the player with the 3D camera. In the open world the eye is kept
 // above the terrain; in dungeon rooms the orbit arm is pulled in before a wall
 // so the third-person view is never blocked by level geometry.
 void GameRuntime::followCamera(float dt, bool snap) {
-    if (previewMode_ == 1) {
+    if (previewMode_ == 1 || previewMode_ == 3 || previewMode_ == 4 || previewMode_ == 5) {
         camera_.follow(player_.position(), snap ? 1.f : dt, rng_);
+        const math::Vec3 cp = camera_.position();
+        camera_.clampAboveGround(world_.heightAt(cp.x, cp.z), 0.30f);
         return;
     }
-    if (previewMode_ == 2) {
+    if (previewMode_ == 2 || previewMode_ == 6 || previewMode_ == 7) {
         camera_.follow(previewFocus_, snap ? 1.f : dt, rng_);
         const math::Vec3 cp = camera_.position();
         camera_.clampAboveGround(world_.heightAt(cp.x, cp.z), 0.25f);
@@ -6717,15 +6919,57 @@ void GameRuntime::rebuildInstances() {
         const std::string enemyHeld = (!boss && arch == 2) ? std::string("weapon:longbow") : std::string();
         bool openingPushed = false;
         if (en.openingMob && !en.modelId.empty()) {
+            const int mobTorso = modelMeshId(models_.get(), en.modelId, "torso");
+            const int mobHead = modelMeshId(models_.get(), en.modelId, "head");
+            const int mobFL = modelMeshId(models_.get(), en.modelId, "leg_l");
+            const int mobFR = modelMeshId(models_.get(), en.modelId, "leg_r");
+            const int mobBL = modelMeshId(models_.get(), en.modelId, "leg_bl");
+            const int mobBR = modelMeshId(models_.get(), en.modelId, "leg_br");
             const int mobMesh = modelMeshId(models_.get(), en.modelId, "main");
-            if (mobMesh >= 0) {
-                // Opening mobs use their own creature models: hopping stride
-                // plus a forward lunge when they bite.
-                math::Vec3 ld = en.e.targetDir; ld.y = 0.f;
-                const float ll = ld.length();
-                const float lx = (ll > 1e-3f ? ld.x / ll : 0.f) * attack * 0.45f * scale;
-                const float lz = (ll > 1e-3f ? ld.z / ll : 0.f) * attack * 0.45f * scale;
-                const float hop = std::fabs(std::sin(en.animPhase)) * 0.045f * scale + attack * 0.18f * scale;
+            // Opening mobs use their own creature models: hopping stride plus a
+            // forward lunge when they bite. Rigged quadrupeds (the sculpted
+            // boar) pose limbs, head and torso; single-mesh models still hop.
+            math::Vec3 ld = en.e.targetDir; ld.y = 0.f;
+            const float ll = ld.length();
+            const float ux = ll > 1e-3f ? ld.x / ll : 0.f;
+            const float uz = ll > 1e-3f ? ld.z / ll : 0.f;
+            const float lunge = attack * 0.45f * scale;
+            const float lx = ux * lunge, lz = uz * lunge;
+            const float hop = std::fabs(std::sin(en.animPhase)) * 0.045f * scale + attack * 0.18f * scale;
+            if (mobTorso >= 0 && mobHead >= 0 && mobFL >= 0 && mobFR >= 0 &&
+                mobBL >= 0 && mobBR >= 0) {
+                // Pivots match BOAR_RIG in tools/model_sculpt_boar.py.
+                const float stride = std::sin(en.animPhase) * en.walkBlend;
+                const float ex = en.e.position.x + lx, ez = en.e.position.z + lz;
+                const float ey = baseY + hop;
+                pushModelLocal(instOpaque_, mobTorso, ex, ey, ez, yaw,
+                               0.f, 0.90f * scale, -0.10f * scale,
+                               scale, scale, scale, 0.f, 0xFFFFFFFFu, en.animPhase);
+                // Head nods with the stride and thrusts forward/down for the bite.
+                const float headDy = -std::fabs(std::sin(en.animPhase)) * 0.020f * en.walkBlend
+                                     - attack * 0.18f
+                                     + std::sin(en.animPhase * 2.f) * 0.018f * en.walkBlend;
+                const float headDz = attack * 0.24f + stride * 0.03f;
+                pushModelLocal(instOpaque_, mobHead, ex, ey, ez, yaw,
+                               0.f, 0.98f * scale + headDy * scale, 0.62f * scale + headDz * scale,
+                               scale, scale, scale, 0.f, 0xFFFFFFFFu, en.animPhase);
+                const int legMesh[4] = { mobFL, mobFR, mobBL, mobBR };
+                const float legX[4] = { -0.265f, 0.265f, -0.275f, 0.275f };
+                const float legZ[4] = { 0.30f, 0.30f, -0.56f, -0.56f };
+                const float sign[4] = { 1.f, -1.f, -1.f, 1.f };
+                for (int li = 0; li < 4; ++li) {
+                    float off = stride * 0.16f * sign[li];
+                    float lift = std::max(0.f, std::sin(en.animPhase + (sign[li] > 0.f ? 0.f : 3.14159f)))
+                                 * 0.13f * en.walkBlend;
+                    if (li < 2) { off += attack * 0.12f; lift += attack * 0.07f; }
+                    else        { off -= attack * 0.08f; }
+                    pushModelLocal(instOpaque_, legMesh[li], ex, ey, ez, yaw,
+                                   legX[li] * scale, (0.80f + lift) * scale,
+                                   (legZ[li] + off) * scale,
+                                   scale, scale, scale, 0.f, 0xFFFFFFFFu, en.animPhase);
+                }
+                openingPushed = true;
+            } else if (mobMesh >= 0) {
                 pushModelMesh(instOpaque_, mobMesh,
                               en.e.position.x + lx, baseY + hop, en.e.position.z + lz,
                               yaw, scale, scale, scale, 0.f, 0xFFFFFFFFu, en.animPhase);
@@ -6816,9 +7060,16 @@ void GameRuntime::rebuildInstances() {
         pal.glow = rgb(255, 226, 150);
         pal.cloak = (classId_ % 3 == 0);
 
+        // The reference Crusader hero holds the sculpted Oathblade (blade,
+        // curved guard, wrapped grip, gem pommel) in hand; its gameplay weapon
+        // data is unchanged.  Digging / gathering tools still take priority.
+        const bool crusaderHero = classDef_ && classDef_->codename == "crusader";
         const std::string heldByPlayer = diggingNow
             ? std::string("tool:shovel")
-            : ((toolFamily >= 0 && tool) ? ("tool:" + tool->id) : ("weapon:" + weapon_.id));
+            : ((toolFamily >= 0 && tool)
+                   ? ("tool:" + tool->id)
+                   : (crusaderHero ? std::string("weapon:oathblade")
+                                   : ("weapon:" + weapon_.id)));
         if (camera_.firstPerson()) {
             // First person: show the held weapon / tool in front of the eye.
             const std::string& held = heldByPlayer;

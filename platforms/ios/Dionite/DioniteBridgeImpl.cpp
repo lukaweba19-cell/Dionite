@@ -317,6 +317,12 @@ int32_t dionite_model_preview(const char* which) noexcept {
     return g_rt ? g_rt->modelPreviewMode() : 0;
 }
 
+const char* dionite_model_preview_pose(void) noexcept {
+    static std::string cache;
+    cache = g_rt ? g_rt->modelPreviewPose() : std::string();
+    return cache.c_str();
+}
+
 void dionite_interact(void) noexcept { if (g_rt) g_rt->interact(); }
 void dionite_use_potion(void) noexcept { if (g_rt) g_rt->usePotion(); }
 

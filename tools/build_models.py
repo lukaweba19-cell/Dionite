@@ -25,7 +25,8 @@ from model_builders import (BEAST_ROLES, HUMANOID_ROLES, build_beast,  # noqa: E
 from model_hero import build_humanoid, build_opening_mob  # noqa: E402
 from model_import import find_override  # noqa: E402
 from model_kit import Part  # noqa: E402
-from model_sculpt import build_sculpted_boar, build_sculpted_hero  # noqa: E402
+from model_sculpt import (build_sculpted_boar, build_sculpted_hero,  # noqa: E402
+                          build_sculpted_oathblade)
 from model_town import build_town_building  # noqa: E402
 from model_world import (CREATURE_KINDS, FAMILY_COLORS, PROP_IDS,  # noqa: E402
                          build_building, build_creature, build_gem_model,
@@ -330,6 +331,8 @@ def main():
 
     for row in loot["weapons"]:
         add(f"weapon:{row['id']}", "weapon", build_weapon(row["id"], row))
+    # Reference sculpted held weapon for the Crusader hero (first-person / third-person / preview).
+    add("weapon:oathblade", "weapon", build_sculpted_oathblade())
 
     for row in catalogues["tools"]:
         add(f"tool:{row['id']}", "tool", build_tool(row["id"], int(row.get("family", 0)),

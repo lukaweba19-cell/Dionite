@@ -54,18 +54,36 @@ as an artifact. Run `49736745189` passed both profiles: the small phone logged
 card, the large phone logged `cols=4 rows=3 content=380` with all twelve cards
 visible, and both saved `version=5 classId=11` with an empty `crash.log`.
 
-After the UI test, the large-phone profile also captures close-up model
-previews from the running app: it terminates the game, relaunches it with
-`SIMCTL_CHILD_DIONITE_PREVIEW=hero` and then `=boar` (the app skips auth and
-class select, boots the crusader in the opening camp, pauses the simulation and
-frames the hero or a spawned opening boar through the runtime's
-`startModelPreview` / `dionite_model_preview` path), waits up to 150 s for the
-`Model preview active: <name> mode=N` log marker, lets the renderer settle for
-8 s and saves `05-hero-closeup.png` / `06-boar-closeup.png` via
-`simctl io screenshot`. The `checks.txt` file asserts each screenshot exists
-and is larger than 20 KB, that the preview log marker appeared, and that no
-preview crash log was written. The evidence branch and artifact carry both
-screenshots and the per-preview logs.
+After the UI test, the large-phone profile also captures model previews from
+the running app: it terminates the game and relaunches it once per mode with
+`SIMCTL_CHILD_DIONITE_PREVIEW=<name>` (the app skips auth and class select,
+boots the crusader in the opening camp and runs the runtime's
+`startModelPreview` / `dionite_model_preview` path). All modes log
+`Model preview active: <name> mode=<N>` and `Model preview pose: <name> ...`
+key=value pose data; the profile waits up to 150 s for the active marker,
+lets the renderer settle for 8 s and saves one screenshot per mode via
+`simctl io screenshot`:
+
+| Preview name | Mode | Capture | What it shows |
+|---|---|---|---|
+| `hero` | 1 | `05-hero-closeup.png` | Static reference close-up of the sculpted Crusader holding the Oathblade |
+| `boar` | 2 | `06-boar-closeup.png` | Static reference close-up of the sculpted boar |
+| `hero_walk` | 3 | `07-hero-walk.png` | Real movement input stepped until a mid-stride walk pose (legs split, foot lifted, arms swung, torso bob) |
+| `hero_attack` | 4 | `08-hero-attack.png` | Real weapon-fire stepped until the attack peak (right arm/sword raised forward, head lean, muzzle flash + projectile) |
+| `hero_cast` | 5 | `09-hero-cast.png` | Real basic ability (`tryAbility(0)`) stepped into the cast pose (both arms lifted, cast orb, smite VFX) |
+| `boar_walk` | 6 | `10-boar-walk.png` | Boar AI chasing the hero stepped to a mid-trot hop (diagonal legs lifted/swung, head nod) |
+| `boar_bite` | 7 | `11-boar-bite.png` | Boar AI attacking the hero stepped to the lunge peak (body lunge, head thrust/dip, front legs reaching) |
+
+The animation modes step the actual simulation (`stepFixed` + `rebuildInstances`
+with real move/aim/fire/ability inputs and enemy AI) and hold the peak frame
+while paused; they do not use a hand-posed mannequin. `checks.txt` asserts every
+screenshot exists and is larger than 20 KB, that each active marker appeared,
+that the animation modes logged their expected pose values (`walkBlend=1.00`
+and negative stride for `hero_walk`, `attack=1.00` for `hero_attack`,
+`cast=1.00` for `hero_cast`, `walkBlend~1` + `hop=0.04x` for `boar_walk`,
+`attack=1.00` + `lunge=0.4x` for `boar_bite`), and that no preview crash log
+was written. The evidence branch and artifact carry all screenshots and the
+per-preview logs.
 
 ## Verification status
 

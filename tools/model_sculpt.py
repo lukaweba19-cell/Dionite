@@ -107,3 +107,8 @@ def build_sculpted_hero(spec, seed_text="player"):
 def build_sculpted_boar():
     from model_sculpt_boar import build_sculpted_boar as _build
     return _build()
+
+
+def build_sculpted_oathblade():
+    from model_sculpt_weapon import build_sculpted_oathblade as _build
+    return _build()

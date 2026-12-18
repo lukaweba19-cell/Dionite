@@ -314,12 +314,22 @@ run_profile() {
         done < "$OUT/$profile-pngs.txt"
     fi
 
-    # Close-up model previews (large phone only): relaunch the already built
-    # app with DIONITE_PREVIEW=hero|boar, wait for the preview log marker, then
-    # capture the running game so the sculpted hero and boar can be inspected.
+    # Model previews (large phone only): relaunch the already built app with
+    # DIONITE_PREVIEW set, wait for its log marker, then capture the running
+    # game.  "hero" and "boar" are static close-ups; hero_walk / hero_attack /
+    # hero_cast / boar_walk / boar_bite step the real simulation (movement,
+    # fire, ability, enemy AI) and hold a mid-motion frame for inspection.
     if [ "$profile" = "large" ] && [ "$status" -eq 0 ]; then
-        for pv in hero boar; do
-            if [ "$pv" = "boar" ]; then shot="06-boar-closeup.png"; else shot="05-hero-closeup.png"; fi
+        for pv in hero boar hero_walk hero_attack hero_cast boar_walk boar_bite; do
+            case "$pv" in
+                hero) shot="05-hero-closeup.png" ;;
+                boar) shot="06-boar-closeup.png" ;;
+                hero_walk) shot="07-hero-walk.png" ;;
+                hero_attack) shot="08-hero-attack.png" ;;
+                hero_cast) shot="09-hero-cast.png" ;;
+                boar_walk) shot="10-boar-walk.png" ;;
+                boar_bite) shot="11-boar-bite.png" ;;
+            esac
             xcrun simctl terminate "$udid" com.dionite.shatteredwilds >/dev/null 2>&1 || true
             sleep 1
             : > "$dir/preview-$pv-launch.txt"
@@ -327,7 +337,7 @@ run_profile() {
                 >> "$dir/preview-$pv-launch.txt" 2>&1 || true
             waited=0
             while [ "$waited" -lt 150 ]; do
-                if [ -n "$app_data" ] && grep -q "Model preview active: $pv" "$app_data/Documents/Logs/dionite.log" 2>/dev/null; then
+                if [ -n "$app_data" ] && grep -q "Model preview active: $pv mode=" "$app_data/Documents/Logs/dionite.log" 2>/dev/null; then
                     break
                 fi
                 sleep 2
@@ -457,19 +467,44 @@ sys.exit(0 if ok else 1)
     done
 
     if [ "$profile" = "large" ]; then
-        for pv in hero boar; do
-            if [ "$pv" = "boar" ]; then shot="06-boar-closeup.png"; else shot="05-hero-closeup.png"; fi
+        for pv in hero boar hero_walk hero_attack hero_cast boar_walk boar_bite; do
+            case "$pv" in
+                hero) shot="05-hero-closeup.png" ;;
+                boar) shot="06-boar-closeup.png" ;;
+                hero_walk) shot="07-hero-walk.png" ;;
+                hero_attack) shot="08-hero-attack.png" ;;
+                hero_cast) shot="09-hero-cast.png" ;;
+                boar_walk) shot="10-boar-walk.png" ;;
+                boar_bite) shot="11-boar-bite.png" ;;
+            esac
             if [ -f "$dir/screenshots/$shot" ] && [ "$(wc -c < "$dir/screenshots/$shot" | tr -d ' ')" -gt 20000 ]; then
                 echo "OK screenshot: $shot ($(wc -c < "$dir/screenshots/$shot" | tr -d ' ') bytes)" >> "$checks"
             else
                 echo "FAIL screenshot: $shot missing or too small" >> "$checks"
                 RESULT_FAIL=1
             fi
-            if grep -q "Model preview active: $pv mode=[12]" "$dir/preview-$pv-dionite.log" 2>/dev/null; then
+            if grep -q "Model preview active: $pv mode=[1-7]" "$dir/preview-$pv-dionite.log" 2>/dev/null; then
                 echo "OK log: model preview $pv active" >> "$checks"
             else
                 echo "FAIL log: model preview $pv never became active" >> "$checks"
                 RESULT_FAIL=1
+            fi
+            pose_re=""
+            case "$pv" in
+                hero_walk) pose_re='Model preview pose: hero_walk walkBlend=1\.00 stride=(-1\.00|-0\.[89][0-9])' ;;
+                hero_attack) pose_re='Model preview pose: hero_attack .*attack=1\.00' ;;
+                hero_cast) pose_re='Model preview pose: hero_cast .*cast=1\.00' ;;
+                boar_walk) pose_re='Model preview pose: boar_walk walkBlend=(0\.9[5-9]|1\.00) stride=\+0\.[89][0-9].*hop=0\.0[3-9]' ;;
+                boar_bite) pose_re='Model preview pose: boar_bite .*attack=1\.00 cast=0\.00 hop=0\.[12][0-9][0-9] lunge=0\.[3-5][0-9]' ;;
+            esac
+            if [ -n "$pose_re" ]; then
+                if grep -Eq "$pose_re" "$dir/preview-$pv-dionite.log" 2>/dev/null; then
+                    echo "OK log: model preview $pv mid-motion pose simulated" >> "$checks"
+                    grep -E "Model preview pose: $pv " "$dir/preview-$pv-dionite.log" | tail -1 >> "$checks"
+                else
+                    echo "FAIL log: model preview $pv pose marker missing" >> "$checks"
+                    RESULT_FAIL=1
+                fi
             fi
             if [ -f "$dir/preview-$pv-crash.log" ] && grep -q "CRASH" "$dir/preview-$pv-crash.log"; then
                 echo "FAIL crash during model preview $pv" >> "$checks"

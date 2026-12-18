@@ -139,6 +139,10 @@ final class DioniteBridge {
     func modelPreview(_ which: String) -> Int32 {
         which.withCString { dionite_model_preview($0) }
     }
+
+    func modelPreviewPose() -> String {
+        String(cString: dionite_model_preview_pose())
+    }
     func interact() { dionite_interact() }
     func usePotion() { dionite_use_potion() }
 

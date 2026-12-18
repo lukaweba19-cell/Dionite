@@ -68,6 +68,8 @@ def main():
         req("npc:" + row["id"], "npc", HUMANOID)
     for row in loot["weapons"]:
         req("weapon:" + row["id"], "weapon")
+    # Reference sculpted held weapon for the Crusader hero (first/third person).
+    req("weapon:oathblade", "weapon")
     for row in catalogues["tools"]:
         req("tool:" + row["id"], "tool")
     for row in catalogues["rods"]:
@@ -99,7 +101,9 @@ def main():
     for row in opening["npcs"]:
         req("townnpc:" + row["id"], "townnpc", HUMANOID)
     for row in opening["mobs"]:
-        req("mob:" + row["id"], "mob")
+        # The sculpted boar uses the six-part quadruped rig; other opening mobs
+        # stay single-mesh.
+        req("mob:" + row["id"], "mob", BEAST if row["id"] == "boar" else MAIN)
 
     manifest_path = MODELS / "manifest.json"
     if not manifest_path.exists():
