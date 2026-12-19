@@ -367,8 +367,14 @@ def main():
     for row in opening["npcs"]:
         nid = str(row["id"])
         add(f"townnpc:{nid}", "townnpc", build_humanoid(TOWN_NPC_SPECS[nid], f"townnpc:{nid}"))
+    mob_models = set()
     for row in opening["mobs"]:
-        mid = str(row["id"])
+        # Stat variants share the sculpt of their base model (for example an
+        # alpha boar renders the existing boar mesh scaled up in the runtime).
+        mid = str(row.get("model", row["id"]))
+        if mid in mob_models:
+            continue
+        mob_models.add(mid)
         parts = build_sculpted_boar() if mid == "boar" else build_opening_mob(mid)
         add(f"mob:{mid}", "mob", parts)
 
