@@ -646,7 +646,7 @@ final class HUDView: UIView {
         tutorialHint.lineBreakMode = .byTruncatingTail
         tutorialCard.addSubview(tutorialHint)
 
-        // NPC dialogue panel: speaker, role, line text and up to four options.
+        // NPC dialogue panel: speaker, role, line text and up to eight options.
         dialoguePanel.backgroundColor = Theme.panel.withAlphaComponent(0.94)
         Theme.decorate(dialoguePanel, cornerRadius: 18)
         dialoguePanel.layer.borderColor = Theme.gold.withAlphaComponent(0.65).cgColor
@@ -665,14 +665,16 @@ final class HUDView: UIView {
         dialogueText.textColor = Theme.textPrimary
         dialogueText.numberOfLines = 4
         dialoguePanel.addSubview(dialogueText)
-        for index in 0..<4 {
+        for index in 0..<8 {
             let button = UIButton(type: .system)
             button.tag = index
-            button.titleLabel?.font = Theme.display(15)
+            button.titleLabel?.font = Theme.display(13)
+            button.titleLabel?.adjustsFontSizeToFitWidth = true
+            button.titleLabel?.minimumScaleFactor = 0.6
             button.setTitleColor(Theme.textPrimary, for: .normal)
             button.backgroundColor = UIColor(white: 1.0, alpha: 0.08)
             button.contentHorizontalAlignment = .left
-            button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 14, bottom: 0, right: 14)
+            button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 10, bottom: 0, right: 10)
             button.layer.borderColor = UIColor(white: 1.0, alpha: 0.18).cgColor
             button.layer.borderWidth = 1
             button.layer.cornerRadius = 10
@@ -758,9 +760,16 @@ final class HUDView: UIView {
         dialogueSpeaker.frame = CGRect(x: 20, y: 10, width: dialogueWidth - 214, height: 24)
         dialogueRole.frame = CGRect(x: dialogueWidth - 206, y: 14, width: 186, height: 18)
         dialogueText.frame = CGRect(x: 20, y: 38, width: dialogueWidth - 40, height: 62)
+        let optionColumns = 2
+        let optionGap: CGFloat = 8
+        let optionWidth = (dialogueWidth - 40 - optionGap * CGFloat(optionColumns - 1))
+            / CGFloat(optionColumns)
         for (index, button) in dialogueButtons.enumerated() {
-            button.frame = CGRect(x: 20, y: 104 + CGFloat(index) * 31,
-                                  width: dialogueWidth - 40, height: 27)
+            let column = index % optionColumns
+            let row = index / optionColumns
+            button.frame = CGRect(x: 20 + CGFloat(column) * (optionWidth + optionGap),
+                                  y: 104 + CGFloat(row) * 31,
+                                  width: optionWidth, height: 27)
         }
 
         let orbSize: CGFloat = 76

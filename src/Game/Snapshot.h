@@ -216,7 +216,7 @@ typedef struct DIHud {
     char     dialogueSpeaker[40];
     char     dialogueRole[40];
     char     dialogueText[280];
-    char     dialogueOptions[4][72];
+    char     dialogueOptions[8][72];
 } DIHud;
 
 // Identifiers for the string fields of DIHud, consumed through the

@@ -119,16 +119,61 @@ final class GameMenuView: UIView {
         }
     }
 
+    private var selectedGemIndex: Int32?
+
     private func buildPack() {
         let count = DioniteBridge.shared.inventoryCount
         if count == 0 {
             content.addArrangedSubview(caption("Your pack is empty. Slay, loot, return."))
             return
         }
+        var rows: [(index: Int32, row: ItemRow)] = []
         for index in 0..<count {
-            guard let row = DioniteBridge.shared.inventoryRow(index) else { continue }
+            if let row = DioniteBridge.shared.inventoryRow(index) {
+                rows.append((index, row))
+            }
+        }
+        // Drop a stale selection if that gem left the pack.
+        if let selected = selectedGemIndex,
+           !rows.contains(where: { $0.index == selected && ($0.row.kind == 3 || $0.row.kind == 4) }) {
+            selectedGemIndex = nil
+        }
+        let hasGem = rows.contains { $0.row.kind == 3 || $0.row.kind == 4 }
+        let hasOpenSocket = rows.contains {
+            ($0.row.kind == 0 || $0.row.kind == 1 || $0.row.kind == 2)
+                && $0.row.socketFilled < $0.row.sockets
+        }
+        if selectedGemIndex != nil {
+            content.addArrangedSubview(caption("Socketing: tap a weapon, armour or trinket with an open socket. Tap the gem again to cancel."))
+        } else if hasGem && hasOpenSocket {
+            content.addArrangedSubview(caption("Tap a gem or rune to select it, then tap gear with an open socket."))
+        }
+
+        for entry in rows {
+            let index = entry.index
+            let row = entry.row
             let item = ItemRowView(row: row)
-            item.onTap = { [weak self] in self?.onEquip?(index) }
+            if selectedGemIndex == index { item.setSelected(true) }
+            let isSocketable = row.kind == 3 || row.kind == 4
+            let isGear = row.kind == 0 || row.kind == 1 || row.kind == 2
+            item.onTap = { [weak self] in
+                guard let self = self else { return }
+                if isSocketable {
+                    self.selectedGemIndex = (self.selectedGemIndex == index) ? nil : index
+                    self.reload(hud: self.currentHud, spireBest: self.currentSpireBest)
+                } else if isGear, let gem = self.selectedGemIndex {
+                    if row.socketFilled < row.sockets {
+                        if DioniteBridge.shared.socketGem(item: index,
+                                                          socket: row.socketFilled,
+                                                          gem: gem) {
+                            self.selectedGemIndex = nil
+                        }
+                    }
+                    self.reload(hud: self.currentHud, spireBest: self.currentSpireBest)
+                } else {
+                    self.onEquip?(index)
+                }
+            }
             content.addArrangedSubview(item)
         }
     }
@@ -349,6 +394,7 @@ final class GameMenuView: UIView {
         currentHud = hud
         currentSpireBest = spireBest
         activeTab = max(0, min(tabTitles.count - 1, tab))
+        selectedGemIndex = nil
         reload(hud: hud, spireBest: spireBest)
         isHidden = false
         setNeedsLayout()
@@ -359,6 +405,12 @@ final class GameMenuView: UIView {
 
 private final class ItemRowView: UIView {
     var onTap: (() -> Void)?
+
+    func setSelected(_ selected: Bool) {
+        layer.borderWidth = selected ? 2 : 1
+        backgroundColor = selected ? Theme.gold.withAlphaComponent(0.22)
+                                  : Theme.void.withAlphaComponent(0.6)
+    }
 
     init(row: ItemRow) {
         super.init(frame: .zero)
@@ -376,9 +428,14 @@ private final class ItemRowView: UIView {
         addSubview(nameLabel)
 
         let detailLabel = UILabel()
-        let stats = row.detail.isEmpty
-            ? "Item level \(row.ilvl)  ·  \(String(format: "%.1f", row.damage)) damage"
-            : "\(row.detail)  ·  ilvl \(row.ilvl)"
+        let stats: String
+        if row.kind == 3 || row.kind == 4 {
+            stats = row.detail.isEmpty ? "Socketable  ·  tap to select" : row.detail
+        } else if row.detail.isEmpty {
+            stats = "Item level \(row.ilvl)  ·  \(String(format: "%.1f", row.damage)) damage"
+        } else {
+            stats = "\(row.detail)  ·  ilvl \(row.ilvl)"
+        }
         detailLabel.text = stats
         detailLabel.font = Theme.mono(12)
         detailLabel.textColor = Theme.textSecondary

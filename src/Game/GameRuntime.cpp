@@ -1562,8 +1562,11 @@ void GameRuntime::buildLoadout() {
         const auto it = perkStats.find(key);
         return it == perkStats.end() ? 0.f : it->second;
     };
+    // "health" is the legacy stat id carried by early Traveler's Charms; fold
+    // it into healthMax so those saves keep their bonus.
     player_.stats().maxHealth = hp + level_ * 2.f + paragonStats_["healthMax"] + perkValue("healthMax") +
-                                loot::statOf(gearStats_, "healthMax");
+                                loot::statOf(gearStats_, "healthMax") +
+                                loot::statOf(gearStats_, "health");
     player_.stats().health = std::max(1.f, player_.stats().maxHealth * (bootDone_ ? hpFrac : 1.f));
 
     resource_.maximum = res + loot::statOf(gearStats_, "manaMax");
@@ -1582,11 +1585,10 @@ void GameRuntime::buildLoadout() {
     if (equippedIdx_ >= 0 && equippedIdx_ < (int)inventory_.size()) {
         const loot::Item& it = inventory_[(size_t)equippedIdx_];
         weapon_ = combat::WeaponSystem::fromTemplate(it.baseId);
+        // Item affixes, sockets and enchantments all arrive through
+        // gearStats_ (refreshGearBonuses) and are applied exactly once below
+        // and in playerDamageMult(); never multiply weapon damage twice here.
         weapon_.damage = it.damage;
-        for (const auto& a : it.affixes) {
-            if (a.stat == "dmgPct")     weapon_.damage *= (1.f + a.amount);
-            else if (a.stat == "firePct") weapon_.damage *= (1.f + a.amount * 0.5f);
-        }
         weapon_.displayName = it.name;
     } else {
         equippedIdx_ = -1;
@@ -2571,7 +2573,10 @@ void GameRuntime::stepFixed(float dt) {
     world_.update(player_.position().x, player_.position().z);
     if (worldRevision_ != world_.streamRevision()) {
         rebuildWorldGeometry();
-        if (openWorldMode_ && !openingActive_) populateOpenWorld();
+        if (openWorldMode_) {
+            if (openingActive_) populateOpeningWilds();
+            else populateOpenWorld();
+        }
         worldRevision_ = world_.streamRevision();
     }
     const int weatherBiome = openWorldMode_
@@ -3750,7 +3755,7 @@ void GameRuntime::damagePlayer(float amount, const math::Vec3& from) {
     if (player_.invulnerable()) return;
 
     const float armor = (classDef_ ? classDef_->armor : 12.f) + gearDefense_ +
-                        pets_.bonus().armor;
+                        loot::statOf(gearStats_, "defenseFlat") + pets_.bonus().armor;
     const float red = armor / (armor + 70.f + 9.f * (float)level_);
     // Worn defence% and all-resistance from gems, runes and armour.
     const float gearRed = std::min(0.35f, loot::statOf(gearStats_, "defensePct") +
@@ -3798,6 +3803,15 @@ float GameRuntime::damageEnemy(Enemy& en, float amount, bool crit, combat::Damag
               en.e.position, crit ? 0.75f : 0.35f, rng_.rangeF(0.92f, 1.12f));
     if (player_.stats().lifesteal > 0.f)
         player_.heal(amount * player_.stats().lifesteal);
+    const float knockback = loot::statOf(gearStats_, "knockback");
+    if (knockback > 0.f && !en.boss) {
+        math::Vec3 push = en.e.position - player_.position();
+        push.y = 0.f;
+        if (push.length() > 0.05f) {
+            const math::Vec3 next = en.e.position + push.normalized() * (0.25f * knockback);
+            if (walkableWorld(next)) en.e.position = next;
+        }
+    }
     if (amount > 45.f) feedback_.hitstop(0.03f);
     return amount;
 }
@@ -4075,22 +4089,40 @@ void GameRuntime::interact() {
                     p.opened = true;
                     gold_ += std::max(0, p.gold);
                     int resGain = 0;
+                    std::string resName = p.resourceId;
                     if (!p.resourceId.empty() && p.resourceCount > 0) {
                         gathering_.grantResource(p.resourceId, p.resourceCount);
                         resGain = p.resourceCount;
-                    }
-                    if (resGain > 0) {
-                        std::string resName = p.resourceId;
                         for (const auto& n : gathering::nodes())
                             if (n.id == p.resourceId) { resName = n.name; break; }
-                        toast(DI_EVENT_LOOT, "%s — %d gold, %d %s",
-                              p.label.empty() ? "Supply chest" : p.label.c_str(),
-                              std::max(0, p.gold), resGain, resName.c_str());
-                    } else {
-                        toast(DI_EVENT_LOOT, "%s — %d gold",
-                              p.label.empty() ? "Supply chest" : p.label.c_str(),
-                              std::max(0, p.gold));
+                        if (resName == "res_clay") resName = "Clay";
                     }
+                    // Supply chests can also hold a loose gem/rune so the
+                    // socketing loop works from the very first chest.
+                    std::string bonusName;
+                    if (!p.socketableId.empty() && (int)inventory_.size() < DI_MAX_INVENTORY) {
+                        const loot::GemDef* gem = loot::findGem(p.socketableId);
+                        const loot::RuneDef* rune = loot::findRune(p.socketableId);
+                        if (gem || rune) {
+                            loot::Item it;
+                            it.baseId = p.socketableId;
+                            it.kind = gem ? "gem" : "rune";
+                            it.slot = "socket";
+                            it.ilvl = std::max(1, level_);
+                            it.rarity = loot::Rarity::Common;
+                            it.name = gem ? gem->name : rune->name;
+                            it.uid = "opening_" + p.id + "_" + p.socketableId;
+                            bonusName = it.name;
+                            inventory_.push_back(std::move(it));
+                        }
+                    }
+                    std::string msg = (p.label.empty() ? std::string("Supply chest") : p.label) +
+                                      " — " + std::to_string(std::max(0, p.gold)) + " gold";
+                    if (resGain > 0)
+                        msg += ", " + std::to_string(resGain) + " " + resName;
+                    if (!bonusName.empty())
+                        msg += ", " + bonusName + " (socketable)";
+                    toast(DI_EVENT_LOOT, "%s", msg.c_str());
                     postSound(audio::Sound::ChestOpen, p.pos, 0.8f, rng_.rangeF(0.96f, 1.06f));
                     saveDirtyTimer_ = 8.f;
                     return;
@@ -4811,8 +4843,8 @@ void GameRuntime::refreshGearBonuses() {
 }
 
 void GameRuntime::applyGearStatsToWeapon() {
-    const float dmgPct = loot::statOf(gearStats_, "dmgPct");
-    weapon_.damage *= 1.f + dmgPct;
+    // Percent damage (dmgPct) is applied once for every attack in
+    // playerDamageMult(); here only the weapon's own additive bonuses apply.
     weapon_.damage += loot::statOf(gearStats_, "dmgFlat");
 
     float element = 0.f;
@@ -6973,7 +7005,8 @@ void GameRuntime::rebuildInstances() {
                                                  : dtAnim * 1.4f), 628.31853f);
 
         const float archSize = archetypes()[(size_t)std::max(0, std::min(3, en.arch))].size;
-        const float scale = boss ? 2.15f : archSize * (en.elite ? 1.2f : 1.f);
+        const float scale = boss ? 2.15f
+            : archSize * (en.elite ? 1.2f : 1.f) * (en.openingMob ? en.modelScale : 1.f);
         const int arch = std::max(0, std::min(3, en.arch));
         const uint32_t regionTint = R.enemyColor[arch] ? R.enemyColor[arch] : rgb(132, 76, 62);
         FigurePalette pal;
@@ -7862,7 +7895,7 @@ bool GameRuntime::fillHud(DIHud& out) const {
             copyStr(out.dialogueRole, sizeof(out.dialogueRole), "Town Storage");
             copyStr(out.dialogueText, sizeof(out.dialogueText), dialogueTextLine());
             const auto opts = dialogueOptionsFor(-2);
-            out.dialogueOptionCount = std::min(4, (int)opts.size());
+            out.dialogueOptionCount = std::min(8, (int)opts.size());
             for (int i = 0; i < out.dialogueOptionCount; ++i)
                 copyStr(out.dialogueOptions[i], sizeof(out.dialogueOptions[i]), opts[(size_t)i]);
         } else if (dialogueNpc_ >= 0 && dialogueNpc_ < (int)openingNpcs_.size()) {
@@ -7871,7 +7904,7 @@ bool GameRuntime::fillHud(DIHud& out) const {
             copyStr(out.dialogueRole, sizeof(out.dialogueRole), npc.title);
             copyStr(out.dialogueText, sizeof(out.dialogueText), dialogueTextLine());
             const auto opts = dialogueOptionsFor(dialogueNpc_);
-            out.dialogueOptionCount = std::min(4, (int)opts.size());
+            out.dialogueOptionCount = std::min(8, (int)opts.size());
             for (int i = 0; i < out.dialogueOptionCount; ++i)
                 copyStr(out.dialogueOptions[i], sizeof(out.dialogueOptions[i]), opts[(size_t)i]);
         }
@@ -8075,6 +8108,17 @@ bool GameRuntime::inventoryItem(int index, DIItem& out) const {
     if (it.socketCount > 0) {
         if (!detail.empty()) detail += " · ";
         detail += std::to_string(it.socketCount) + " socket" + (it.socketCount == 1 ? "" : "s");
+        for (int i = 0; i < it.socketCount && i < 4; ++i) {
+            const std::string sid = i < (int)it.sockets.size() ? it.sockets[(size_t)i] : std::string();
+            if (sid.empty()) continue;
+            std::string base = sid;
+            const size_t at = base.rfind('@');
+            if (at != std::string::npos) base = base.substr(0, at);
+            std::string nm = base;
+            if (const loot::GemDef* gem = loot::findGem(base)) nm = gem->name;
+            else if (const loot::RuneDef* rune = loot::findRune(base)) nm = rune->name;
+            detail += " [" + nm + "]";
+        }
     }
     std::string word;
     (void)loot::itemStats(it, &word);
@@ -8618,10 +8662,59 @@ std::string GameRuntime::saveJson() const {
 namespace {
 
 std::string resourceDisplayName(const std::string& id) {
+    // Soil clay comes from shovel digs, not a gather node, so name it here.
+    if (id == "res_clay") return "Clay";
     for (const auto& n : gathering::nodes()) {
         if (n.id == id) return n.name;
     }
     return id;
+}
+
+std::string recipeSummary(const GameRuntime::OpeningRecipe& r) {
+    std::string out;
+    for (const auto& c : r.cost) {
+        if (!out.empty()) out += ", ";
+        out += std::to_string(c.second) + " " + resourceDisplayName(c.first);
+    }
+    if (r.gold > 0) {
+        if (!out.empty()) out += ", ";
+        out += std::to_string(r.gold) + " gold";
+    }
+    return out;
+}
+
+GameRuntime::OpeningRecipe parseOpeningRecipe(const nlohmann::json& r) {
+    GameRuntime::OpeningRecipe rec;
+    rec.id = r.value("id", std::string());
+    rec.itemName = r.value("itemName", std::string("Crafted Item"));
+    rec.itemBase = r.value("itemBase", std::string());
+    rec.kind = r.value("kind", std::string("weapon"));
+    rec.slot = r.value("slot", std::string());
+    rec.rarity = std::max(0, std::min(5, r.value("rarity", 2)));
+    rec.sockets = std::max(0, std::min(4, r.value("sockets", 0)));
+    rec.damage = (float)r.value("damage", 0.0);
+    rec.defense = (float)r.value("defense", 0.0);
+    rec.gold = std::max(0, r.value("gold", 0));
+    if (r.contains("cost") && r["cost"].is_array()) {
+        for (const auto& c : r["cost"]) {
+            if (!c.is_object()) continue;
+            const std::string id = c.value("resource", std::string());
+            const int n = std::max(1, c.value("count", 1));
+            if (!id.empty()) rec.cost.push_back({ id, n });
+        }
+    }
+    if (r.contains("affixes") && r["affixes"].is_array()) {
+        for (const auto& a : r["affixes"]) {
+            if (!a.is_object()) continue;
+            loot::Affix af;
+            af.id = a.value("id", std::string("crafted"));
+            af.name = a.value("name", af.id);
+            af.stat = a.value("stat", std::string());
+            af.amount = (float)a.value("amt", 0.0);
+            if (!af.stat.empty() && af.amount != 0.f) rec.affixes.push_back(std::move(af));
+        }
+    }
+    return rec;
 }
 
 } // namespace
@@ -8718,6 +8811,27 @@ bool GameRuntime::loadOpeningContent(std::string& error) {
             n.clayCount = std::max(1, r.value("clayCount", 1));
             n.itemName = r.value("itemName", std::string("Traveler's Charm"));
             n.itemBase = r.value("itemBase", std::string("traveler_charm"));
+            // The legacy single recipe stays the first crafter option so old
+            // saves and the tutorial flow never change meaning.
+            OpeningRecipe rec;
+            rec.id = "traveler_charm";
+            rec.itemName = n.itemName;
+            rec.itemBase = n.itemBase;
+            rec.kind = "trinket";
+            rec.slot = "amulet";
+            rec.rarity = 2;
+            rec.sockets = 1;
+            rec.defense = 2.f;
+            rec.cost = { { n.woodId, n.woodCount }, { n.clayId, n.clayCount } };
+            rec.affixes.push_back({ "strand_vigor", "Strand Vigor", "healthMax", 18.f });
+            n.recipes.push_back(std::move(rec));
+        }
+        if (row.contains("recipes") && row["recipes"].is_array()) {
+            for (const auto& rr : row["recipes"]) {
+                if (!rr.is_object()) continue;
+                OpeningRecipe rec = parseOpeningRecipe(rr);
+                if (!rec.id.empty() && !rec.itemBase.empty()) n.recipes.push_back(std::move(rec));
+            }
         }
         if (row.contains("reinforce") && row["reinforce"].is_object()) {
             const auto& r = row["reinforce"];
@@ -8759,6 +8873,7 @@ bool GameRuntime::loadOpeningContent(std::string& error) {
         p.gold = std::max(0, row.value("gold", 0));
         p.resourceId = row.value("resource", std::string());
         p.resourceCount = std::max(0, row.value("resourceCount", 0));
+        p.socketableId = row.value("socketable", std::string());
         p.label = row.value("label", std::string());
         if (!p.model.empty()) openingProps_.push_back(std::move(p));
     }
@@ -8795,6 +8910,7 @@ bool GameRuntime::loadOpeningContent(std::string& error) {
         s.lz = (float)row.value("z", 0.0);
         openingSpawns_.push_back(std::move(s));
     }
+    openingAuthoredSpawns_ = openingSpawns_.size();
 
     if (openingMarkers_.size() < 2 || openingDigSites_.empty() || openingSpawns_.empty() ||
         openingGatherSites_.empty()) {
@@ -9008,6 +9124,7 @@ void GameRuntime::spawnOpeningMob(const OpeningMobDef& def, const math::Vec3& po
     en.xp = def.xp;
     en.goldMin = def.goldMin;
     en.goldMax = def.goldMax;
+    en.modelScale = std::max(0.5f, def.size);
     (void)spawnId;
     enemies_.push_back(std::move(en));
 }
@@ -9031,15 +9148,85 @@ void GameRuntime::populateOpeningEntities() {
         gatherSiteIndices_.push_back(nodeIndex);
     }
 
-    for (auto& s : openingSpawns_) {
-        const auto it = std::find_if(openingMobDefs_.begin(), openingMobDefs_.end(),
-                                     [&](const OpeningMobDef& m) { return m.id == s.mobId; });
-        if (it == openingMobDefs_.end()) continue;
-        const math::Vec3 raw = openingLocalToWorld(s.lx, s.lz);
-        const math::Vec3 p = snapStandable(raw.x, raw.z);
-        s.pos = math::Vec3(p.x, world_.heightAt(p.x, p.z), p.z);
+    for (size_t i = 0; i < openingSpawns_.size(); ++i) {
+        OpeningSpawn& s = openingSpawns_[i];
+        int defIndex = -1;
+        for (int d = 0; d < (int)openingMobDefs_.size(); ++d)
+            if (openingMobDefs_[(size_t)d].id == s.mobId) { defIndex = d; break; }
+        if (defIndex < 0) continue;
+        if (!s.wild) {
+            const math::Vec3 raw = openingLocalToWorld(s.lx, s.lz);
+            const math::Vec3 p = snapStandable(raw.x, raw.z);
+            s.pos = math::Vec3(p.x, world_.heightAt(p.x, p.z), p.z);
+        }
+        s.mobDef = defIndex;
         s.spawned = true;
-        spawnOpeningMob(*it, s.pos, s.spawnId);
+        s.respawn = 0.f;
+        spawnOpeningMob(openingMobDefs_[(size_t)defIndex], s.pos, s.spawnId);
+        enemies_.back().openingSpawn = (int)i;
+    }
+}
+
+void GameRuntime::populateOpeningWilds() {
+    if (!openWorldMode_ || openingMobDefs_.empty()) return;
+    auto unitOf = [](uint64_t v) {
+        return (float)((weatherMix(v) >> 11) * (1.0 / 9007199254740992.0));
+    };
+    int live = 0;
+    for (const auto& en : enemies_) {
+        if (en.openingMob && en.e.stats.hp > 0.f &&
+            en.e.stats.state != combat::AIState::Dead) ++live;
+    }
+    const int cap = 110;
+    for (const auto& entry : world_.loadedChunks()) {
+        const world::WorldChunk& ch = entry.second;
+        if (!openingWildChunks_.insert({ ch.cx, ch.cy }).second) continue;
+        if (ch.hasWater) continue;
+        const float cx = ((float)ch.cx + 0.5f) * world::OpenWorld::kChunkSize;
+        const float cz = ((float)ch.cy + 0.5f) * world::OpenWorld::kChunkSize;
+        const float dsx = cx - openingSpawn_.x, dsz = cz - openingSpawn_.z;
+        const float dtx = cx - openingTown_.x, dtz = cz - openingTown_.z;
+        // The authored camp -> road -> Oakhaven zone keeps its own spawn
+        // list; the wider streamed world gets roaming packs in every chunk.
+        if (dsx * dsx + dsz * dsz < 52.f * 52.f) continue;
+        if (dtx * dtx + dtz * dtz < 52.f * 52.f) continue;
+        if (openingSpawns_.size() >= 360) continue;
+        const uint64_t h = campaignSeed_ ^
+            ((uint64_t)(uint32_t)ch.cx * 0x9E3779B97F4A7C15ULL) ^
+            ((uint64_t)(uint32_t)ch.cy * 0xC2B2AE3D27D4EB4FULL);
+        const int count = 2 + (int)(h % 3u);   // two to four mobs per wild chunk
+        const float distFromCamp = std::sqrt(dsx * dsx + dsz * dsz);
+        for (int e = 0; e < count && live < cap; ++e) {
+            const uint64_t eh = weatherMix(h + (uint64_t)e * 0x9E3779B1u);
+            const float x = ((float)ch.cx + 0.08f + 0.84f * unitOf(eh)) *
+                            world::OpenWorld::kChunkSize;
+            const float z = ((float)ch.cy + 0.08f + 0.84f * unitOf(eh >> 17)) *
+                            world::OpenWorld::kChunkSize;
+            if (!world_.standableAt(x, z)) continue;
+            int defIndex = 0;
+            std::vector<int> pool;
+            for (int d = 0; d < (int)openingMobDefs_.size(); ++d) {
+                const OpeningMobDef& def = openingMobDefs_[(size_t)d];
+                if (def.id == "boar" || def.id == "scavenger") pool.push_back(d);
+                if (distFromCamp > 90.f && def.id != "boar" && def.id != "scavenger")
+                    pool.push_back(d);
+            }
+            if (!pool.empty()) defIndex = pool[(size_t)(((eh >> 33) % 10u) % pool.size())];
+            OpeningSpawn s;
+            s.spawnId = "wild_" + std::to_string(ch.cx) + "_" + std::to_string(ch.cy) +
+                        "_" + std::to_string(e);
+            s.mobId = openingMobDefs_[(size_t)defIndex].id;
+            s.pos = math::Vec3(x, world_.heightAt(x, z), z);
+            s.wild = true;
+            s.mobDef = defIndex;
+            s.spawned = true;
+            openingSpawns_.push_back(std::move(s));
+            const size_t idx = openingSpawns_.size() - 1;
+            spawnOpeningMob(openingMobDefs_[(size_t)defIndex], openingSpawns_[idx].pos,
+                            openingSpawns_[idx].spawnId);
+            enemies_.back().openingSpawn = (int)idx;
+            ++live;
+        }
     }
 }
 
@@ -9067,6 +9254,9 @@ void GameRuntime::enterOpening() {
     playerProj_.clear();
     enemyProj_.clear();
     worldSpawnedChunks_.clear();
+    openingWildChunks_.clear();
+    if (openingSpawns_.size() > openingAuthoredSpawns_)
+        openingSpawns_.resize(openingAuthoredSpawns_);
     worldPois_.clear();
     gathering_.dismiss();
     world_.update(0.f, 0.f);
@@ -9079,6 +9269,7 @@ void GameRuntime::enterOpening() {
     followCamera(1.f, true);
     openingActive_ = true;
     openingStateInit_ = true;
+    populateOpeningWilds();
     if (openingComplete_) {
         tutorialStep_ = (int)openingSteps_.size();
     } else {
@@ -9125,8 +9316,13 @@ void GameRuntime::advanceTutorialStep() {
 }
 
 void GameRuntime::onOpeningMobKilled(const Enemy& en) {
-    (void)en;
     ++openingMobsKilled_;
+    if (en.openingSpawn >= 0 && en.openingSpawn < (int)openingSpawns_.size()) {
+        OpeningSpawn& s = openingSpawns_[(size_t)en.openingSpawn];
+        s.spawned = false;
+        // Timed respawn keeps every camp, road and wild spawn populated.
+        s.respawn = s.wild ? 24.f : (26.f + (float)((en.openingSpawn * 7) % 13));
+    }
     if (openingQuestState_ == 1)
         openingQuestKills_ = std::min(openingQuestKillTarget_, openingQuestKills_ + 1);
     if (!openingComplete_ && tutorialStep_ < (int)openingSteps_.size() &&
@@ -9219,6 +9415,26 @@ void GameRuntime::updateOpening(float dt) {
     if (digging_ && digSite_ >= 0) {
         digTimer_ += dt;
         if (digTimer_ >= digDuration()) finishDig();
+    }
+    // Respawning wildlife runs all through the opening, including after the
+    // tutorial, so the world never empties out.
+    for (size_t i = 0; i < openingSpawns_.size(); ++i) {
+        OpeningSpawn& s = openingSpawns_[i];
+        if (s.respawn <= 0.f) continue;
+        s.respawn -= dt;
+        if (s.respawn > 0.f) continue;
+        bool alive = false;
+        for (const auto& en : enemies_) {
+            if (en.openingSpawn == (int)i && en.e.stats.hp > 0.f &&
+                en.e.stats.state != combat::AIState::Dead) { alive = true; break; }
+        }
+        if (alive) { s.respawn = 0.f; continue; }
+        if (s.wild && distXZ(player_.position(), s.pos) > 150.f) { s.respawn = 5.f; continue; }
+        if (s.mobDef < 0 || s.mobDef >= (int)openingMobDefs_.size()) { s.respawn = 0.f; continue; }
+        spawnOpeningMob(openingMobDefs_[(size_t)s.mobDef], s.pos, s.spawnId);
+        enemies_.back().openingSpawn = (int)i;
+        s.spawned = true;
+        s.respawn = 0.f;
     }
     if (openingComplete_) return;
     if (tutorialStep_ < 0 || tutorialStep_ >= (int)openingSteps_.size()) return;
@@ -9370,10 +9586,18 @@ std::vector<std::string> GameRuntime::dialogueOptionsFor(int npcIndex) const {
         out.push_back("Ask about Oakhaven");
         out.push_back("Goodbye");
     } else if (npc.role == "crafter") {
-        std::snprintf(buf, sizeof(buf), "Craft %s (%d %s, %d %s)", npc.itemName.c_str(),
-                      npc.woodCount, resourceDisplayName(npc.woodId).c_str(),
-                      npc.clayCount, resourceDisplayName(npc.clayId).c_str());
-        out.push_back(buf);
+        // Up to six recipes plus the socketing service and Goodbye fit the
+        // eight-option dialogue panel.
+        const int shown = std::min(6, (int)npc.recipes.size());
+        for (int i = 0; i < shown; ++i) {
+            const OpeningRecipe& rec = npc.recipes[(size_t)i];
+            std::string line = "Craft " + rec.itemName;
+            const std::string summary = recipeSummary(rec);
+            if (!summary.empty()) line += " (" + summary + ")";
+            out.push_back(line);
+        }
+        (void)buf;
+        out.push_back("Socket gem into weapon");
         out.push_back("Goodbye");
     } else if (npc.role == "mechanic") {
         std::snprintf(buf, sizeof(buf), "Reinforce shovel (%d %s, %d gold)",
@@ -9533,14 +9757,47 @@ bool GameRuntime::dialogueUse(int option) {
     }
 
     if (npc.role == "crafter") {
-        if (option == 0) {
-            if (resourceCount(npc.woodId) < npc.woodCount ||
-                resourceCount(npc.clayId) < npc.clayCount) {
-                dialogueFeedback_ = "I need " + std::to_string(npc.woodCount) + " " +
-                                    resourceDisplayName(npc.woodId) + " and " +
-                                    std::to_string(npc.clayCount) + " " +
-                                    resourceDisplayName(npc.clayId) + ". Gather them first.";
+        const int shown = std::min(6, (int)npc.recipes.size());
+        if (option >= 0 && option < shown) {
+            const OpeningRecipe& rec = npc.recipes[(size_t)option];
+            std::string missing;
+            for (const auto& c : rec.cost) {
+                if (resourceCount(c.first) >= c.second) continue;
+                if (!missing.empty()) missing += " and ";
+                missing += std::to_string(c.second) + " " + resourceDisplayName(c.first);
+            }
+            if (!missing.empty()) {
+                dialogueFeedback_ = "I need " + missing + " to craft " + rec.itemName +
+                                    ". Gather them first.";
                 postSound(audio::Sound::CraftFail, npc.pos, 0.8f, 1.f);
+                return true;
+            }
+            if (gold_ < rec.gold) {
+                dialogueFeedback_ = "I need " + std::to_string(rec.gold) + " gold for " +
+                                    rec.itemName + ".";
+                postSound(audio::Sound::CraftFail, npc.pos, 0.8f, 1.f);
+                return true;
+            }
+            if (rec.kind == "tool") {
+                const int ti = gathering::toolIndexOf(rec.itemBase);
+                if (ti < 0) {
+                    dialogueFeedback_ = "That tool is not in my catalogue.";
+                    postSound(audio::Sound::CraftFail, npc.pos, 0.8f, 1.f);
+                    return true;
+                }
+                if (gathering_.toolOwned(ti)) {
+                    dialogueFeedback_ = "You already own the " + rec.itemName + ".";
+                    postSound(audio::Sound::CraftFail, npc.pos, 0.8f, 1.f);
+                    return true;
+                }
+                for (const auto& c : rec.cost) consumeResource(c.first, c.second);
+                gold_ -= rec.gold;
+                gathering_.grantTool(ti);
+                refreshGearBonuses();
+                buildLoadout();
+                dialogueFeedback_ = "Crafted the " + rec.itemName + " and fitted it for you.";
+                toast(DI_EVENT_LOOT, "Crafted %s", rec.itemName.c_str());
+                postSound(audio::Sound::CraftSuccess, npc.pos, 0.9f, 1.f);
                 return true;
             }
             if ((int)inventory_.size() >= DI_MAX_INVENTORY) {
@@ -9548,27 +9805,77 @@ bool GameRuntime::dialogueUse(int option) {
                 postSound(audio::Sound::CraftFail, npc.pos, 0.8f, 1.f);
                 return true;
             }
-            consumeResource(npc.woodId, npc.woodCount);
-            consumeResource(npc.clayId, npc.clayCount);
-            loot::Item charm;
-            charm.baseId = npc.itemBase.empty() ? std::string("traveler_charm") : npc.itemBase;
-            charm.name = npc.itemName.empty() ? std::string("Traveler's Charm") : npc.itemName;
-            charm.kind = "trinket";
-            charm.slot = "amulet";
-            charm.rarity = loot::Rarity::Magic;
-            charm.ilvl = std::max(2, level_);
-            charm.defense = 2.f;
-            charm.sockets.push_back("");
-            charm.socketCount = 1;
-            charm.uid = "opening_charm_" + std::to_string((int)inventory_.size()) + "_" +
-                        std::to_string(openingMobsKilled_);
-            charm.affixes.push_back({ "strand_vigor", "Strand Vigor", "health", 18.f });
-            const std::string made = charm.name;
-            inventory_.push_back(std::move(charm));
+            for (const auto& c : rec.cost) consumeResource(c.first, c.second);
+            gold_ -= rec.gold;
+            loot::Item item;
+            item.baseId = rec.itemBase;
+            item.name = rec.itemName;
+            item.kind = rec.kind;
+            item.slot = rec.slot;
+            if (item.slot.empty()) {
+                item.slot = item.kind == "weapon" ? "weapon"
+                         : item.kind == "armor" ? "chest"
+                         : item.kind == "trinket" ? "amulet" : "socket";
+            }
+            item.rarity = (loot::Rarity)std::max(0, std::min(5, rec.rarity));
+            item.ilvl = std::max(2, level_);
+            item.damage = item.kind == "weapon" ? std::max(1.f, rec.damage) : rec.damage;
+            item.defense = rec.defense;
+            item.sockets.assign((size_t)std::max(0, std::min(4, rec.sockets)), "");
+            item.socketCount = (int)item.sockets.size();
+            item.affixes = rec.affixes;
+            item.uid = "crafted_" + rec.id + "_" + std::to_string((int)inventory_.size()) +
+                       "_" + std::to_string(openingMobsKilled_) + "_" +
+                       std::to_string((int)gold_);
+            // Crafted socketables carry the live name from the item pack.
+            if (item.kind == "gem") {
+                if (const loot::GemDef* gem = loot::findGem(rec.itemBase)) item.name = gem->name;
+            } else if (item.kind == "rune") {
+                if (const loot::RuneDef* rune = loot::findRune(rec.itemBase)) item.name = rune->name;
+            }
+            const std::string made = item.name;
+            inventory_.push_back(std::move(item));
             buildLoadout();
             dialogueFeedback_ = "Crafted " + made + ". Check your pack and equip it.";
             toast(DI_EVENT_LOOT, "Crafted %s", made.c_str());
             postSound(audio::Sound::CraftSuccess, npc.pos, 0.9f, 1.f);
+        } else if (option == shown) {
+            // Socketing service: put the first loose gem/rune into the
+            // equipped weapon's first empty socket, using the normal path.
+            if (equippedIdx_ < 0 || equippedIdx_ >= (int)inventory_.size() ||
+                inventory_[(size_t)equippedIdx_].kind != "weapon") {
+                dialogueFeedback_ = "Equip a weapon first, then I will set a gem in it.";
+                postSound(audio::Sound::CraftFail, npc.pos, 0.8f, 1.f);
+                return true;
+            }
+            int slot = -1;
+            for (int i = 0; i < (int)inventory_[(size_t)equippedIdx_].sockets.size(); ++i) {
+                if (inventory_[(size_t)equippedIdx_].sockets[(size_t)i].empty()) { slot = i; break; }
+            }
+            if (slot < 0) {
+                dialogueFeedback_ = inventory_[(size_t)equippedIdx_].name + " has no empty socket.";
+                postSound(audio::Sound::CraftFail, npc.pos, 0.8f, 1.f);
+                return true;
+            }
+            int gemIdx = -1;
+            for (int i = 0; i < (int)inventory_.size(); ++i) {
+                if (i == equippedIdx_) continue;
+                const loot::Item& it = inventory_[(size_t)i];
+                if (it.kind == "gem" || it.kind == "rune") { gemIdx = i; break; }
+            }
+            if (gemIdx < 0) {
+                dialogueFeedback_ = "No loose gem or rune in your pack. Loot one or cut one here.";
+                postSound(audio::Sound::CraftFail, npc.pos, 0.8f, 1.f);
+                return true;
+            }
+            const std::string gemName = inventory_[(size_t)gemIdx].name;
+            const std::string wpnName = inventory_[(size_t)equippedIdx_].name;
+            if (socketGem(equippedIdx_, slot, gemIdx)) {
+                dialogueFeedback_ = "Set " + gemName + " into " + wpnName + ". Its power is live.";
+            } else {
+                dialogueFeedback_ = "That gem will not fit that socket.";
+            }
+            saveDirtyTimer_ = 10.f;
         } else {
             dialogueClose();
         }
@@ -9778,6 +10085,19 @@ bool GameRuntime::devTeleportToMarker(int index) {
     heroAnimInit_ = false;
     followCamera(1.f, true);
     return true;
+}
+
+bool GameRuntime::devOpenOpeningProp(const std::string& propId) {
+    for (auto& p : openingProps_) {
+        if (p.id != propId) continue;
+        const math::Vec3 p2 = snapStandable(p.pos.x + 1.4f, p.pos.z);
+        player_.setPosition(math::Vec3(p2.x, world_.heightAt(p2.x, p2.z), p2.z));
+        heroAnimInit_ = false;
+        followCamera(1.f, true);
+        interact();
+        return p.opened;
+    }
+    return false;
 }
 
 } // namespace dionite::game

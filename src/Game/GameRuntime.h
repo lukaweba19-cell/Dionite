@@ -261,6 +261,8 @@ public:
     bool devTeleportNearOpeningMob(float distance);
     int  openingLiveMobCount() const;
     bool devTeleportToMarker(int index);
+    /// Walks to an authored opening prop and interacts (verifier seam).
+    bool devOpenOpeningProp(const std::string& propId);
     math::Vec3 openingLocalToWorld(float lx, float lz) const;
     int  dialogueOptionCount() const;
     std::string dialogueOption(int index) const;
@@ -297,6 +299,10 @@ public:
     void  devSetPlayerHealth(float fraction01);
     float devPlayerHealthFraction() const;
     float devDamageMultiplier() const { return playerDamageMult(); }
+    /// Current per-shot weapon damage after gear, sockets and affixes.
+    float devWeaponDamage() const { return weapon_.damage; }
+    /// Put gathered resources straight into the pack (verifier seam).
+    void devGrantResource(const std::string& id, int count) { gathering_.grantResource(id, count); }
     float devNearestEnemyHealthFraction() const;
     bool  devSetNearestEnemyHealth(float fraction01);
     int  currentWeather() const { return currentWeather_; }
@@ -350,6 +356,17 @@ public:
 
     // -- 3D model assets (assets/models) -------------------------------------
     const models::Registry* models() const { return models_.get(); }
+
+    // -- Opening crafting recipes --------------------------------------------
+    struct OpeningRecipe {
+        std::string id, itemName, itemBase, kind, slot;
+        std::vector<std::pair<std::string, int>> cost;
+        int gold = 0;
+        int rarity = 2;
+        int sockets = 0;
+        float damage = 0.f, defense = 0.f;
+        std::vector<loot::Affix> affixes;
+    };
 
     // -- Action catalogue (WS8 UI contract) ----------------------------------
     struct ActionState {
@@ -472,6 +489,8 @@ private:
         // Opening tutorial mob: dedicated model id ("mob:<id>") and flag.
         std::string modelId;
         bool openingMob = false;
+        int   openingSpawn = -1;   // index into openingSpawns_, -1 for previews
+        float modelScale = 1.f;    // authored opening mob size multiplier
     };
     struct OpeningStep {
         std::string id, title, objective, hint;
@@ -491,6 +510,7 @@ private:
         int woodCount = 2, clayCount = 1;
         float reinforceGold = 20.f, repairGold = 5.f;
         int reinforceTier = 2;
+        std::vector<OpeningRecipe> recipes;
     };
     struct OpeningBuilding {
         std::string id, name;
@@ -509,6 +529,7 @@ private:
         int  gold = 0;
         std::string resourceId;
         int  resourceCount = 0;
+        std::string socketableId;  // gem/rune id granted once on open
     };
     struct OpeningDigSite {
         std::string id, yieldId;
@@ -532,6 +553,9 @@ private:
         float lx = 0.f, lz = 0.f;
         math::Vec3 pos;
         bool spawned = false;
+        bool wild = false;      // streamed-chunk mob, not authored in opening.json
+        int mobDef = -1;        // resolved index into openingMobDefs_
+        float respawn = 0.f;    // >0 while waiting to respawn after a kill
     };
     struct OpeningGatherSite {
         std::string id, nodeId;
@@ -632,6 +656,7 @@ private:
     void refreshGearBonuses();
     void applyGearStatsToWeapon();
     void populateOpenWorld();
+    void populateOpeningWilds();
     void spawnWorldEnemy(const math::Vec3& pos, int arch, bool elite);
 
     // -- Opening slice internals ---------------------------------------------
@@ -981,6 +1006,8 @@ private:
     std::vector<OpeningMarker> openingMarkers_;
     std::vector<OpeningMobDef> openingMobDefs_;
     std::vector<OpeningSpawn> openingSpawns_;
+    size_t openingAuthoredSpawns_ = 0;
+    std::set<std::pair<int, int>> openingWildChunks_;
     std::vector<OpeningGatherSite> openingGatherSites_;
     // Materials parked in the Oakhaven stash (id -> count).
     std::vector<std::pair<std::string, int>> stashResources_;

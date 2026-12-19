@@ -66,6 +66,9 @@ public:
     /// Buy a tool definition with gold. Fails when owned, under-levelled or
     /// when there is not enough gold.
     bool buyTool(int toolDefIndex, int playerLevel, int* inoutGold);
+    /// Grant a tool directly (crafted or quest reward), without gold or level
+    /// checks. The new tool is equipped. Fails when already owned or invalid.
+    bool grantTool(int toolDefIndex);
     /// Equip an owned tool (pass -1 to unequip).
     bool equipTool(int toolDefIndex);
     /// Repair an owned tool. Returns the gold spent, 0 when nothing to repair.

@@ -274,6 +274,18 @@ bool GatheringSystem::buyTool(int toolDefIndex, int playerLevel, int* inoutGold)
     return true;
 }
 
+bool GatheringSystem::grantTool(int toolDefIndex) {
+    const auto& all = toolDefs();
+    if (toolDefIndex < 0 || toolDefIndex >= (int)all.size()) return false;
+    if (toolOwned(toolDefIndex)) return false;
+    ToolState state;
+    state.def = toolDefIndex;
+    state.durability = all[(size_t)toolDefIndex].durability;
+    ownedTools_.push_back(state);
+    equipped_ = toolDefIndex;
+    return true;
+}
+
 bool GatheringSystem::equipTool(int toolDefIndex) {
     if (toolDefIndex < 0) {
         equipped_ = -1;

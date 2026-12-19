@@ -581,6 +581,81 @@ int main() {
     rt.fillHud(hud);
     check(hud.dialogueOpen == 0, "the crafter dialogue closes");
 
+    std::printf("-- linked crafting, weapon damage, socketing and tools --\n");
+    check(rt.openingLiveMobCount() >= 40,
+          "the world holds dozens of live mobs, not just a dozen spawns");
+    auto findItem = [&](const char* name, const char* baseId) -> int {
+        for (int i = 0; i < rt.inventoryCount(); ++i) {
+            DIItem it{};
+            if (!rt.inventoryItem(i, it)) continue;
+            if (name && std::strcmp(it.name, name) != 0) continue;
+            if (baseId && std::strcmp(it.baseId, baseId) != 0) continue;
+            return i;
+        }
+        return -1;
+    };
+    rt.devGrantResource("res_0_0", 12);
+    rt.devGrantResource("res_1_0", 8);
+    rt.devGrantResource("res_clay", 8);
+    rt.devAddGold(100);
+    const float charmStageWeapon = rt.devWeaponDamage();
+    check(rt.devTeleportToOpeningNpc(ci), "the player returns to the crafter");
+    ticks(rt, 3);
+    rt.interact();
+    rt.fillHud(hud);
+    check(hud.dialogueOptionCount == 8,
+          "the crafter offers six recipes, a socket service and Goodbye");
+    check(std::strstr(hud.dialogueOptions[1], "Oakhaven Sidearm") != nullptr &&
+          std::strstr(hud.dialogueOptions[2], "Ironbark Longbow") != nullptr &&
+          std::strstr(hud.dialogueOptions[4], "Ruby") != nullptr &&
+          std::strstr(hud.dialogueOptions[6], "Socket") != nullptr,
+          "weapon, gem and socket options are listed with costs");
+    const int invBeforeSidearm = rt.inventoryCount();
+    check(rt.dialogueUse(1), "crafting the Oakhaven Sidearm runs");
+    check(rt.inventoryCount() == invBeforeSidearm + 1, "the crafted sidearm lands in the pack");
+    const int sidearmIdx = findItem("Oakhaven Sidearm", "pistol");
+    check(sidearmIdx >= 0, "the crafted sidearm uses the pistol base");
+    float unSocketedDamage = charmStageWeapon;
+    if (sidearmIdx >= 0) {
+        DIItem sidearm{};
+        rt.inventoryItem(sidearmIdx, sidearm);
+        check(sidearm.kind == 0 && sidearm.sockets == 1, "the sidearm is a one-socket weapon");
+        rt.equipItem(sidearmIdx);
+        ticks(rt, 2);
+        check(rt.devWeaponDamage() > charmStageWeapon,
+              "equipping the crafted sidearm raises real weapon damage");
+        unSocketedDamage = rt.devWeaponDamage();
+        check(rt.dialogueUse(4), "cutting a Ruby runs at the crafter");
+        check(findItem("Ruby", "gem_ruby") >= 0, "the cut Ruby is a loose gem in the pack");
+        check(rt.dialogueUse(6), "the socket service runs on the equipped weapon");
+        rt.fillHud(hud);
+        const int equippedIdx = findItem("Oakhaven Sidearm", "pistol");
+        DIItem socketed{};
+        if (equippedIdx >= 0) rt.inventoryItem(equippedIdx, socketed);
+        check(equippedIdx >= 0 && socketed.socketFilled == 1 &&
+              std::strcmp(socketed.socketed[0], "gem_ruby") == 0,
+              "the Ruby sits in the sidearm's socket");
+        check(rt.devWeaponDamage() > unSocketedDamage,
+              "the socketed Ruby raises real weapon damage");
+        check(findItem("Ruby", "gem_ruby") < 0, "the loose Ruby is consumed by socketing");
+    }
+    const int invBeforeAxe = rt.inventoryCount();
+    check(rt.dialogueUse(5), "crafting the Iron Axe runs");
+    const int axeDef = dionite::gathering::toolIndexOf("tool_0_2");
+    check(axeDef >= 0 && rt.gathering().toolOwned(axeDef),
+          "the crafted Iron Axe is owned on the tool belt");
+    check(rt.inventoryCount() == invBeforeAxe, "tools go to the tool belt, not the pack");
+    rt.fillHud(hud);
+    rt.dialogueUse(hud.dialogueOptionCount - 1);
+    rt.fillHud(hud);
+    check(hud.dialogueOpen == 0, "the crafter dialogue closes after crafting");
+
+    const int invBeforeChest = rt.inventoryCount();
+    check(rt.devOpenOpeningProp("camp_chest"), "the camp supply chest opens through interaction");
+    rt.fillHud(hud);
+    check(rt.inventoryCount() == invBeforeChest + 1 && findItem(nullptr, "gem_ruby") >= 0,
+          "the camp supply chest adds a loose Ruby gem to the pack");
+
     const int mi = roleIndex(rt, "mechanic");
     check(rt.devTeleportToOpeningNpc(mi), "the player walks up to the mechanic");
     ticks(rt, 3);
@@ -635,6 +710,28 @@ int main() {
     check(hud.openingComplete == 1 && hud.tutorialNpcTalked == 5 && hud.tutorialNpcTotal == 5,
           "the HUD marks the tutorial complete with 5/5 townsfolk met");
     check(std::string(hud.tutorialTitle) == "Tutorial complete", "the tutorial card shows completion");
+
+    std::printf("-- wild mobs respawn after a kill --\n");
+    check(rt.devTeleportNearOpeningMob(6.5f), "the player can find a live mob after the tutorial");
+    ticks(rt, 3);
+    rt.fillHud(hud);
+    const int liveBeforeKill = rt.openingLiveMobCount();
+    const int killsBeforeRespawn = hud.kills;
+    rt.setFire(true);
+    for (int i = 0; i < 1200 && hud.kills == killsBeforeRespawn; ++i) {
+        rt.tick(1.f / 60.f);
+        if (i % 10 == 0) {
+            rt.fillHud(hud);
+            if (hud.dead) rt.respawn();
+            else if (hud.health < hud.healthMax * 0.45f && hud.potions > 0) rt.usePotion();
+        }
+    }
+    rt.setFire(false);
+    rt.fillHud(hud);
+    check(hud.kills > killsBeforeRespawn, "the player kills a mob roaming the world");
+    safeTicks(rt, 60 * 42);
+    check(rt.openingLiveMobCount() >= liveBeforeKill,
+          "the killed spawn respawns and the world stays populated");
 
     std::printf("-- save / reload the opening --\n");
     const int potionsSaved = hud.potions;

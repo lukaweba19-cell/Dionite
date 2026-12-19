@@ -101,9 +101,11 @@ def main():
     for row in opening["npcs"]:
         req("townnpc:" + row["id"], "townnpc", HUMANOID)
     for row in opening["mobs"]:
-        # The sculpted boar uses the six-part quadruped rig; other opening mobs
-        # stay single-mesh.
-        req("mob:" + row["id"], "mob", BEAST if row["id"] == "boar" else MAIN)
+        # Opening mob variants share a sculpted model; the boar-family bodies
+        # use the six-part quadruped rig, other opening mobs stay single-mesh.
+        model = row.get("model", row["id"])
+        rig = BEAST if row.get("family") == "Boar" or row["id"] == "boar" else MAIN
+        req("mob:" + model, "mob", rig)
 
     manifest_path = MODELS / "manifest.json"
     if not manifest_path.exists():

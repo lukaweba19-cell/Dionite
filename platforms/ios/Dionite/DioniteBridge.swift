@@ -28,6 +28,12 @@ struct ItemRow {
     var damage: Float
     var equipped: Bool
     var sockets: Int32
+    var baseId: String = ""
+    var kind: Int32 = 0
+    var slot: Int32 = -1
+    var socketFilled: Int32 = 0
+    var enchant: String = ""
+    var socketed: [String] = []
 }
 
 struct WorldEvent {
@@ -564,14 +570,51 @@ final class DioniteBridge {
         var item = DIItem()
         guard dionite_inventory_item(index, &item) != 0 else { return nil }
         let name = string(from: &item.name, capacity: 48)
+        let baseId = string(from: &item.baseId, capacity: 32)
         let detail = string(from: &item.detail, capacity: 112)
+        let enchant = string(from: &item.enchant, capacity: 32)
+        let socketed: [String] = withUnsafePointer(to: &item.socketed) { pointer in
+            pointer.withMemoryRebound(to: CChar.self, capacity: 4 * 24) { chars in
+                (0..<4).map { i in String(cString: chars.advanced(by: i * 24)) }
+            }
+        }
         return ItemRow(name: name,
                        detail: detail,
                        rarity: item.rarity,
                        ilvl: item.ilvl,
                        damage: item.damage,
                        equipped: item.equipped != 0,
-                       sockets: item.sockets)
+                       sockets: item.sockets,
+                       baseId: baseId,
+                       kind: item.kind,
+                       slot: item.slot,
+                       socketFilled: item.socketFilled,
+                       enchant: enchant,
+                       socketed: socketed)
+    }
+
+    // MARK: Sockets, gems and enchanting
+
+    @discardableResult
+    func socketGem(item: Int32, socket: Int32, gem: Int32) -> Bool {
+        dionite_socket_gem(item, socket, gem) != 0
+    }
+
+    @discardableResult
+    func unsocketGem(item: Int32, socket: Int32) -> Bool {
+        dionite_unsocket_gem(item, socket) != 0
+    }
+
+    @discardableResult
+    func fuseGem(_ gem: Int32) -> Bool {
+        dionite_fuse_gems(gem) != 0
+    }
+
+    var enchantCount: Int32 { dionite_enchant_count() }
+
+    @discardableResult
+    func enchantItem(_ item: Int32, enchant: Int32) -> Bool {
+        dionite_enchant_item(item, enchant) != 0
     }
 
     /// Player-facing fishing line, read from the latest HUD snapshot.

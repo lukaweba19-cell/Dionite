@@ -248,6 +248,55 @@ else:
                         fail(f"opening.json: crafter recipe needs {key}")
                 if not recipe.get("woodCount", 0) >= 1 or not recipe.get("clayCount", 0) >= 1:
                     fail(f"opening.json: crafter recipe needs positive woodCount and clayCount")
+            recipes = n.get("recipes")
+            if recipes is not None:
+                items_pack = docs.get("items", {}) if isinstance(docs.get("items"), dict) else {}
+                loot_pack = docs.get("loot", {}) if isinstance(docs.get("loot"), dict) else {}
+                catalogue = docs.get("catalogues", {}) if isinstance(docs.get("catalogues"), dict) else {}
+                socket_ids = {g.get("id") for g in items_pack.get("gems", []) if isinstance(g, dict)}
+                socket_ids |= {r.get("id") for r in items_pack.get("runes", []) if isinstance(r, dict)}
+                weapon_ids = {w.get("id") for w in loot_pack.get("weapons", []) if isinstance(w, dict)}
+                tool_ids = {t.get("id") for t in catalogue.get("tools", []) if isinstance(t, dict)}
+                seen_recipes = set()
+                if not isinstance(recipes, list) or not recipes:
+                    fail(f"opening.json: crafter {n.get('id')!r} recipes must be a non-empty array")
+                    recipes = []
+                for rec in recipes:
+                    if not isinstance(rec, dict):
+                        fail(f"opening.json: crafter recipe row is not an object")
+                        continue
+                    rid = rec.get("id")
+                    if not isinstance(rid, str) or not rid:
+                        fail(f"opening.json: crafter recipe needs a string id")
+                        continue
+                    if rid in seen_recipes:
+                        fail(f"opening.json: duplicate crafter recipe id {rid!r}")
+                    seen_recipes.add(rid)
+                    for key in ("itemName", "itemBase", "kind"):
+                        if not isinstance(rec.get(key), str) or not rec[key]:
+                            fail(f"opening.json: recipe {rid!r} needs {key}")
+                    kind = rec.get("kind")
+                    base = rec.get("itemBase", "")
+                    if kind not in ("weapon", "armor", "trinket", "gem", "rune", "tool"):
+                        fail(f"opening.json: recipe {rid!r} has unknown kind {kind!r}")
+                    if kind == "weapon" and base not in weapon_ids:
+                        fail(f"opening.json: recipe {rid!r} weapon base {base!r} is not in loot_tables")
+                    if kind == "weapon" and not rec.get("damage", 0) > 0:
+                        fail(f"opening.json: recipe {rid!r} weapon needs positive damage")
+                    if kind == "tool" and base not in tool_ids:
+                        fail(f"opening.json: recipe {rid!r} tool base {base!r} is not in catalogues")
+                    if kind in ("gem", "rune") and base not in socket_ids:
+                        fail(f"opening.json: recipe {rid!r} socketable base {base!r} is not in items")
+                    sockets = rec.get("sockets", 0)
+                    if not isinstance(sockets, int) or sockets < 0 or sockets > 4:
+                        fail(f"opening.json: recipe {rid!r} sockets must be 0..4")
+                    cost = rec.get("cost")
+                    if (not isinstance(cost, list) or not cost or
+                            not all(isinstance(c, dict) and isinstance(c.get("resource"), str)
+                                    and c["resource"] and c.get("count", 0) >= 1 for c in cost)):
+                        fail(f"opening.json: recipe {rid!r} needs a positive cost array")
+                    if rec.get("gold", 0) < 0:
+                        fail(f"opening.json: recipe {rid!r} gold cannot be negative")
         if role == "mechanic":
             reinforce = n.get("reinforce")
             repair = n.get("repair")
@@ -288,6 +337,13 @@ else:
     for row in opening.get("buildings", []):
         if not isinstance(row, dict) or not row.get("id") or not row.get("name"):
             fail("opening.json: building row needs id and name")
+    items_pack = docs.get("items", {}) if isinstance(docs.get("items"), dict) else {}
+    socket_ids = {g.get("id") for g in items_pack.get("gems", []) if isinstance(g, dict)}
+    socket_ids |= {r.get("id") for r in items_pack.get("runes", []) if isinstance(r, dict)}
+    for row in opening.get("props", []):
+        socketable = row.get("socketable") if isinstance(row, dict) else None
+        if socketable is not None and socketable not in socket_ids:
+            fail(f"opening.json: prop {row.get('id')!r} socketable {socketable!r} is not a gem or rune")
     for row in opening.get("digSites", []):
         if not isinstance(row, dict) or not row.get("yield") or row.get("amount", 0) < 1:
             fail("opening.json: dig site needs yield and amount >= 1")
