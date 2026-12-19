@@ -284,9 +284,9 @@ bool pushFigureModel(std::vector<DIInstance>& out, const models::Registry* reg,
         }
     }
     if (cast > 0.f) {
-        const float orb = 0.16f + 0.20f * cast;
+        const float orb = 0.10f + 0.10f * cast;
         pushPart(out, x, y, z, yaw, 0.f, 1.16f * s + bob + cast * 0.22f * s, 0.48f * s,
-                 orb * s, orb * s, orb * s, rgb(255, 226, 150), 0.90f,
+                 orb * s, orb * s, orb * s, rgb(255, 176, 88), 0.06f,
                  DI_MESH_SPHERE, DI_FLAG_UNLIT);
     }
     if (!heldId.empty()) {
@@ -426,9 +426,9 @@ void pushFigurePrimitive(std::vector<DIInstance>& out, const math::Vec3& pos, fl
     }
 
     if (cast > 0.f) {
-        const float orb = 0.20f + 0.32f * cast;
+        const float orb = 0.12f + 0.16f * cast;
         pushPart(out, x, y, z, yaw, 0.f, headY + 0.42f * s + cast * 0.30f * s, 0.46f * s,
-                 orb * s, orb * s, orb * s, pal.glow, 0.95f,
+                 orb * s, orb * s, orb * s, shade(pal.glow, 0.85f), 0.12f,
                  DI_MESH_SPHERE, DI_FLAG_UNLIT);
     }
 
@@ -2877,29 +2877,31 @@ void GameRuntime::updateCombat(float dt) {
             attackAnim_ = 0.34f;
             const math::Vec3 flashPos = aimOrigin();
             const math::Vec3 flashAim = player_.aimDir();
-            const uint32_t flashCol = parseHex(weapon_.projColor, rgb(255, 196, 96));
+            uint32_t flashCol = parseHex(weapon_.projColor, rgb(255, 196, 96));
+            if ((flashCol & 0x00FFFFFFu) == 0x00FFFFFFu) flashCol = rgb(255, 178, 86);
             // Compact warm muzzle burst plus short directional sparks; no
-            // giant unlit ball in front of the hero's face.
+            // giant unlit ball in front of the hero's face. Alpha-blended so
+            // the colour reads in daylight instead of clipping to white.
             Effect fx;
             fx.pos = flashPos;
             fx.dur = 0.10f;
-            fx.size0 = 0.26f;
-            fx.size1 = 0.06f;
-            fx.rgba = withAlpha(flashCol, 210);
+            fx.size0 = 0.17f;
+            fx.size1 = 0.04f;
+            fx.rgba = withAlpha(flashCol, 220);
             fx.mesh = DI_MESH_SPHERE;
             fx.flags = DI_FLAG_UNLIT;
-            fx.additive = true;
+            fx.additive = false;
             effects_.push_back(fx);
             for (int k = 0; k < 3; ++k) {
                 Effect spark;
                 spark.pos = flashPos + flashAim * (0.26f + 0.18f * (float)k);
                 spark.dur = 0.11f + 0.02f * (float)k;
-                spark.size0 = 0.10f;
-                spark.size1 = 0.025f;
-                spark.rgba = withAlpha(shade(flashCol, 1.12f), 220);
+                spark.size0 = 0.07f;
+                spark.size1 = 0.02f;
+                spark.rgba = withAlpha(shade(flashCol, 1.05f), 220);
                 spark.mesh = DI_MESH_BOX;
                 spark.flags = DI_FLAG_UNLIT;
-                spark.additive = true;
+                spark.additive = false;
                 effects_.push_back(spark);
             }
 
@@ -3113,7 +3115,7 @@ bool GameRuntime::tryAbility(int slot) {
         fx.mesh = DI_MESH_CYLINDER;
         fx.rgba = withAlpha(tint, 190);
         fx.flags = DI_FLAG_UNLIT;
-        fx.additive = true;
+        fx.additive = false;
         effects_.push_back(fx);
         vfxCenter = fx.pos;
         vfxRadius = b.blastRadius;
@@ -3144,10 +3146,10 @@ bool GameRuntime::tryAbility(int slot) {
                   b.verb == progression::SkillVerb::Nova) ? 0.65f : 0.46f;
         fx.size0 = std::max(0.45f, vfxRadius * 0.32f);
         fx.size1 = std::max(1.25f, vfxRadius * (ultCast ? 1.10f : 0.92f));
-        fx.rgba = withAlpha(tint, ultCast ? 195 : 145);
+        fx.rgba = withAlpha(tint, ultCast ? 230 : 200);
         fx.mesh = vfxMesh;
         fx.flags = DI_FLAG_UNLIT;
-        fx.additive = true;
+        fx.additive = false;
         effects_.push_back(fx);
         // Embers that lift off the ring so the cast reads in 3D.
         const int sparks = ultCast ? 10 : 5;
@@ -3161,12 +3163,12 @@ bool GameRuntime::tryAbility(int slot) {
                                 vfxCenter.y + 0.35f + (float)(i % 3) * 0.28f,
                                 vfxCenter.z + std::sin(a) * r };
             s.dur = 0.34f + 0.05f * (float)(i % 3);
-            s.size0 = 0.16f;
-            s.size1 = 0.05f;
-            s.rgba = withAlpha(shade(tint, 1.15f), 220);
+            s.size0 = 0.12f;
+            s.size1 = 0.04f;
+            s.rgba = withAlpha(shade(tint, 1.08f), 230);
             s.mesh = DI_MESH_BOX;
             s.flags = DI_FLAG_UNLIT;
-            s.additive = true;
+            s.additive = false;
             effects_.push_back(s);
         }
         // Beams become a line of bright motes along the aim ray.
@@ -3177,12 +3179,12 @@ bool GameRuntime::tryAbility(int slot) {
                 Effect s;
                 s.pos = pp + aim * d + math::Vec3{ 0.f, 0.95f, 0.f };
                 s.dur = 0.42f;
-                s.size0 = 0.40f;
-                s.size1 = 0.14f;
-                s.rgba = withAlpha(shade(tint, 1.10f), 205);
+                s.size0 = 0.30f;
+                s.size1 = 0.10f;
+                s.rgba = withAlpha(shade(tint, 1.06f), 215);
                 s.mesh = DI_MESH_SPHERE;
                 s.flags = DI_FLAG_UNLIT;
-                s.additive = true;
+                s.additive = false;
                 effects_.push_back(s);
             }
         }
@@ -7618,7 +7620,10 @@ void GameRuntime::rebuildInstances() {
     // ---- projectiles ------------------------------------------------------
     auto pushProj = [this](combat::ProjectilePool& pool, uint32_t fallback) {
         pool.forEachAlive([&](combat::Projectile& p) {
-            const uint32_t c = parseHex(p.color, fallback);
+            uint32_t c = parseHex(p.color, fallback);
+            // Weapon data defaults projColor to white; keep tracers coloured
+            // so they do not clip into white blobs in daylight.
+            if ((c & 0x00FFFFFFu) == 0x00FFFFFFu) c = fallback;
             const float speed = p.velocity.length();
             const math::Vec3 dir = speed > 0.01f ? p.velocity * (1.f / speed)
                                                  : math::Vec3{ 0.f, 0.f, 1.f };
@@ -7629,15 +7634,15 @@ void GameRuntime::rebuildInstances() {
             instAdd_.push_back(mkInst(p.position.x - dir.x * len * 0.25f,
                                       p.position.y - 0.06f,
                                       p.position.z - dir.z * len * 0.25f, yawP,
-                                      0.11f, 0.11f, len * 1.25f,
-                                      withAlpha(c, 225), 0.85f,
+                                      0.09f, 0.09f, len * 1.25f,
+                                      withAlpha(c, 220), 0.25f,
                                       DI_MESH_BOX, DI_FLAG_UNLIT, time_ * 8.f));
             instAdd_.push_back(mkInst(p.position.x, p.position.y, p.position.z, 0.f,
-                                      0.24f, 0.24f, 0.24f, withAlpha(c, 185), 0.9f,
+                                      0.20f, 0.20f, 0.20f, withAlpha(c, 200), 0.28f,
                                       DI_MESH_SPHERE, DI_FLAG_UNLIT, time_ * 8.f));
             const math::Vec3 tail = p.position - dir * (len * 0.85f);
             instAdd_.push_back(mkInst(tail.x, tail.y, tail.z, 0.f,
-                                      0.14f, 0.14f, 0.14f, withAlpha(c, 95), 0.6f,
+                                      0.12f, 0.12f, 0.12f, withAlpha(c, 110), 0.18f,
                                       DI_MESH_SPHERE, DI_FLAG_UNLIT, time_ * 8.f));
         });
     };
@@ -7653,23 +7658,28 @@ void GameRuntime::rebuildInstances() {
                                            currentWeather_));
         const auto& weather = world_.weatherTypes()[(size_t)wi];
         if (weather.density > 0.f) {
-            const uint32_t col = parseHex(weather.particleColorHex, rgb(200, 220, 235));
-            const int count = std::max(0, std::min(96, (int)(weather.density * 96.f)));
+            const uint32_t col = shade(parseHex(weather.particleColorHex,
+                                                rgb(200, 220, 235)), 0.72f);
+            // Sparse, fine streaks. Big pale boxes read as floating sky tiles
+            // and fill the screen when they pass close to the camera.
+            const int count = std::max(0, std::min(40, (int)(weather.density * 40.f)));
             const math::Vec3 pp = player_.position();
+            const math::Vec3 eye = camera_.position();
             const float ground = openWorldMode_ ? world_.heightAt(pp.x, pp.z) : 0.f;
             for (int i = 0; i < count; ++i) {
                 const float ux = weather01(campaignSeed_ ^ ((uint64_t)i * 0x9E3779B97F4A7C15ULL));
                 const float uz = weather01(campaignSeed_ ^ ((uint64_t)i * 0xC2B2AE3D27D4EB4FULL));
                 const float uy = weather01(campaignSeed_ ^ ((uint64_t)i * 0x165667B19E3779F9ULL));
-                const float fall = std::fmod((float)time_ * weather.speed + uy * 24.f, 24.f);
+                const float fall = std::fmod((float)time_ * weather.speed + uy * 10.f, 10.f);
                 const float drift = std::fmod((float)time_ * weather.wind + ux * 12.f, 12.f);
-                const float x = pp.x + (ux - 0.5f) * 46.f + drift - 6.f;
-                const float z = pp.z + (uz - 0.5f) * 46.f;
-                const float y = ground + 2.f + (24.f - fall);
-                const float size = weather.speed > 15.f ? 0.10f : 0.16f;
+                const float x = pp.x + (ux - 0.5f) * 34.f + drift - 6.f;
+                const float z = pp.z + (uz - 0.5f) * 34.f;
+                const float y = ground + 1.0f + (10.f - fall);
+                if (std::fabs(x - eye.x) < 2.4f && std::fabs(z - eye.z) < 2.4f &&
+                    std::fabs(y - eye.y) < 2.2f) continue;
                 instTrans_.push_back(mkInst(x, y, z, 0.f,
-                                            size * 0.5f, size * 3.0f, size * 0.5f,
-                                            withAlpha(col, 170), 0.05f,
+                                            0.018f, 0.24f, 0.018f,
+                                            withAlpha(col, 110), 0.04f,
                                             DI_MESH_BOX, DI_FLAG_UNLIT,
                                             (float)i * 0.37f));
             }
@@ -7688,22 +7698,37 @@ void GameRuntime::rebuildInstances() {
         } else {
             col = withAlpha(fx.rgba, (uint8_t)(255.f * (1.f - t)));
         }
-        // Effects are real 3D volumes. Cylinders act as flat expanding ground
-        // rings / shockwaves; boxes are sparks, and spheres are small embers.
+        // Effects are real 3D volumes. Ground effects draw a faint soft glow
+        // disc plus a ring of short segments (an outlined shockwave instead of
+        // a giant filled white circle); boxes are sparks and spheres embers.
+        // Alpha-blended non-additive effects stay coloured in daylight.
+        auto& dst = fx.additive ? instAdd_ : instTrans_;
         uint32_t mesh = fx.mesh;
         uint32_t flags = fx.flags & ~(DI_FLAG_BILLBOARD | DI_FLAG_SPRITE);
         const bool telegraph = fx.triggerAt > 0.f && !fx.fired;
         if ((mesh == DI_MESH_QUAD || mesh == DI_MESH_CYLINDER) && mesh != DI_MESH_BOX) {
             const float gy = telegraph ? 0.06f : std::max(0.f, fx.pos.y) + 0.06f;
-            instAdd_.push_back(mkInst(fx.pos.x, gy, fx.pos.z, fx.age * 1.4f,
-                                      s * 2.3f, 0.14f, s * 2.3f, col,
-                                      fx.additive ? 0.50f : 0.45f, DI_MESH_CYLINDER,
-                                      DI_FLAG_UNLIT, fx.age));
+            const float radius = s * 1.15f;
+            const uint8_t a = (uint8_t)((col >> 24) & 0xFFu);
+            dst.push_back(mkInst(fx.pos.x, gy, fx.pos.z, 0.f,
+                                 s * 2.3f, 1.f, s * 2.3f,
+                                 withAlpha(col, (uint8_t)(a * 0.30f)), 0.10f,
+                                 DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, fx.age));
+            const int segs = radius > 1.4f ? 18 : 12;
+            const float segLen = std::max(0.16f, 6.28318f * radius / (float)segs * 1.05f);
+            for (int k = 0; k < segs; ++k) {
+                const float th = 6.28318f * (float)k / (float)segs + fx.age * 0.6f;
+                dst.push_back(mkInst(fx.pos.x + std::cos(th) * radius,
+                                     gy + 0.035f,
+                                     fx.pos.z + std::sin(th) * radius,
+                                     -th - 1.5708f, segLen, 0.10f, 0.09f,
+                                     col, 0.16f, DI_MESH_BOX, DI_FLAG_UNLIT, fx.age));
+            }
             continue;
         }
-        instAdd_.push_back(mkInst(fx.pos.x, telegraph ? 0.06f : fx.pos.y,
-                                  fx.pos.z, fx.age * 2.f, s, s, s, col,
-                                  fx.additive ? 0.45f : 0.5f, mesh, flags, fx.age));
+        dst.push_back(mkInst(fx.pos.x, telegraph ? 0.06f : fx.pos.y,
+                             fx.pos.z, fx.age * 2.f, s, s, s, col,
+                             fx.additive ? 0.25f : 0.16f, mesh, flags, fx.age));
     }
 }
 
@@ -7773,7 +7798,7 @@ bool GameRuntime::fillCamera(DICamera& out) const {
         out.sunColor[2] = std::min(1.f, out.sunColor[2] * 0.88f);
         out.sunIntensity *= 1.20f;
         out.ambient *= 0.78f;
-        out.fogDensity *= 0.55f;
+        out.fogDensity *= 0.35f;
     }
     if (!world_.weatherTypes().empty()) {
         const int wi = std::max(0, std::min((int)world_.weatherTypes().size() - 1,

@@ -57,8 +57,8 @@ PLAYER_SPEC = {
 
 CLASS_SPECS = {
     "crusader": {
-        "primary": "#8d98aa", "secondary": "#48141a", "metal": "#aab4c2",
-        "accent": "#d6a23e", "glow": "#ffe19a", "skin": "#c99872", "cloak": "#6e1d24",
+        "primary": "#7d889b", "secondary": "#3a1016", "metal": "#98a3b4",
+        "accent": "#d6a23e", "glow": "#ffe19a", "skin": "#b98a64", "cloak": "#5c1220",
         "jewel": "#2a6a9a",
         "bulk": 1.12, "headgear": "helm", "shoulders": "plate", "cape": True,
     },

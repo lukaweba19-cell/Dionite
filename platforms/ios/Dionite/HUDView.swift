@@ -455,6 +455,14 @@ final class HUDView: UIView {
         for label in [petLabel, huntLabel, gatherLabel, buildLabel, travelLabel, shipLabel] {
             label.adjustsFontSizeToFitWidth = true
             label.minimumScaleFactor = 0.75
+            label.textColor = UIColor(white: 0.94, alpha: 0.95)
+            label.layer.shadowColor = UIColor.black.cgColor
+            label.layer.shadowOpacity = 0.9
+            label.layer.shadowRadius = 2
+            label.layer.shadowOffset = CGSize(width: 0, height: 1)
+            label.backgroundColor = Theme.panel.withAlphaComponent(0.45)
+            label.layer.cornerRadius = 4
+            label.clipsToBounds = true
         }
     }
 
@@ -771,8 +779,15 @@ final class HUDView: UIView {
             slot.frame = CGRect(x: slotX, y: slotY, width: slotSize, height: slotSize)
             slotX += slotSize + gap
         }
-        bagButton.frame = CGRect(x: max(166, midX - barWidth / 2 - 70),
-                                 y: height - 52, width: 62, height: 30)
+        if height < 420 {
+            // Short screens: tuck BAG above the first slot instead of beside
+            // the bar, where it would overlap SMITE on a narrow phone.
+            bagButton.frame = CGRect(x: midX - barWidth / 2, y: slotY - 36,
+                                     width: 62, height: 30)
+        } else {
+            bagButton.frame = CGRect(x: max(166, midX - barWidth / 2 - 70),
+                                     y: height - 52, width: 62, height: 30)
+        }
 
         fireButton.frame = CGRect(x: width - 92, y: height - 196, width: 74, height: 74)
         dashButton.frame = CGRect(x: width - 180, y: height - 182, width: 60, height: 60)
