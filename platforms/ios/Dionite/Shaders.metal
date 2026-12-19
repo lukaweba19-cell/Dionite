@@ -514,18 +514,19 @@ fragment float4 fragment_sky(SkyOut in [[stage_in]],
         const float t = scene.eye.w;
         const float2 cp = dir.xz / (dir.y + 0.12f) * 0.55f
                         + float2(t * 0.008f, t * 0.004f);
-        const float n = fbm2(cp * 2.1f);
-        const float detail = fbm2(cp * 5.3f + 3.1f);
-        const float density = n * 0.75f + detail * 0.35f;
-        const float cover = smoothstep(0.46f, 0.76f, density);
-        const float shade = smoothstep(0.34f, 0.84f,
-                                       fbm2(cp * 2.1f + L.xz * 0.6f) * 0.75f
-                                       + detail * 0.35f);
+        // Smooth analytic cloud bands: no hash lattice, so no blocky tiles.
+        const float waveA = sin(cp.x * 1.55f + 0.35f * sin(cp.y * 1.9f + 1.3f));
+        const float waveB = sin(cp.y * 2.35f - cp.x * 0.9f + 1.7f);
+        const float detail = sin(cp.x * 3.7f + cp.y * 2.9f + 0.6f)
+                           + 0.6f * sin(cp.y * 5.1f - cp.x * 3.3f + 2.2f);
+        const float density = 0.52f + 0.30f * waveA + 0.24f * waveB + 0.07f * detail;
+        const float cover = smoothstep(0.54f, 0.86f, density);
+        const float shade2 = smoothstep(0.42f, 0.86f, density + 0.10f * waveA);
         const float fade = smoothstep(0.01f, 0.18f, dir.y);
-        const float3 cloudLit = sunCol * 1.05f;
+        const float3 cloudLit = sunCol * 1.02f;
         const float3 cloudShadow = mix(zen, float3(0.55f, 0.62f, 0.75f), 0.5f);
-        const float3 cloudCol = mix(cloudShadow, cloudLit, shade);
-        col = mix(col, cloudCol, cover * fade * 0.85f);
+        const float3 cloudCol = mix(cloudShadow, cloudLit, shade2);
+        col = mix(col, cloudCol, cover * fade * 0.80f);
     }
 
     // Horizon haze band that ties the sky to the distance fog.

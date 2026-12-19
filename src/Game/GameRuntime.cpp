@@ -2877,33 +2877,20 @@ void GameRuntime::updateCombat(float dt) {
             attackAnim_ = 0.34f;
             const math::Vec3 flashPos = aimOrigin();
             const math::Vec3 flashAim = player_.aimDir();
-            uint32_t flashCol = parseHex(weapon_.projColor, rgb(255, 196, 96));
-            if ((flashCol & 0x00FFFFFFu) == 0x00FFFFFFu) flashCol = rgb(255, 178, 86);
-            // Compact warm muzzle burst plus short directional sparks; no
+            // Compact warm muzzle burst; no floating spark cubes and no
             // giant unlit ball in front of the hero's face. Alpha-blended so
             // the colour reads in daylight instead of clipping to white.
+            (void)flashAim;
             Effect fx;
             fx.pos = flashPos;
             fx.dur = 0.10f;
-            fx.size0 = 0.17f;
+            fx.size0 = 0.16f;
             fx.size1 = 0.04f;
-            fx.rgba = withAlpha(flashCol, 220);
+            fx.rgba = withAlpha(rgb(255, 178, 86), 220);
             fx.mesh = DI_MESH_SPHERE;
             fx.flags = DI_FLAG_UNLIT;
             fx.additive = false;
             effects_.push_back(fx);
-            for (int k = 0; k < 3; ++k) {
-                Effect spark;
-                spark.pos = flashPos + flashAim * (0.26f + 0.18f * (float)k);
-                spark.dur = 0.11f + 0.02f * (float)k;
-                spark.size0 = 0.07f;
-                spark.size1 = 0.02f;
-                spark.rgba = withAlpha(shade(flashCol, 1.05f), 220);
-                spark.mesh = DI_MESH_BOX;
-                spark.flags = DI_FLAG_UNLIT;
-                spark.additive = false;
-                effects_.push_back(spark);
-            }
 
             audio::Sound report = audio::Sound::GunShot;
             switch (weapon_.kind) {
@@ -7250,21 +7237,6 @@ void GameRuntime::rebuildInstances() {
             pushFigure(instOpaque_, models_.get(), playerModel, heldId, pp, yaw, pal, 1.05f,
                        heroWalkPhase_, heroWalkBlend_, attack, cast, swing, weaponKind, toolFamily, weaponCol);
         }
-        if (cast > 0.f) {
-            const float ringR = 1.15f + cast * 0.75f;
-            instAdd_.push_back(mkInst(pp.x, pp.y + 0.05f, pp.z, time_ * 1.5f,
-                                      ringR * 2.f, 0.16f, ringR * 2.f,
-                                      withAlpha(cls, 78), 0.5f,
-                                      DI_MESH_CYLINDER, DI_FLAG_UNLIT, time_ * 4.f));
-            for (int k = 0; k < 4; ++k) {
-                const float a = (float)k * 1.5708f + time_ * 2.4f;
-                instAdd_.push_back(mkInst(pp.x + std::cos(a) * ringR, pp.y + 0.55f + cast * 0.7f,
-                                          pp.z + std::sin(a) * ringR, 0.f,
-                                          0.12f, 0.42f, 0.12f,
-                                          withAlpha(shade(cls, 1.25f), 190), 0.85f,
-                                          DI_MESH_BOX, DI_FLAG_UNLIT, time_ * 5.f));
-            }
-        }
         if (ultBuffTimer_ > 0.f) {
             instAdd_.push_back(mkInst(pp.x, pp.y, pp.z, 0.f,
                                       1.6f, 3.0f, 1.6f, withAlpha(rgb(255, 214, 120), 60), 0.50f,
@@ -7708,12 +7680,7 @@ void GameRuntime::rebuildInstances() {
         const bool telegraph = fx.triggerAt > 0.f && !fx.fired;
         if ((mesh == DI_MESH_QUAD || mesh == DI_MESH_CYLINDER) && mesh != DI_MESH_BOX) {
             const float gy = telegraph ? 0.06f : std::max(0.f, fx.pos.y) + 0.06f;
-            const float radius = s * 1.15f;
-            const uint8_t a = (uint8_t)((col >> 24) & 0xFFu);
-            dst.push_back(mkInst(fx.pos.x, gy, fx.pos.z, 0.f,
-                                 s * 2.3f, 1.f, s * 2.3f,
-                                 withAlpha(col, (uint8_t)(a * 0.30f)), 0.10f,
-                                 DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, fx.age));
+            const float radius = s * 0.95f;
             const int segs = radius > 1.4f ? 18 : 12;
             const float segLen = std::max(0.16f, 6.28318f * radius / (float)segs * 1.05f);
             for (int k = 0; k < segs; ++k) {
