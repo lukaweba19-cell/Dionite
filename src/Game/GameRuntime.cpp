@@ -2574,8 +2574,13 @@ void GameRuntime::stepFixed(float dt) {
     if (worldRevision_ != world_.streamRevision()) {
         rebuildWorldGeometry();
         if (openWorldMode_) {
-            if (openingActive_) populateOpeningWilds();
-            else populateOpenWorld();
+            if (openingActive_) {
+                // Model previews step the real simulation, so keep wild packs
+                // out of the preview stage while paused on the turntable.
+                if (!(paused_ && previewMode_ != 0)) populateOpeningWilds();
+            } else {
+                populateOpenWorld();
+            }
         }
         worldRevision_ = world_.streamRevision();
     }
