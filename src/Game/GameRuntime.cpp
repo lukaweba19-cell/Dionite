@@ -2933,7 +2933,7 @@ bool GameRuntime::tryAbility(int slot) {
         const auto* ldef = locked.skillId.empty()
             ? nullptr : progression::SkillLibrary::instance().find(locked.skillId);
         toast(DI_EVENT_INFO, "Locked — finish the camp tutorial to unlock %s.",
-              ldef ? ldef->name : "this ability");
+              ldef ? ldef->name.c_str() : "this ability");
         postSound(audio::Sound::UIError, player_.position(), 0.3f, 1.f);
         return false;
     }
