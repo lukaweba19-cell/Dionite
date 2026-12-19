@@ -284,9 +284,9 @@ bool pushFigureModel(std::vector<DIInstance>& out, const models::Registry* reg,
         }
     }
     if (cast > 0.f) {
-        const float orb = 0.20f + 0.32f * cast;
+        const float orb = 0.16f + 0.20f * cast;
         pushPart(out, x, y, z, yaw, 0.f, 1.16f * s + bob + cast * 0.22f * s, 0.48f * s,
-                 orb * s, orb * s, orb * s, rgb(255, 226, 150), 0.95f,
+                 orb * s, orb * s, orb * s, rgb(255, 226, 150), 0.90f,
                  DI_MESH_SPHERE, DI_FLAG_UNLIT);
     }
     if (!heldId.empty()) {
@@ -2648,7 +2648,7 @@ void GameRuntime::stepFixed(float dt) {
 
     // An open NPC dialogue pauses movement and combat; the camera, effects and
     // NPC reaction timers keep running so the 3D scene stays alive.
-    if (openWorldMode_ && dialogueNpc_ >= 0) {
+    if (openWorldMode_ && dialogueNpc_ != -1) {
         for (auto& npc : openingNpcs_)
             if (npc.react > 0.f) npc.react = std::max(0.f, npc.react - dt);
         followCamera(dt);
@@ -2875,16 +2875,33 @@ void GameRuntime::updateCombat(float dt) {
             });
         if (fireEdge) {
             attackAnim_ = 0.34f;
+            const math::Vec3 flashPos = aimOrigin();
+            const math::Vec3 flashAim = player_.aimDir();
+            const uint32_t flashCol = parseHex(weapon_.projColor, rgb(255, 196, 96));
+            // Compact warm muzzle burst plus short directional sparks; no
+            // giant unlit ball in front of the hero's face.
             Effect fx;
-            fx.pos = aimOrigin();
-            fx.dur = 0.16f;
-            fx.size0 = 0.5f;
-            fx.size1 = 1.1f;
-            fx.rgba = withAlpha(parseHex(weapon_.projColor, rgb(255, 210, 120)), 200);
+            fx.pos = flashPos;
+            fx.dur = 0.10f;
+            fx.size0 = 0.26f;
+            fx.size1 = 0.06f;
+            fx.rgba = withAlpha(flashCol, 210);
             fx.mesh = DI_MESH_SPHERE;
             fx.flags = DI_FLAG_UNLIT;
             fx.additive = true;
             effects_.push_back(fx);
+            for (int k = 0; k < 3; ++k) {
+                Effect spark;
+                spark.pos = flashPos + flashAim * (0.26f + 0.18f * (float)k);
+                spark.dur = 0.11f + 0.02f * (float)k;
+                spark.size0 = 0.10f;
+                spark.size1 = 0.025f;
+                spark.rgba = withAlpha(shade(flashCol, 1.12f), 220);
+                spark.mesh = DI_MESH_BOX;
+                spark.flags = DI_FLAG_UNLIT;
+                spark.additive = true;
+                effects_.push_back(spark);
+            }
 
             audio::Sound report = audio::Sound::GunShot;
             switch (weapon_.kind) {
@@ -2908,6 +2925,18 @@ void GameRuntime::updateCombat(float dt) {
 
 bool GameRuntime::tryAbility(int slot) {
     if (slot < 0 || slot >= DI_MAX_ABILITIES || dead_) return false;
+    // A new hero starts with the basic shot plus the first ability; the rest
+    // unlock when the camp tutorial is finished so the HUD is not a wall of
+    // buttons the player has no context for yet.
+    if (openingActive_ && !openingComplete_ && slot > 1) {
+        const auto& locked = loadout_.active[slot];
+        const auto* ldef = locked.skillId.empty()
+            ? nullptr : progression::SkillLibrary::instance().find(locked.skillId);
+        toast(DI_EVENT_INFO, "Locked — finish the camp tutorial to unlock %s.",
+              ldef ? ldef->name : "this ability");
+        postSound(audio::Sound::UIError, player_.position(), 0.3f, 1.f);
+        return false;
+    }
     if (abilityCd_[slot] > 0.f) {
         postSound(audio::Sound::UIError, player_.position(), 0.3f, 1.f);
         return false;
@@ -2962,8 +2991,8 @@ bool GameRuntime::tryAbility(int slot) {
     const std::string tintHex = classDef_ ? classDef_->resourceColorHex : "#A5854C";
     const uint32_t tint = parseHex(tintHex, rgb(255, 214, 130));
     math::Vec3 vfxCenter = pp;
-    float vfxRadius = std::max(1.4f, b.blastRadius);
-    uint32_t vfxMesh = DI_MESH_SPHERE;
+    float vfxRadius = std::max(1.2f, b.blastRadius);
+    uint32_t vfxMesh = DI_MESH_CYLINDER;
 
     switch (b.verb) {
     case progression::SkillVerb::Projectile: {
@@ -2986,6 +3015,8 @@ bool GameRuntime::tryAbility(int slot) {
                 p->ownerTag = "player";
             }
         }
+        vfxCenter = pp;
+        vfxRadius = 0.9f;
         break;
     }
     case progression::SkillVerb::Nova:
@@ -3006,9 +3037,9 @@ bool GameRuntime::tryAbility(int slot) {
             if (perp.length() > halfWidth) continue;
             hitEnemy(en, base);
         }
-        vfxCenter = pp + aim * (length * 0.5f);
-        vfxRadius = length * 0.5f;
-        vfxMesh = DI_MESH_BOX;
+        vfxCenter = pp;
+        vfxRadius = 1.1f;
+        vfxMesh = DI_MESH_CYLINDER;
         break;
     }
     case progression::SkillVerb::Chain: {
@@ -3053,6 +3084,7 @@ bool GameRuntime::tryAbility(int slot) {
         player_.stats().invulnTimer = std::max(player_.stats().invulnTimer, 0.35f);
         if (def->baseDamage > 0.f) area((pp + cur) * 0.5f, std::max(2.f, b.blastRadius), false);
         vfxCenter = cur;
+        vfxRadius = std::max(1.2f, b.blastRadius * 0.8f);
         break;
     }
     case progression::SkillVerb::Heal:
@@ -3102,17 +3134,59 @@ bool GameRuntime::tryAbility(int slot) {
         camera_.shake(0.4f, 3.5f);
     }
 
-    Effect fx;
-    fx.pos = vfxCenter;
-    fx.dur = b.verb == progression::SkillVerb::Dot ? std::max(0.4f, b.dotSeconds)
-                                                   : 0.55f;
-    fx.size0 = std::max(0.6f, vfxRadius * 0.45f);
-    fx.size1 = std::max(1.8f, vfxRadius);
-    fx.rgba = withAlpha(tint, 210);
-    fx.mesh = vfxMesh;
-    fx.flags = DI_FLAG_UNLIT;
-    fx.additive = true;
-    if (b.verb != progression::SkillVerb::Dot) effects_.push_back(fx);
+    const bool ultCast = def->category == progression::SkillCategory::Ultimate;
+    if (b.verb != progression::SkillVerb::Dot) {
+        // Ground shockwave ring: flat expanding disc, tinted with the class
+        // colour instead of a white ball wrapped around the hero.
+        Effect fx;
+        fx.pos = vfxCenter;
+        fx.dur = (b.verb == progression::SkillVerb::Shield ||
+                  b.verb == progression::SkillVerb::Nova) ? 0.65f : 0.46f;
+        fx.size0 = std::max(0.45f, vfxRadius * 0.32f);
+        fx.size1 = std::max(1.25f, vfxRadius * (ultCast ? 1.10f : 0.92f));
+        fx.rgba = withAlpha(tint, ultCast ? 195 : 145);
+        fx.mesh = vfxMesh;
+        fx.flags = DI_FLAG_UNLIT;
+        fx.additive = true;
+        effects_.push_back(fx);
+        // Embers that lift off the ring so the cast reads in 3D.
+        const int sparks = ultCast ? 10 : 5;
+        for (int i = 0; i < sparks; ++i) {
+            const float a = (float)i / (float)sparks * 6.28318f + time_ * 0.7f;
+            const float r = (b.verb == progression::SkillVerb::Projectile ||
+                             b.verb == progression::SkillVerb::Beam)
+                ? 0.28f : std::max(0.7f, vfxRadius * 0.55f);
+            Effect s;
+            s.pos = math::Vec3{ vfxCenter.x + std::cos(a) * r,
+                                vfxCenter.y + 0.35f + (float)(i % 3) * 0.28f,
+                                vfxCenter.z + std::sin(a) * r };
+            s.dur = 0.34f + 0.05f * (float)(i % 3);
+            s.size0 = 0.16f;
+            s.size1 = 0.05f;
+            s.rgba = withAlpha(shade(tint, 1.15f), 220);
+            s.mesh = DI_MESH_BOX;
+            s.flags = DI_FLAG_UNLIT;
+            s.additive = true;
+            effects_.push_back(s);
+        }
+        // Beams become a line of bright motes along the aim ray.
+        if (b.verb == progression::SkillVerb::Beam) {
+            const float length = std::max(4.f, std::min(14.f, def->range > 0.f ? def->range : 10.f));
+            for (int i = 0; i < 7; ++i) {
+                const float d = length * ((float)i + 0.5f) / 7.f;
+                Effect s;
+                s.pos = pp + aim * d + math::Vec3{ 0.f, 0.95f, 0.f };
+                s.dur = 0.42f;
+                s.size0 = 0.40f;
+                s.size1 = 0.14f;
+                s.rgba = withAlpha(shade(tint, 1.10f), 205);
+                s.mesh = DI_MESH_SPHERE;
+                s.flags = DI_FLAG_UNLIT;
+                s.additive = true;
+                effects_.push_back(s);
+            }
+        }
+    }
 
     feedback_.shake(0.08f, def->category == progression::SkillCategory::Ultimate ? 3.5f : 1.4f);
 
@@ -3767,7 +3841,8 @@ void GameRuntime::killEnemy(size_t idx) {
         pk.gold = (int)g;
         pickups_.push_back(pk);
     }
-    const int extra = en.boss ? 8 : (en.elite ? 2 : 0);
+    int extra = en.boss ? 8 : (en.elite ? 2 : 0);
+    if (en.openingMob && extra == 0 && rng_.chance(0.35f)) extra = 1;
     if (extra > 0)
         dropLoot(en.e.position, extra,
                  0.4f + (en.elite ? 0.6f : 0.f) + (spireMode_ ? spireFloor_ * 0.05f : 0.f), 1.f);
@@ -3946,7 +4021,17 @@ void GameRuntime::updateInteraction() {
 
     if (openWorldMode_) {
         if (openingActive_) {
-            if (dialogueNpc_ >= 0) { prompt_ = "Dialogue open"; return; }
+            if (dialogueNpc_ != -1) { prompt_ = "Dialogue open"; return; }
+            for (const auto& p : openingProps_) {
+                if (p.stash) {
+                    if (distXZ(p.pos, pp) < 3.4f) { prompt_ = "Open Oakhaven stash"; return; }
+                } else if (p.chest && !p.opened) {
+                    if (distXZ(p.pos, pp) < 3.2f) {
+                        prompt_ = p.label.empty() ? "Open supply chest" : ("Open " + p.label);
+                        return;
+                    }
+                }
+            }
             for (const auto& npc : openingNpcs_)
                 if (distXZ(npc.pos, pp) < 3.4f) { prompt_ = "Talk to " + npc.name; return; }
             for (const auto& d : openingDigSites_)
@@ -3992,7 +4077,36 @@ void GameRuntime::interact() {
     if (openWorldMode_) {
         if (openingActive_) {
             // Interact toggles an open dialogue shut (also used by key E).
-            if (dialogueNpc_ >= 0) { dialogueClose(); return; }
+            if (dialogueNpc_ != -1) { dialogueClose(); return; }
+            // Supply chests and the town stash are physical props in the world.
+            for (auto& p : openingProps_) {
+                if (p.stash) {
+                    if (distXZ(p.pos, pp) < 3.4f) { openDialogue(-2); return; }
+                } else if (p.chest && !p.opened && distXZ(p.pos, pp) < 3.2f) {
+                    p.opened = true;
+                    gold_ += std::max(0, p.gold);
+                    int resGain = 0;
+                    if (!p.resourceId.empty() && p.resourceCount > 0) {
+                        gathering_.grantResource(p.resourceId, p.resourceCount);
+                        resGain = p.resourceCount;
+                    }
+                    if (resGain > 0) {
+                        std::string resName = p.resourceId;
+                        for (const auto& n : gathering::nodes())
+                            if (n.id == p.resourceId) { resName = n.name; break; }
+                        toast(DI_EVENT_LOOT, "%s — %d gold, %d %s",
+                              p.label.empty() ? "Supply chest" : p.label.c_str(),
+                              std::max(0, p.gold), resGain, resName.c_str());
+                    } else {
+                        toast(DI_EVENT_LOOT, "%s — %d gold",
+                              p.label.empty() ? "Supply chest" : p.label.c_str(),
+                              std::max(0, p.gold));
+                    }
+                    postSound(audio::Sound::ChestOpen, p.pos, 0.8f, rng_.rangeF(0.96f, 1.06f));
+                    saveDirtyTimer_ = 8.f;
+                    return;
+                }
+            }
             // Oakhaven townsfolk, soil mounds and harvestable nodes are the
             // opening slice's real world interactions.
             for (size_t i = 0; i < openingNpcs_.size(); ++i)
@@ -6650,7 +6764,7 @@ void GameRuntime::rebuildWorldGeometry() {
                         }
                     }
                     if (mesh < 0) continue;
-                    pushModelMesh(worldDressing_, mesh, sx, sy, sz, r4 * 6.2832f,
+                    pushModelMesh(worldDressing_, mesh, sx, sy - 0.12f * sc, sz, r4 * 6.2832f,
                                   sc, sc, sc, em, 0xFFFFFFFFu, r1 * 6.2832f);
                 }
             }
@@ -6697,7 +6811,7 @@ void GameRuntime::rebuildWorldGeometry() {
                     const float wy = world_.heightAt(w.x, w.z);
                     if (wy < world_.waterLevel() + 0.4f) continue;
                     float yaw2 = std::atan2(ux, uz) + openingYaw_ + 1.5708f;
-                    pushModelMesh(worldDressing_, fenceMesh, w.x, wy, w.z, yaw2,
+                    pushModelMesh(worldDressing_, fenceMesh, w.x, wy - 0.07f, w.z, yaw2,
                                   1.f, 1.f, 1.f, 0.f, 0xFFFFFFFFu, (float)i * 0.6f);
                 }
             }
@@ -6712,7 +6826,7 @@ void GameRuntime::rebuildWorldGeometry() {
             const bool lamp = (i % 2 == 0) && lanternMesh >= 0;
             const int m = lamp ? lanternMesh : ((i % 4 == 1) ? barrelMesh : crateMesh);
             if (m < 0) continue;
-            pushModelMesh(worldDressing_, m, w.x, wy, w.z, a + openingYaw_,
+            pushModelMesh(worldDressing_, m, w.x, wy - 0.04f, w.z, a + openingYaw_,
                           1.f, 1.f, 1.f, 0.f, 0xFFFFFFFFu, (float)i);
             if (lamp) {
                 instAdd_.push_back(mkInst(w.x + std::cos(a + openingYaw_ + 1.5708f) * 0.6f,
@@ -7135,10 +7249,19 @@ void GameRuntime::rebuildInstances() {
                        heroWalkPhase_, heroWalkBlend_, attack, cast, swing, weaponKind, toolFamily, weaponCol);
         }
         if (cast > 0.f) {
-            const float shell = 1.7f + cast * 0.9f;
-            instAdd_.push_back(mkInst(pp.x, pp.y + 1.05f, pp.z, 0.f,
-                                      shell, shell, shell, withAlpha(cls, 34), 0.5f,
-                                      DI_MESH_SPHERE, DI_FLAG_UNLIT, time_ * 4.f));
+            const float ringR = 1.15f + cast * 0.75f;
+            instAdd_.push_back(mkInst(pp.x, pp.y + 0.05f, pp.z, time_ * 1.5f,
+                                      ringR * 2.f, 0.16f, ringR * 2.f,
+                                      withAlpha(cls, 78), 0.5f,
+                                      DI_MESH_CYLINDER, DI_FLAG_UNLIT, time_ * 4.f));
+            for (int k = 0; k < 4; ++k) {
+                const float a = (float)k * 1.5708f + time_ * 2.4f;
+                instAdd_.push_back(mkInst(pp.x + std::cos(a) * ringR, pp.y + 0.55f + cast * 0.7f,
+                                          pp.z + std::sin(a) * ringR, 0.f,
+                                          0.12f, 0.42f, 0.12f,
+                                          withAlpha(shade(cls, 1.25f), 190), 0.85f,
+                                          DI_MESH_BOX, DI_FLAG_UNLIT, time_ * 5.f));
+            }
         }
         if (ultBuffTimer_ > 0.f) {
             instAdd_.push_back(mkInst(pp.x, pp.y, pp.z, 0.f,
@@ -7265,7 +7388,7 @@ void GameRuntime::rebuildInstances() {
         for (const auto& b : openingBuildings_) {
             const int mid = modelMeshId(models_.get(), "building:" + b.id, "main");
             if (mid < 0) continue;
-            pushModelMesh(instOpaque_, mid, b.pos.x, b.pos.y, b.pos.z, b.rotY + openingYaw_,
+            pushModelMesh(instOpaque_, mid, b.pos.x, b.pos.y - 0.06f * b.scale, b.pos.z, b.rotY + openingYaw_,
                           b.scale, b.scale, b.scale, 0.f);
             instTrans_.push_back(mkSoftShadow(b.pos.x, b.pos.y + 0.035f, b.pos.z,
                                               5.2f * b.scale, 3.6f * b.scale, 95));
@@ -7274,14 +7397,37 @@ void GameRuntime::rebuildInstances() {
         for (const auto& p : openingProps_) {
             const int mid = modelMeshId(models_.get(), "prop:" + p.model, "main");
             if (mid < 0) continue;
-            pushModelMesh(instOpaque_, mid, p.pos.x, p.pos.y, p.pos.z, p.rotY + openingYaw_,
-                          p.scale, p.scale, p.scale, 0.f);
+            // Sink each prop a little by kind so trunks, posts and plinths never
+            // hover above sloped terrain.
+            float sink = 0.03f;
+            if (p.model == "pine" || p.model == "tree_oak" || p.model == "tree_birch") sink = 0.20f;
+            else if (p.model == "boulder" || p.model == "rock_small" || p.model == "ruin_wall" ||
+                     p.model == "pillar" || p.model == "obelisk" || p.model == "fence") sink = 0.09f;
+            else if (p.model == "town_gate" || p.model == "camp_tent" || p.model == "town_lantern" ||
+                     p.model == "lantern_post" || p.model == "signpost" || p.model == "training_dummy") sink = 0.06f;
+            const float baseY = p.pos.y - sink * p.scale;
+            uint32_t tint = 0xFFFFFFFFu;
+            float em = 0.f;
+            if (p.chest || p.stash) {
+                tint = p.opened ? shade(0xFFFFFFFFu, 0.52f)
+                     : (p.stash ? rgb(255, 238, 196) : 0xFFFFFFFFu);
+                em = p.opened ? 0.f : 0.18f;
+            }
+            pushModelMesh(instOpaque_, mid, p.pos.x, baseY, p.pos.z, p.rotY + openingYaw_,
+                          p.scale, p.scale, p.scale, em, tint);
             const float sw = (p.model == "town_gate" ? 2.6f : 0.75f) * p.scale;
             instTrans_.push_back(mkSoftShadow(p.pos.x, p.pos.y + 0.03f, p.pos.z, sw, sw * 0.7f, 85));
-            if (p.model == "town_lantern") {
-                instAdd_.push_back(mkInst(p.pos.x, p.pos.y + 2.08f * p.scale, p.pos.z, 0.f,
-                                          1.5f, 1.5f, 1.5f, withAlpha(rgb(255, 214, 130), 70), 0.5f,
+            if (p.model == "town_lantern" || p.model == "lantern_post") {
+                const float glowY = baseY + 2.08f * p.scale;
+                instAdd_.push_back(mkInst(p.pos.x, glowY, p.pos.z, 0.f,
+                                          1.35f, 1.35f, 1.35f, withAlpha(rgb(255, 206, 122), 58), 0.5f,
                                           DI_MESH_SPHERE, DI_FLAG_UNLIT, time_ * 2.f + p.lx));
+            }
+            if ((p.chest && !p.opened) || p.stash) {
+                const uint32_t ringCol = p.stash ? rgb(255, 222, 150) : rgb(255, 200, 96);
+                instAdd_.push_back(mkInst(p.pos.x, p.pos.y + 0.04f, p.pos.z, 0.f,
+                                          1.9f, 1.f, 1.9f, withAlpha(ringCol, 52), 0.30f,
+                                          DI_MESH_QUAD, DI_FLAG_UNLIT | DI_FLAG_SOFT_DISC, time_ * 1.6f));
             }
         }
         // Soil dig sites: mound becomes an open hole once dug, with flying
@@ -7444,21 +7590,24 @@ void GameRuntime::rebuildInstances() {
                                     : region_ == 1 ? rgb(92, 78, 72)
                                     : rgb(112, 110, 104);
                 if (roll < 42) {
-                    pushTree3D(instOpaque_, models_.get(), wx, wy, wz, sc, trunk, leafA, leafB, phase);
+                    pushTree3D(instOpaque_, models_.get(), wx, wy - 0.18f * sc, wz, sc,
+                               trunk, leafA, leafB, phase);
                     instTrans_.push_back(mkSoftShadow(wx, wy + 0.03f, wz,
                                                       1.1f * sc, 0.85f * sc, 80));
                 } else if (roll < 76) {
-                    pushBoulder3D(instOpaque_, models_.get(), wx, wy, wz, sc * 1.15f, rock, phase);
+                    pushBoulder3D(instOpaque_, models_.get(), wx, wy - 0.12f * sc, wz,
+                                  sc * 1.15f, rock, phase);
                     instTrans_.push_back(mkSoftShadow(wx, wy + 0.03f, wz,
                                                       1.0f * sc, 0.8f * sc, 85));
                 } else if (roll < 90) {
                     const uint32_t cc = region_ == 1 ? rgb(255, 150, 90) : rgb(120, 208, 255);
-                    pushCrystal3D(instOpaque_, models_.get(), wx, wy, wz, sc * 0.95f, cc, 0.75f, phase);
+                    pushCrystal3D(instOpaque_, models_.get(), wx, wy - 0.10f * sc, wz,
+                                  sc * 0.95f, cc, 0.75f, phase);
                     instAdd_.push_back(mkInst(wx, wy + 0.55f * sc, wz, 0.f,
                                               0.9f, 0.9f, 0.9f, withAlpha(cc, 70), 0.5f,
                                               DI_MESH_SPHERE, DI_FLAG_UNLIT, phase));
                 } else {
-                    pushGlowcap3D(instOpaque_, models_.get(), wx, wy, wz, sc * 1.2f,
+                    pushGlowcap3D(instOpaque_, models_.get(), wx, wy - 0.04f * sc, wz, sc * 1.2f,
                                   region_ == 2 ? rgb(120, 255, 220) : rgb(130, 220, 200),
                                   0.8f, phase);
                 }
@@ -7470,13 +7619,26 @@ void GameRuntime::rebuildInstances() {
     auto pushProj = [this](combat::ProjectilePool& pool, uint32_t fallback) {
         pool.forEachAlive([&](combat::Projectile& p) {
             const uint32_t c = parseHex(p.color, fallback);
+            const float speed = p.velocity.length();
+            const math::Vec3 dir = speed > 0.01f ? p.velocity * (1.f / speed)
+                                                 : math::Vec3{ 0.f, 0.f, 1.f };
+            const float yawP = std::atan2(dir.x, dir.z);
+            const float len = std::max(0.7f, std::min(2.6f, speed * 0.060f));
+            // Elongated tracer aligned with travel plus a small, softly
+            // coloured head and trailing ember.
+            instAdd_.push_back(mkInst(p.position.x - dir.x * len * 0.25f,
+                                      p.position.y - 0.06f,
+                                      p.position.z - dir.z * len * 0.25f, yawP,
+                                      0.11f, 0.11f, len * 1.25f,
+                                      withAlpha(c, 225), 0.85f,
+                                      DI_MESH_BOX, DI_FLAG_UNLIT, time_ * 8.f));
             instAdd_.push_back(mkInst(p.position.x, p.position.y, p.position.z, 0.f,
-                                      0.55f, 0.55f, 0.55f, c, 0.45f,
-                                      DI_MESH_SPHERE, DI_FLAG_UNLIT, time_ * 6.f));
-            const math::Vec3 tail = p.position - p.velocity * 0.02f;
+                                      0.24f, 0.24f, 0.24f, withAlpha(c, 185), 0.9f,
+                                      DI_MESH_SPHERE, DI_FLAG_UNLIT, time_ * 8.f));
+            const math::Vec3 tail = p.position - dir * (len * 0.85f);
             instAdd_.push_back(mkInst(tail.x, tail.y, tail.z, 0.f,
-                                      0.3f, 0.3f, 0.3f, withAlpha(c, 90), 0.3f,
-                                      DI_MESH_SPHERE, DI_FLAG_UNLIT, time_ * 6.f));
+                                      0.14f, 0.14f, 0.14f, withAlpha(c, 95), 0.6f,
+                                      DI_MESH_SPHERE, DI_FLAG_UNLIT, time_ * 8.f));
         });
     };
     pushProj(playerProj_, rgb(255, 214, 100));
@@ -7526,15 +7688,20 @@ void GameRuntime::rebuildInstances() {
         } else {
             col = withAlpha(fx.rgba, (uint8_t)(255.f * (1.f - t)));
         }
-        // Effects are real 3D volumes: unlit spheres, cones, cylinders and
-        // boxes. A lingering ground telegraph stays a flat ground ring.
+        // Effects are real 3D volumes. Cylinders act as flat expanding ground
+        // rings / shockwaves; boxes are sparks, and spheres are small embers.
         uint32_t mesh = fx.mesh;
         uint32_t flags = fx.flags & ~(DI_FLAG_BILLBOARD | DI_FLAG_SPRITE);
-        if (mesh == DI_MESH_QUAD && fx.triggerAt <= 0.f) {
-            mesh = DI_MESH_SPHERE;
-            flags = DI_FLAG_UNLIT;
+        const bool telegraph = fx.triggerAt > 0.f && !fx.fired;
+        if ((mesh == DI_MESH_QUAD || mesh == DI_MESH_CYLINDER) && mesh != DI_MESH_BOX) {
+            const float gy = telegraph ? 0.06f : std::max(0.f, fx.pos.y) + 0.06f;
+            instAdd_.push_back(mkInst(fx.pos.x, gy, fx.pos.z, fx.age * 1.4f,
+                                      s * 2.3f, 0.14f, s * 2.3f, col,
+                                      fx.additive ? 0.50f : 0.45f, DI_MESH_CYLINDER,
+                                      DI_FLAG_UNLIT, fx.age));
+            continue;
         }
-        instAdd_.push_back(mkInst(fx.pos.x, fx.triggerAt > 0.f && !fx.fired ? 0.06f : fx.pos.y,
+        instAdd_.push_back(mkInst(fx.pos.x, telegraph ? 0.06f : fx.pos.y,
                                   fx.pos.z, fx.age * 2.f, s, s, s, col,
                                   fx.additive ? 0.45f : 0.5f, mesh, flags, fx.age));
     }
@@ -7598,6 +7765,16 @@ bool GameRuntime::fillCamera(DICamera& out) const {
     out.ambient = R.ambient;
     unpackRgb(R.fog, out.fogColor);
     out.fogDensity = R.fogDensity;
+    if (openWorldMode_) {
+        // Outdoor tuning: warmer, stronger sun and thinner fog so the strand
+        // reads as a sunlit landscape instead of a pale washed-out haze.
+        out.sunColor[0] = std::min(1.f, out.sunColor[0] * 1.05f);
+        out.sunColor[1] = std::min(1.f, out.sunColor[1] * 0.98f);
+        out.sunColor[2] = std::min(1.f, out.sunColor[2] * 0.88f);
+        out.sunIntensity *= 1.20f;
+        out.ambient *= 0.78f;
+        out.fogDensity *= 0.55f;
+    }
     if (!world_.weatherTypes().empty()) {
         const int wi = std::max(0, std::min((int)world_.weatherTypes().size() - 1,
                                            currentWeather_));
@@ -7656,7 +7833,7 @@ bool GameRuntime::fillHud(DIHud& out) const {
         out.tutorialNpcTalked = talkedCount;
         out.tutorialNpcTotal = (int)openingNpcs_.size();
     }
-    out.dialogueOpen = dialogueNpc_ >= 0 ? 1 : 0;
+    out.dialogueOpen = dialogueNpc_ != -1 ? 1 : 0;
     out.digActive = digging_ ? 1 : 0;
     out.digProgress = digProgress();
     out.openingQuestState = openingQuestState_;
@@ -7688,7 +7865,15 @@ bool GameRuntime::fillHud(DIHud& out) const {
             copyStr(out.questTitle, sizeof(out.questTitle), openingQuestTitle_);
             copyStr(out.questObjective, sizeof(out.questObjective), "Complete — Oakhaven is in your debt");
         }
-        if (dialogueNpc_ >= 0 && dialogueNpc_ < (int)openingNpcs_.size()) {
+        if (dialogueNpc_ == -2) {
+            copyStr(out.dialogueSpeaker, sizeof(out.dialogueSpeaker), "Oakhaven Stash");
+            copyStr(out.dialogueRole, sizeof(out.dialogueRole), "Town Storage");
+            copyStr(out.dialogueText, sizeof(out.dialogueText), dialogueTextLine());
+            const auto opts = dialogueOptionsFor(-2);
+            out.dialogueOptionCount = std::min(4, (int)opts.size());
+            for (int i = 0; i < out.dialogueOptionCount; ++i)
+                copyStr(out.dialogueOptions[i], sizeof(out.dialogueOptions[i]), opts[(size_t)i]);
+        } else if (dialogueNpc_ >= 0 && dialogueNpc_ < (int)openingNpcs_.size()) {
             const OpeningNpc& npc = openingNpcs_[(size_t)dialogueNpc_];
             copyStr(out.dialogueSpeaker, sizeof(out.dialogueSpeaker), npc.name);
             copyStr(out.dialogueRole, sizeof(out.dialogueRole), npc.title);
@@ -7821,7 +8006,8 @@ bool GameRuntime::fillHud(DIHud& out) const {
         a.cooldown = std::max(0.f, abilityCd_[i]);
         a.cooldownMax = abilityCdMax_[i] > 0.f ? abilityCdMax_[i] : def ? def->cooldown : 0.f;
         a.resourceCost = def ? def->resourceCost : 0.f;
-        bool ready = !dead_ && abilityCd_[i] <= 0.f;
+        const bool abilityLocked = openingActive_ && !openingComplete_ && i > 1;
+        bool ready = !dead_ && !abilityLocked && abilityCd_[i] <= 0.f;
         if (ready && def &&
             def->category != progression::SkillCategory::Basic &&
             resource_.current < def->resourceCost)
@@ -8143,6 +8329,19 @@ bool GameRuntime::loadSave() {
                     for (auto& n : openingNpcs_) if (n.id == v.get<std::string>()) n.read = true;
                 }
             }
+            if (o.contains("looted") && o["looted"].is_array()) {
+                for (const auto& v : o["looted"]) {
+                    if (!v.is_string()) continue;
+                    for (auto& p : openingProps_) if (p.id == v.get<std::string>()) p.opened = true;
+                }
+            }
+            if (o.contains("stash") && o["stash"].is_object()) {
+                stashResources_.clear();
+                for (const auto& [k, val] : o["stash"].items()) {
+                    if (val.is_number_integer() && val.get<int>() > 0)
+                        stashResources_.push_back({ k, val.get<int>() });
+                }
+            }
         } else {
             openingRestored_ = true;
             openingComplete_ = true;
@@ -8379,6 +8578,12 @@ std::string GameRuntime::buildSaveJson(bool pretty) const {
         json read = json::array();
         for (const auto& n : openingNpcs_) if (n.read) read.push_back(n.id);
         opening["read"] = read;
+        json looted = json::array();
+        for (const auto& p : openingProps_) if (p.opened) looted.push_back(p.id);
+        opening["looted"] = looted;
+        json stash = json::object();
+        for (const auto& [id, n] : stashResources_) if (n > 0) stash[id] = n;
+        opening["stash"] = stash;
         j["opening"] = opening;
     }
     if (duelMode_) {
@@ -8557,6 +8762,12 @@ bool GameRuntime::loadOpeningContent(std::string& error) {
         p.lz = (float)row.value("z", 0.0);
         p.rotY = (float)row.value("rotY", 0.0);
         p.scale = std::max(0.5f, (float)row.value("scale", 1.0));
+        p.chest = row.value("chest", false);
+        p.stash = row.value("stash", false);
+        p.gold = std::max(0, row.value("gold", 0));
+        p.resourceId = row.value("resource", std::string());
+        p.resourceCount = std::max(0, row.value("resourceCount", 0));
+        p.label = row.value("label", std::string());
         if (!p.model.empty()) openingProps_.push_back(std::move(p));
     }
     for (const auto& row : pack["digSites"]) {
@@ -8627,6 +8838,8 @@ void GameRuntime::resetOpeningState() {
     for (auto& n : openingNpcs_) { n.talked = false; n.read = false; n.react = 0.f; n.page = 0; }
     for (auto& d : openingDigSites_) d.dug = false;
     for (auto& s : openingSpawns_) s.spawned = false;
+    for (auto& p : openingProps_) p.opened = false;
+    stashResources_.clear();
 }
 
 math::Vec3 GameRuntime::localToWorld(float lx, float lz, float ox, float oz, float yaw) const {
@@ -8911,7 +9124,7 @@ void GameRuntime::advanceTutorialStep() {
         tutorialStep_ = n;
         openingComplete_ = true;
         awardXp(40);
-        toast(DI_EVENT_QUEST, "Tutorial complete — %s welcomes you.", townName_.c_str());
+        toast(DI_EVENT_QUEST, "Tutorial complete — all abilities unlocked. %s welcomes you.", townName_.c_str());
         postSound(audio::Sound::LevelUp, player_.position(), 0.6f, 1.f);
     } else {
         beginTutorialStep();
@@ -9074,6 +9287,13 @@ std::string GameRuntime::openingObjectiveText() const {
 }
 
 void GameRuntime::openDialogue(int npcIndex) {
+    if (npcIndex == -2) {
+        // Sentinel for the Oakhaven stash prop (no NPC record).
+        dialogueNpc_ = -2;
+        dialogueFeedback_.clear();
+        postSound(audio::Sound::DoorOpen, player_.position(), 0.5f, 1.15f);
+        return;
+    }
     if (npcIndex < 0 || npcIndex >= (int)openingNpcs_.size()) return;
     dialogueNpc_ = npcIndex;
     dialogueFeedback_.clear();
@@ -9096,6 +9316,7 @@ void GameRuntime::dialogueClose() {
 
 bool GameRuntime::dialogueNext() {
     if (dialogueNpc_ < 0) return false;
+    if (dialogueNpc_ == -2) return false;
     OpeningNpc& npc = openingNpcs_[(size_t)dialogueNpc_];
     npc.page = (npc.page + 1) % std::max<size_t>(1, npc.lines.size());
     dialogueFeedback_.clear();
@@ -9104,6 +9325,16 @@ bool GameRuntime::dialogueNext() {
 }
 
 std::string GameRuntime::dialogueTextLine() const {
+    if (dialogueNpc_ == -2) {
+        int stored = 0;
+        for (const auto& e : stashResources_) stored += e.second;
+        std::string text = "Safe storage by the Oakhaven well. Stored: " +
+            std::to_string(stored) + " materials. In your pack: " +
+            std::to_string(gathering_.totalResourceUnits()) +
+            " materials. Tools and gear stay with you.";
+        if (!dialogueFeedback_.empty()) { text += "\n"; text += dialogueFeedback_; }
+        return text;
+    }
     if (dialogueNpc_ < 0) return std::string();
     const OpeningNpc& npc = openingNpcs_[(size_t)dialogueNpc_];
     std::string text = npc.lines.empty() ? std::string() : npc.lines[(size_t)npc.page % npc.lines.size()];
@@ -9116,6 +9347,12 @@ std::string GameRuntime::dialogueTextLine() const {
 
 std::vector<std::string> GameRuntime::dialogueOptionsFor(int npcIndex) const {
     std::vector<std::string> out;
+    if (npcIndex == -2) {
+        out.push_back("Store all materials");
+        out.push_back("Withdraw stored materials");
+        out.push_back("Goodbye");
+        return out;
+    }
     if (npcIndex < 0 || npcIndex >= (int)openingNpcs_.size()) return out;
     const OpeningNpc& npc = openingNpcs_[(size_t)npcIndex];
     char buf[128];
@@ -9163,19 +9400,71 @@ std::vector<std::string> GameRuntime::dialogueOptionsFor(int npcIndex) const {
 }
 
 int GameRuntime::dialogueOptionCount() const {
-    if (dialogueNpc_ < 0) return 0;
+    if (dialogueNpc_ == -1) return 0;
     return (int)dialogueOptionsFor(dialogueNpc_).size();
 }
 
 std::string GameRuntime::dialogueOption(int index) const {
-    if (dialogueNpc_ < 0) return std::string();
+    if (dialogueNpc_ == -1) return std::string();
     const auto opts = dialogueOptionsFor(dialogueNpc_);
     if (index < 0 || index >= (int)opts.size()) return std::string();
     return opts[(size_t)index];
 }
 
 bool GameRuntime::dialogueUse(int option) {
-    if (dialogueNpc_ < 0) return false;
+    if (dialogueNpc_ == -1) return false;
+    if (dialogueNpc_ == -2) {
+        if (option == 0) {
+            auto& pack = gathering_.resourcesRef();
+            int moved = 0;
+            for (const auto& e : pack) {
+                if (e.second <= 0) continue;
+                bool found = false;
+                for (auto& s : stashResources_) {
+                    if (s.first == e.first) { s.second += e.second; found = true; break; }
+                }
+                if (!found) stashResources_.push_back({e.first, e.second});
+                moved += e.second;
+            }
+            pack.clear();
+            if (moved > 0) {
+                dialogueFeedback_ = "Stored " + std::to_string(moved) + " materials in the town stash.";
+                postSound(audio::Sound::ItemPickup, player_.position(), 0.7f, 1.f);
+                toast(DI_EVENT_INFO, "Stored %d materials in Oakhaven stash", moved);
+            } else {
+                dialogueFeedback_ = "Your pack has no materials to store.";
+                postSound(audio::Sound::CraftFail, player_.position(), 0.5f, 1.f);
+            }
+            saveDirtyTimer_ = 8.f;
+            return true;
+        }
+        if (option == 1) {
+            int moved = 0;
+            auto& pack = gathering_.resourcesRef();
+            for (const auto& s : stashResources_) {
+                if (s.second <= 0) continue;
+                bool found = false;
+                for (auto& e : pack) {
+                    if (e.first == s.first) { e.second += s.second; found = true; break; }
+                }
+                if (!found) pack.push_back({s.first, s.second});
+                moved += s.second;
+            }
+            stashResources_.clear();
+            if (moved > 0) {
+                dialogueFeedback_ = "Withdrew " + std::to_string(moved) + " materials from the stash.";
+                postSound(audio::Sound::ItemPickup, player_.position(), 0.7f, 1.05f);
+                toast(DI_EVENT_INFO, "Withdrew %d materials from Oakhaven stash", moved);
+            } else {
+                dialogueFeedback_ = "The stash is empty.";
+                postSound(audio::Sound::CraftFail, player_.position(), 0.5f, 1.f);
+            }
+            saveDirtyTimer_ = 8.f;
+            return true;
+        }
+        dialogueClose();
+        return true;
+    }
     const int npcIndex = dialogueNpc_;
     OpeningNpc& npc = openingNpcs_[(size_t)npcIndex];
     const int optionCount = (int)dialogueOptionsFor(npcIndex).size();

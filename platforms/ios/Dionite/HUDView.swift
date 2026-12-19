@@ -147,6 +147,7 @@ final class AbilitySlotView: UIView {
     private let surface = UIView()
     private let nameLabel = UILabel()
     private let cooldownLabel = UILabel()
+    private let lockLabel = UILabel()
     private let wipe = UIView()
     private let readyRing = UIView()
 
@@ -174,6 +175,13 @@ final class AbilitySlotView: UIView {
         cooldownLabel.textColor = Theme.goldBright
         surface.addSubview(cooldownLabel)
 
+        lockLabel.text = "LOCKED"
+        lockLabel.textAlignment = .center
+        lockLabel.font = Theme.display(9)
+        lockLabel.textColor = Theme.goldBright
+        lockLabel.isHidden = true
+        surface.addSubview(lockLabel)
+
         readyRing.layer.cornerRadius = 12
         readyRing.layer.borderWidth = 2
         readyRing.layer.borderColor = Theme.goldBright.cgColor
@@ -192,6 +200,7 @@ final class AbilitySlotView: UIView {
         readyRing.frame = bounds.insetBy(dx: -1.5, dy: -1.5)
         nameLabel.frame = surface.bounds.insetBy(dx: 3, dy: 10)
         cooldownLabel.frame = CGRect(x: 0, y: bounds.midY - 9, width: bounds.width, height: 18)
+        lockLabel.frame = CGRect(x: 0, y: bounds.midY - 7, width: bounds.width, height: 14)
         let fraction = max(0, min(1, wipeFraction))
         wipe.frame = CGRect(x: 0, y: 0, width: bounds.width, height: bounds.height * CGFloat(fraction))
     }
@@ -202,8 +211,22 @@ final class AbilitySlotView: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func update(ability: AbilityState) {
+    func update(ability: AbilityState, locked: Bool = false) {
         nameLabel.text = ability.name.uppercased()
+        if locked {
+            wipeFraction = 0.66
+            cooldownLabel.text = ""
+            lockLabel.isHidden = false
+            nameLabel.alpha = 0.26
+            surface.backgroundColor = Theme.void.withAlphaComponent(0.86)
+            readyRing.layer.borderColor = Theme.stone.cgColor
+            readyRing.alpha = 0.30
+            setNeedsLayout()
+            return
+        }
+        lockLabel.isHidden = true
+        nameLabel.alpha = 1
+        surface.backgroundColor = Theme.panel
         let fraction: Float
         if ability.cooldown > 0 && ability.cooldownMax > 0.01 {
             fraction = ability.cooldown / ability.cooldownMax
@@ -247,7 +270,7 @@ private final class ToastView: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    override var intrinsicContentSize: CGSize { return CGSize(width: 460, height: 34) }
+    override var intrinsicContentSize: CGSize { return CGSize(width: 380, height: 34) }
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -267,6 +290,7 @@ final class HUDView: UIView {
     var onInteract: (() -> Void)?
     var onRespawn: (() -> Void)?
     var onMenu: (() -> Void)?
+    var onBag: (() -> Void)?
     var onActions: (() -> Void)?
 
     // Fishing controls (hold/release semantics for cast and reel).
@@ -325,7 +349,8 @@ final class HUDView: UIView {
 
     private let healthOrb = OrbView()
     private let resourceOrb = OrbView()
-    private let potionBadge = UILabel()
+    private let potionButton = UIButton(type: .system)
+    private let bagButton = UIButton(type: .system)
     private let slots: [AbilitySlotView] =
         (0..<DI_MAX_ABILITIES).map { _ in AbilitySlotView(frame: .zero) }
 
@@ -376,14 +401,14 @@ final class HUDView: UIView {
         buildStaticUI()
         buildFishingUI()
 
-        petLabel.font = Theme.body(11)
+        petLabel.font = Theme.body(10)
         petLabel.textColor = Theme.textSecondary
         petLabel.isUserInteractionEnabled = true
         petLabel.addGestureRecognizer(
             UITapGestureRecognizer(target: self, action: #selector(petsTapped)))
         addSubview(petLabel)
 
-        huntLabel.font = Theme.body(11)
+        huntLabel.font = Theme.body(10)
         huntLabel.textColor = Theme.textSecondary
         huntLabel.isUserInteractionEnabled = true
         huntLabel.addGestureRecognizer(
@@ -399,28 +424,28 @@ final class HUDView: UIView {
         strikeButton.addTarget(self, action: #selector(strikeTapped), for: .touchUpInside)
         addSubview(strikeButton)
 
-        gatherLabel.font = Theme.body(11)
+        gatherLabel.font = Theme.body(10)
         gatherLabel.textColor = Theme.textSecondary
         gatherLabel.isUserInteractionEnabled = true
         gatherLabel.addGestureRecognizer(
             UITapGestureRecognizer(target: self, action: #selector(gatherTapped)))
         addSubview(gatherLabel)
 
-        buildLabel.font = Theme.body(11)
+        buildLabel.font = Theme.body(10)
         buildLabel.textColor = Theme.textSecondary
         buildLabel.isUserInteractionEnabled = true
         buildLabel.addGestureRecognizer(
             UITapGestureRecognizer(target: self, action: #selector(buildTapped)))
         addSubview(buildLabel)
 
-        travelLabel.font = Theme.body(11)
+        travelLabel.font = Theme.body(10)
         travelLabel.textColor = Theme.textSecondary
         travelLabel.isUserInteractionEnabled = true
         travelLabel.addGestureRecognizer(
             UITapGestureRecognizer(target: self, action: #selector(travelTapped)))
         addSubview(travelLabel)
 
-        shipLabel.font = Theme.body(11)
+        shipLabel.font = Theme.body(10)
         shipLabel.textColor = Theme.textSecondary
         shipLabel.isUserInteractionEnabled = true
         shipLabel.addGestureRecognizer(
@@ -527,14 +552,24 @@ final class HUDView: UIView {
         configureOrb(resourceOrb, liquid: Theme.resource, track: Theme.resourceDark)
         addSubview(resourceOrb)
 
-        potionBadge.font = Theme.mono(12)
-        potionBadge.textColor = Theme.textPrimary
-        potionBadge.textAlignment = .center
-        potionBadge.backgroundColor = Theme.panel
-        potionBadge.layer.borderColor = Theme.gold.cgColor
-        potionBadge.layer.borderWidth = 1
-        potionBadge.layer.cornerRadius = 9
-        addSubview(potionBadge)
+        potionButton.titleLabel?.font = Theme.display(11)
+        potionButton.setTitleColor(.white, for: .normal)
+        potionButton.backgroundColor = Theme.health.withAlphaComponent(0.88)
+        potionButton.layer.borderColor = Theme.gold.cgColor
+        potionButton.layer.borderWidth = 1.5
+        potionButton.layer.cornerRadius = 13
+        potionButton.addTarget(self, action: #selector(potionTapped), for: .touchUpInside)
+        addSubview(potionButton)
+
+        bagButton.setTitle("BAG", for: .normal)
+        bagButton.titleLabel?.font = Theme.display(13)
+        bagButton.setTitleColor(Theme.goldBright, for: .normal)
+        bagButton.backgroundColor = Theme.panel.withAlphaComponent(0.88)
+        bagButton.layer.borderColor = Theme.gold.cgColor
+        bagButton.layer.borderWidth = 1.5
+        bagButton.layer.cornerRadius = 8
+        bagButton.addTarget(self, action: #selector(bagTapped), for: .touchUpInside)
+        addSubview(bagButton)
 
         for (index, slot) in slots.enumerated() {
             slot.configure(index: index)
@@ -586,18 +621,21 @@ final class HUDView: UIView {
         addSubview(tutorialCard)
         tutorialAccent.backgroundColor = Theme.goldBright
         tutorialCard.addSubview(tutorialAccent)
-        tutorialTitle.font = Theme.display(16)
+        tutorialTitle.font = Theme.display(10.5)
         tutorialTitle.textColor = Theme.goldBright
         tutorialTitle.adjustsFontSizeToFitWidth = true
-        tutorialTitle.minimumScaleFactor = 0.75
+        tutorialTitle.minimumScaleFactor = 0.7
         tutorialCard.addSubview(tutorialTitle)
-        tutorialObjective.font = Theme.body(15)
+        tutorialObjective.font = Theme.body(11.5)
         tutorialObjective.textColor = Theme.textPrimary
-        tutorialObjective.numberOfLines = 2
+        tutorialObjective.numberOfLines = 1
+        tutorialObjective.adjustsFontSizeToFitWidth = true
+        tutorialObjective.minimumScaleFactor = 0.65
         tutorialCard.addSubview(tutorialObjective)
-        tutorialHint.font = Theme.body(12)
+        tutorialHint.font = Theme.body(9.5)
         tutorialHint.textColor = Theme.textSecondary
         tutorialHint.numberOfLines = 2
+        tutorialHint.lineBreakMode = .byTruncatingTail
         tutorialCard.addSubview(tutorialHint)
 
         // NPC dialogue panel: speaker, role, line text and up to four options.
@@ -671,22 +709,10 @@ final class HUDView: UIView {
         xpTrack.frame = CGRect(x: 78, y: 60, width: 210, height: 5)
         xpFill.frame = CGRect(x: 0, y: 0, width: xpTrack.bounds.width * CGFloat(xpFraction), height: 5)
 
-        // On narrow screens the quest card would cover the boss bar, so the
-        // boss bar gets the full width beside the level block and the quest
-        // card is hidden. On wide screens both fit side by side.
-        let compactTop = width < 900
-        let bossX: CGFloat
-        let bossWidth: CGFloat
-        if compactTop {
-            bossX = min(240, max(14, width * 0.35))
-            bossWidth = min(360, width - bossX - 74)
-            questCard.isHidden = true
-        } else {
-            bossX = 296
-            bossWidth = min(520, max(180, width - bossX - 344))
-            questCard.isHidden = false
-        }
-        bossCard.frame = CGRect(x: bossX, y: 8, width: bossWidth, height: 44)
+        // Boss bar runs along the top centre; the quest card keeps the top
+        // right corner and only appears when there is room beside the menu.
+        let bossWidth = min(340, max(180, width - 640))
+        bossCard.frame = CGRect(x: midX - bossWidth / 2, y: 8, width: bossWidth, height: 44)
         bossName.frame = CGRect(x: 8, y: 3, width: bossWidth - 16, height: 18)
         bossTrack.frame = CGRect(x: 10, y: 25, width: bossWidth - 20, height: 11)
         bossFill.frame = CGRect(x: 0, y: 0,
@@ -697,53 +723,59 @@ final class HUDView: UIView {
         promptPill.frame = CGRect(x: midX - pillWidth / 2, y: 56, width: pillWidth, height: 28)
         promptButton.frame = CGRect(x: midX - 62, y: 88, width: 124, height: 28)
 
-        toastColumn.frame = CGRect(x: midX - 240, y: 122, width: 480, height: 110)
+        toastColumn.frame = CGRect(x: midX - 190, y: 122, width: 380, height: 110)
 
-        questCard.frame = CGRect(x: width - 336, y: 10, width: 268, height: 56)
-        questTitle.frame = CGRect(x: 10, y: 5, width: 248, height: 18)
-        questObjective.frame = CGRect(x: 10, y: 27, width: 248, height: 20)
-        menuButton.frame = CGRect(x: width - 58, y: 10, width: 46, height: 46)
-        actionButton.frame = CGRect(x: width - 58, y: 62, width: 46, height: 46)
+        questCard.isHidden = width < 900
+        questCard.frame = CGRect(x: width - 300, y: 10, width: 236, height: 50)
+        questTitle.frame = CGRect(x: 10, y: 4, width: 216, height: 17)
+        questObjective.frame = CGRect(x: 10, y: 22, width: 216, height: 22)
+        menuButton.frame = CGRect(x: width - 54, y: 10, width: 44, height: 44)
+        actionButton.frame = CGRect(x: width - 54, y: 60, width: 44, height: 44)
 
-        let tutorialWidth = min(430, width - 32)
-        tutorialCard.frame = CGRect(x: (width - tutorialWidth) / 2, y: 236,
-                                    width: tutorialWidth, height: 92)
-        tutorialAccent.frame = CGRect(x: 0, y: 0, width: 6, height: 92)
-        tutorialTitle.frame = CGRect(x: 18, y: 8, width: tutorialWidth - 36, height: 22)
-        tutorialObjective.frame = CGRect(x: 18, y: 32, width: tutorialWidth - 36, height: 24)
-        tutorialHint.frame = CGRect(x: 18, y: 58, width: tutorialWidth - 36, height: 26)
+        // Compact tutorial card: top-left under the level badge, never in the
+        // middle of the play field.
+        let tutorialWidth = min(272, max(216, width * 0.34))
+        tutorialCard.frame = CGRect(x: 12, y: 72, width: tutorialWidth, height: 62)
+        tutorialAccent.frame = CGRect(x: 0, y: 0, width: 4, height: 62)
+        tutorialTitle.frame = CGRect(x: 12, y: 5, width: tutorialWidth - 22, height: 14)
+        tutorialObjective.frame = CGRect(x: 12, y: 19, width: tutorialWidth - 22, height: 17)
+        tutorialHint.frame = CGRect(x: 12, y: 36, width: tutorialWidth - 22, height: 24)
 
         let dialogueWidth = min(560, width - 32)
-        let dialogueHeight: CGFloat = 244
+        let dialogueHeight: CGFloat = 236
         dialoguePanel.frame = CGRect(x: (width - dialogueWidth) / 2,
-                                     y: max(70, height - dialogueHeight - 92),
+                                     y: max(64, height - dialogueHeight - 76),
                                      width: dialogueWidth, height: dialogueHeight)
         dialogueAccent.frame = CGRect(x: 0, y: 0, width: 6, height: dialogueHeight)
-        dialogueSpeaker.frame = CGRect(x: 20, y: 12, width: dialogueWidth - 214, height: 26)
-        dialogueRole.frame = CGRect(x: dialogueWidth - 206, y: 16, width: 186, height: 18)
-        dialogueText.frame = CGRect(x: 20, y: 42, width: dialogueWidth - 40, height: 64)
+        dialogueSpeaker.frame = CGRect(x: 20, y: 10, width: dialogueWidth - 214, height: 24)
+        dialogueRole.frame = CGRect(x: dialogueWidth - 206, y: 14, width: 186, height: 18)
+        dialogueText.frame = CGRect(x: 20, y: 38, width: dialogueWidth - 40, height: 62)
         for (index, button) in dialogueButtons.enumerated() {
-            button.frame = CGRect(x: 20, y: 110 + CGFloat(index) * 31,
+            button.frame = CGRect(x: 20, y: 104 + CGFloat(index) * 31,
                                   width: dialogueWidth - 40, height: 27)
         }
 
-        healthOrb.frame = CGRect(x: 16, y: height - 250, width: 86, height: 86)
-        resourceOrb.frame = CGRect(x: width - 98, y: height - 100, width: 86, height: 86)
-        potionBadge.frame = CGRect(x: 16, y: height - 270, width: 86, height: 18)
+        let orbSize: CGFloat = 76
+        healthOrb.frame = CGRect(x: 12, y: height - 246, width: orbSize, height: orbSize)
+        resourceOrb.frame = CGRect(x: width - orbSize - 12, y: height - orbSize - 14,
+                                   width: orbSize, height: orbSize)
+        potionButton.frame = CGRect(x: 94, y: height - 204, width: 86, height: 26)
 
-        let slotSize: CGFloat = 46
-        let gap: CGFloat = 7
+        let slotSize: CGFloat = 44
+        let gap: CGFloat = 6
         let barWidth = CGFloat(DI_MAX_ABILITIES) * slotSize
             + CGFloat(DI_MAX_ABILITIES - 1) * gap
         var slotX = midX - barWidth / 2
-        let slotY = height - 74
+        let slotY = height - 58
         for slot in slots {
             slot.frame = CGRect(x: slotX, y: slotY, width: slotSize, height: slotSize)
             slotX += slotSize + gap
         }
+        bagButton.frame = CGRect(x: max(166, midX - barWidth / 2 - 70),
+                                 y: height - 52, width: 62, height: 30)
 
-        fireButton.frame = CGRect(x: width - 100, y: height - 204, width: 78, height: 78)
-        dashButton.frame = CGRect(x: width - 194, y: height - 190, width: 64, height: 64)
+        fireButton.frame = CGRect(x: width - 92, y: height - 196, width: 74, height: 74)
+        dashButton.frame = CGRect(x: width - 180, y: height - 182, width: 60, height: 60)
 
         deathOverlay.frame = bounds
         deathTitle.frame = CGRect(x: 0, y: height / 2 - 70, width: width, height: 52)
@@ -764,13 +796,29 @@ final class HUDView: UIView {
         fishingButton.frame = CGRect(x: 12, y: 60, width: fishWidth - 24, height: 32)
         fishingRod.frame = CGRect(x: fishWidth - 112, y: 4, width: 46, height: 20)
         fishingBait.frame = CGRect(x: fishWidth - 62, y: 4, width: 50, height: 20)
-        let infoTop = max(height - 200, 236)
-        petLabel.frame = CGRect(x: 170, y: infoTop, width: 155, height: 16)
-        huntLabel.frame = CGRect(x: 330, y: infoTop, width: 170, height: 16)
-        gatherLabel.frame = CGRect(x: 170, y: infoTop + 16, width: 155, height: 16)
-        buildLabel.frame = CGRect(x: 330, y: infoTop + 16, width: 170, height: 16)
-        travelLabel.frame = CGRect(x: 170, y: infoTop + 32, width: 155, height: 16)
-        shipLabel.frame = CGRect(x: 330, y: infoTop + 32, width: 170, height: 16)
+
+        // Shortcut chips: a tidy 2x3 block under the tutorial card. On short
+        // screens they move to a single column on the right to stay clear of
+        // the health orb.
+        let infoLabels = [petLabel, huntLabel, gatherLabel, buildLabel, travelLabel, shipLabel]
+        if height < 420 {
+            // Short screens: 2x3 chips tucked beside the tutorial card and
+            // clear of the health orb, joystick and FIRE button.
+            let colX = min(190, max(tutorialCard.frame.maxX + 8, width - 336))
+            let infoY = tutorialCard.frame.maxY + 5
+            for (i, label) in infoLabels.enumerated() {
+                label.frame = CGRect(x: colX + CGFloat(i % 2) * 146,
+                                     y: infoY + CGFloat(i / 2) * 15,
+                                     width: 136, height: 15)
+            }
+        } else {
+            let infoY = tutorialCard.frame.maxY + 6
+            let cols: [CGFloat] = [12, 12 + 130]
+            for (i, label) in infoLabels.enumerated() {
+                label.frame = CGRect(x: cols[i % 2], y: infoY + CGFloat(i / 2) * 15,
+                                     width: 126, height: 15)
+            }
+        }
         strikeButton.frame = CGRect(x: (width - 120) / 2, y: height - 366, width: 120, height: 38)
     }
 
@@ -924,7 +972,11 @@ final class HUDView: UIView {
 
         healthOrb.fraction = hud.healthMax > 0 ? hud.health / hud.healthMax : 0
         resourceOrb.fraction = hud.resourceMax > 0 ? hud.resource / hud.resourceMax : 0
-        potionBadge.text = "POTIONS  \(hud.potions)"
+        potionButton.setTitle("POTION ×\(hud.potions)", for: .normal)
+        let hasPotions = hud.potions > 0
+        potionButton.backgroundColor = hasPotions
+            ? Theme.health.withAlphaComponent(0.88) : Theme.panel.withAlphaComponent(0.82)
+        potionButton.setTitleColor(hasPotions ? .white : Theme.textMuted, for: .normal)
 
         bossCard.isHidden = hud.bossActive == 0
         if hud.bossActive != 0 {
@@ -942,19 +994,24 @@ final class HUDView: UIView {
         questTitle.text = bridge.hudText(HudText.questTitle.rawValue)
         questObjective.text = bridge.hudText(HudText.questObjective.rawValue)
 
-        // Opening tutorial card: only while the opening zone is active.
+        // NPC dialogue overlay (computed before the tutorial so both stay tidy).
+        let dialogueShown = hud.dialogueOpen != 0
+
+        // Opening tutorial card: compact and only while the tutorial is live.
         let tutorialName = bridge.hudText(HudText.tutorialTitle.rawValue)
-        let showTutorial = hud.openingActive != 0 && !tutorialName.isEmpty && hud.dead == 0
+        let showTutorial = hud.openingActive != 0 && hud.openingComplete == 0 &&
+            !tutorialName.isEmpty && hud.dead == 0 && !dialogueShown
         tutorialCard.isHidden = !showTutorial
         if showTutorial {
             let stepNumber = min(hud.tutorialStep + 1, max(hud.tutorialTotal, 1))
-            tutorialTitle.text = "STEP \(stepNumber)/\(hud.tutorialTotal)  ·  \(tutorialName.uppercased())"
+            tutorialTitle.text = "\(stepNumber)/\(hud.tutorialTotal)  ·  \(tutorialName.uppercased())"
             tutorialObjective.text = bridge.hudText(HudText.tutorialObjective.rawValue)
             tutorialHint.text = bridge.hudText(HudText.tutorialHint.rawValue)
         }
+        for label in [petLabel, huntLabel, gatherLabel, buildLabel, travelLabel, shipLabel] {
+            label.isHidden = dialogueShown
+        }
 
-        // NPC dialogue overlay.
-        let dialogueShown = hud.dialogueOpen != 0
         dialoguePanel.isHidden = !dialogueShown
         if dialogueShown {
             dialogueSpeaker.text = bridge.hudText(HudText.dialogueSpeaker.rawValue)
@@ -972,7 +1029,8 @@ final class HUDView: UIView {
         }
 
         for (index, slot) in slots.enumerated() {
-            slot.update(ability: bridge.abilityState(index))
+            let locked = hud.openingActive != 0 && hud.openingComplete == 0 && index > 1
+            slot.update(ability: bridge.abilityState(index), locked: locked)
         }
 
         updateFishing(hud)
@@ -1115,6 +1173,7 @@ final class HUDView: UIView {
     @objc private func interactTapped() { onInteract?() }
     @objc private func dialogueOptionTapped(_ sender: UIButton) { onDialogueUse?(sender.tag) }
     @objc private func menuTapped() { onMenu?() }
+    @objc private func bagTapped() { onBag?() }
     @objc private func actionsTapped() { onActions?() }
     @objc private func potionTapped() { onPotion?() }
     @objc private func respawnTapped() { onRespawn?() }

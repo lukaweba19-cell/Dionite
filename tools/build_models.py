@@ -50,16 +50,16 @@ INDEX = struct.Struct("<I")
 # ---------------------------------------------------------------------------
 
 PLAYER_SPEC = {
-    "primary": "#5d6c8a", "secondary": "#333a4c", "metal": "#b9c0ce",
-    "accent": "#d8a94e",     "glow": "#ffd88a", "skin": "#d2a37c", "cloak": "#64242c", "jewel": "#24638f",
+    "primary": "#7f8aa0", "secondary": "#333a4c", "metal": "#aeb6c4",
+    "accent": "#d8a94e",     "glow": "#ffd88a", "skin": "#c99872", "cloak": "#64242c", "jewel": "#24638f",
     "bulk": 1.05, "headgear": "helm", "shoulders": "plate", "cape": True,
 }
 
 CLASS_SPECS = {
     "crusader": {
-        "primary": "#bcc2cf", "secondary": "#4f151b", "metal": "#d4ad58",
-        "accent": "#e8c66a", "glow": "#ffe19a", "skin": "#c99a74", "cloak": "#5f1921",
-        "jewel": "#24638f",
+        "primary": "#8d98aa", "secondary": "#48141a", "metal": "#aab4c2",
+        "accent": "#d6a23e", "glow": "#ffe19a", "skin": "#c99872", "cloak": "#6e1d24",
+        "jewel": "#2a6a9a",
         "bulk": 1.12, "headgear": "helm", "shoulders": "plate", "cape": True,
     },
     "necromancer": {

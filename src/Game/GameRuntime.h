@@ -264,7 +264,7 @@ public:
     math::Vec3 openingLocalToWorld(float lx, float lz) const;
     int  dialogueOptionCount() const;
     std::string dialogueOption(int index) const;
-    bool dialogueIsOpen() const { return dialogueNpc_ >= 0; }
+    bool dialogueIsOpen() const { return dialogueNpc_ != -1; }
     bool dialogueUse(int option);
     bool dialogueNext();
     void dialogueClose();
@@ -499,10 +499,16 @@ private:
         float rotY = 0.f, scale = 1.f;
     };
     struct OpeningProp {
-        std::string id, model;
+        std::string id, model, label;
         float lx = 0.f, lz = 0.f;
         math::Vec3 pos;
         float rotY = 0.f, scale = 1.f;
+        bool chest = false;   // lootable supply chest
+        bool stash = false;   // Oakhaven town stash
+        bool opened = false;
+        int  gold = 0;
+        std::string resourceId;
+        int  resourceCount = 0;
     };
     struct OpeningDigSite {
         std::string id, yieldId;
@@ -976,6 +982,8 @@ private:
     std::vector<OpeningMobDef> openingMobDefs_;
     std::vector<OpeningSpawn> openingSpawns_;
     std::vector<OpeningGatherSite> openingGatherSites_;
+    // Materials parked in the Oakhaven stash (id -> count).
+    std::vector<std::pair<std::string, int>> stashResources_;
     // dialogue
     int  dialogueNpc_ = -1;
     std::string dialogueFeedback_;

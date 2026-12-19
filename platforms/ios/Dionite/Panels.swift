@@ -345,9 +345,10 @@ final class GameMenuView: UIView {
     private var currentHud = DIHud()
     private var currentSpireBest: Int32 = 0
 
-    func present(hud: DIHud, spireBest: Int32) {
+    func present(hud: DIHud, spireBest: Int32, tab: Int = 0) {
         currentHud = hud
         currentSpireBest = spireBest
+        activeTab = max(0, min(tabTitles.count - 1, tab))
         reload(hud: hud, spireBest: spireBest)
         isHidden = false
         setNeedsLayout()

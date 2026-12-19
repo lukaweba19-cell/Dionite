@@ -336,6 +336,12 @@ final class GameViewController: UIViewController, MTKViewDelegate {
             self.bridge.setPaused(true)
             self.menu.present(hud: self.lastHud, spireBest: self.bridge.spireFloorBest)
         }
+        hud.onBag = { [weak self] in
+            guard let self = self else { return }
+            // Open the pack directly: inventory, equipment and resources in one tap.
+            self.bridge.setPaused(true)
+            self.menu.present(hud: self.lastHud, spireBest: self.bridge.spireFloorBest, tab: 0)
+        }
         hud.onActions = { [weak self] in
             guard let self = self else { return }
             let browser = ActionBrowser(bridge: self.bridge)

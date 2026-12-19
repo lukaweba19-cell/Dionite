@@ -18,10 +18,10 @@
 namespace dionite::player {
 
 struct CameraConfig {
-    float pitchDeg      = 13.f;   // orbit elevation; positive looks down at the player
-    float yawDeg        = 35.f;   // initial orbit yaw
-    float distance      = 5.0f;   // third-person orbit arm length (metres)
-    float pivotHeight   = 1.42f;  // look-at height above the player's feet
+    float pitchDeg      = 12.f;   // orbit elevation; positive looks down at the player
+    float yawDeg        = 180.f;  // initial orbit yaw (camera behind the hero, looking +Z at camp/town)
+    float distance      = 4.1f;   // third-person orbit arm length (metres)
+    float pivotHeight   = 1.36f;  // look-at height above the player's feet
     float eyeHeight     = 1.64f;  // first-person eye height above the feet
     float fovYRad       = 1.2217f; // 70 deg vertical FOV (wider, over-shoulder feel)
     float zNear         = 0.1f;

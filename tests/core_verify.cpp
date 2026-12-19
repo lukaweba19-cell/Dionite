@@ -2653,6 +2653,10 @@ int main() {
         walk.resize(1707, 960);
         walk.boot(saveDir + "/ws2_walk", 0, drySeed, false);
         walk.enterOpenWorld();
+        // Hold the yaw this streaming fixture was authored against so the
+        // stick walks the known-dry direction; the gameplay default now faces
+        // the opening camp (+Z) instead of the open hills.
+        walk.cameraLook(-145.f, 0.f);
         walk.setMove(1.f, 0.f);
         for (int i = 0; i < 2400; ++i) walk.tick(1.f / 60.f);
         DIHud walked{};
