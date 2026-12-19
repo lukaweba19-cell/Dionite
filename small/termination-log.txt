@@ -1,0 +1,511 @@
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-19 09:03:42.676 Df installcoordinationd[5739:ed0a] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_acquireAssertionAndInstallPlaceholder]: Acquiring termination assertion to install placeholder for [com.dionite.shatteredwilds.UITests.xctrunner/Invalid]
+2026-12-19 09:03:42.695 Df runningboardd[3924:db07] [com.apple.runningboard:connection] Received termination request from [osservice<com.apple.installcoordinationd>:5739] on <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.dionite.shatteredwilds.UITests.xctrunner">> with context <RBSTerminateContext| explanation:installcoordinationd app:[com.dionite.shatteredwilds.UITests.xctrunner/Invalid] uuid:A59135D6-3F0E-498D-8DF3-9EFDE902B9C0 isPlaceholder:Y reportType:None maxTerminationResistance:Absolute attrs:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.dionite.shatteredwilds.UITests.xctrunner">> allow:(null)>
+	]>
+2026-12-19 09:03:42.696 Df runningboardd[3924:db07] [com.apple.runningboard:general] failed to get LSApplicationRecord for com.dionite.shatteredwilds.UITests.xctrunner - probably OK
+2026-12-19 09:03:42.696 Df runningboardd[3924:db07] [com.apple.runningboard:connection] skipping plugin hold for uninstalled proxy com.dionite.shatteredwilds.UITests.xctrunner
+2026-12-19 09:03:42.697 Df runningboardd[3924:db07] [com.apple.runningboard:ttl] Acquiring assertion targeting system from originator [osservice<com.apple.installcoordinationd>:5739] with description <RBSAssertionDescriptor| "installcoordinationd app:[com.dionite.shatteredwilds.UITests.xctrunner/Invalid] uuid:A59135D6-3F0E-498D-8DF3-9EFDE902B9C0 isPlaceholder:Y" ID:3924-5739-877 target:system attributes:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.dionite.shatteredwilds.UITests.xctrunner">> allow:(null)>
+	]>
+2026-12-19 09:03:42.699 Df SpringBoard[3920:3b08] [com.apple.SpringBoard:Common] termination assertion acquired for com.dionite.shatteredwilds.UITests.xctrunner (app not found)
+2026-12-19 09:03:42.700 Df runningboardd[3924:db07] [com.apple.runningboard:process] Executing termination request for: <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.dionite.shatteredwilds.UITests.xctrunner">>
+2026-12-19 09:03:42.701 Df installcoordinationd[5739:ed0a] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall assertionTargetProcessDidExit:]: RBS termination assertion observer called for <IXSCoordinatedAppInstall<0x102206d60> [P=CoreSimulatorBridge (pid 3952)] identifier:[com.dionite.shatteredwilds.UITests.xctrunner/Invalid] uuid:A59135D6-3F0E-498D-8DF3-9EFDE902B9C0 intent:IXCoordinatorIntentInitiating creator/appDRI:InstallCoordination Simple SPI importance:UserWaiting state:IXAppCoordinationStateWaitingForPlaceholderAssertion promise-state:PA2I4>
+2026-12-19 09:03:42.703 Df installcoordinationd[5739:ed0a] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_installPlaceholder]: Acquired termination assertion for placeholder [com.dionite.shatteredwilds.UITests.xctrunner/Invalid]; proceeding with install.
+2026-12-19 09:03:49.180 Df runningboardd[3924:ec77] [com.apple.runningboard:process] Checking PreventLaunch: global:0 exPath:(null) predicates:{(
+    <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.dionite.shatteredwilds.UITests.xctrunner">>
+)} allow:(null)
+2026-12-19 09:03:54.192 Df SpringBoard[3920:3b08] [com.apple.SpringBoard:Common] termination assertion released for com.dionite.shatteredwilds.UITests.xctrunner (app not found)
+2026-12-19 09:03:54.262 Df runningboardd[3924:ec77] [com.apple.launchservices:appinstallation] LaunchServices observer: InstallsStarted (
+    "<LSApplicationProxy: 0x60000370dbc0> com.dionite.shatteredwilds.UITests.xctrunner file:///Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Bundle/Application/7F0A84C2-D006-4B85-86A6-DA2D712A1DA9/DioniteUITests-Runner.app/ <com.dionite.shatteredwilds.UITests.xctrunner <placeholder >:1>"
+)
+2026-12-19 09:03:54.325 Df installcoordinationd[5739:ed0a] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_acquireAssertionAndDoInstall]: Acquiring termination assertion to install [com.dionite.shatteredwilds.UITests.xctrunner/Invalid]
+2026-12-19 09:03:54.330 Df runningboardd[3924:f0cf] [com.apple.runningboard:connection] Received termination request from [osservice<com.apple.installcoordinationd>:5739] on <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.dionite.shatteredwilds.UITests.xctrunner">> with context <RBSTerminateContext| explanation:installcoordinationd app:[com.dionite.shatteredwilds.UITests.xctrunner/Invalid] uuid:A59135D6-3F0E-498D-8DF3-9EFDE902B9C0 isPlaceholder:N reportType:None maxTerminationResistance:Absolute attrs:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.dionite.shatteredwilds.UITests.xctrunner">> allow:(null)>
+	]>
+2026-12-19 09:03:54.334 Df runningboardd[3924:f0cf] [com.apple.runningboard:general] failed to get LSApplicationRecord for com.dionite.shatteredwilds.UITests.xctrunner - probably OK
+2026-12-19 09:03:54.335 Df runningboardd[3924:f0cf] [com.apple.runningboard:connection] skipping plugin hold for uninstalled proxy com.dionite.shatteredwilds.UITests.xctrunner
+2026-12-19 09:03:54.335 Df runningboardd[3924:f0cf] [com.apple.runningboard:ttl] Acquiring assertion targeting system from originator [osservice<com.apple.installcoordinationd>:5739] with description <RBSAssertionDescriptor| "installcoordinationd app:[com.dionite.shatteredwilds.UITests.xctrunner/Invalid] uuid:A59135D6-3F0E-498D-8DF3-9EFDE902B9C0 isPlaceholder:N" ID:3924-5739-879 target:system attributes:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.dionite.shatteredwilds.UITests.xctrunner">> allow:(null)>
+	]>
+2026-12-19 09:03:54.336 Df runningboardd[3924:f0cf] [com.apple.runningboard:process] Executing termination request for: <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.dionite.shatteredwilds.UITests.xctrunner">>
+2026-12-19 09:03:54.338 Df installcoordinationd[5739:ed0a] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall assertionTargetProcessDidExit:]: RBS termination assertion observer called for <IXSCoordinatedAppInstall<0x102206d60> [P=CoreSimulatorBridge (pid 3952)] identifier:[com.dionite.shatteredwilds.UITests.xctrunner/Invalid] uuid:A59135D6-3F0E-498D-8DF3-9EFDE902B9C0 intent:IXCoordinatorIntentInitiating creator/appDRI:InstallCoordination Simple SPI importance:UserWaiting state:IXAppCoordinationStateWaitingForInstallAssertion promise-state:PA2I4>
+2026-12-19 09:03:54.350 Df installcoordinationd[5739:f360] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_doInstall]: Acquired termination assertion for [com.dionite.shatteredwilds.UITests.xctrunner/Invalid]; proceeding with install.
+2026-12-19 09:03:54.381 Df SpringBoard[3920:3b08] [com.apple.SpringBoard:Common] termination assertion acquired for com.dionite.shatteredwilds.UITests.xctrunner (app not found)
+2026-12-19 09:03:54.497 Df runningboardd[3924:f32c] [com.apple.launchservices:appinstallation] LaunchServices observer: InstallsStarted (
+    "<LSApplicationProxy: 0x60000370dbc0> com.dionite.shatteredwilds.UITests.xctrunner file:///Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Bundle/Application/7F0A84C2-D006-4B85-86A6-DA2D712A1DA9/DioniteUITests-Runner.app/ <com.dionite.shatteredwilds.UITests.xctrunner <placeholder >:1>"
+)
+2026-12-19 09:03:55.090 Df SpringBoard[3920:3b08] [com.apple.SpringBoard:Common] termination assertion released for com.dionite.shatteredwilds.UITests.xctrunner (app not found)
+2026-12-19 09:03:55.146 Df runningboardd[3924:f0cf] [com.apple.launchservices:appinstallation] Received applicationsDidInstall:(
+    "<LSApplicationProxy: 0x6000037095c0> com.dionite.shatteredwilds.UITests.xctrunner file:///Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Bundle/Application/E2C11021-3F85-4EB9-B669-9358EA1D501C/DioniteUITests-Runner.app/ <com.dionite.shatteredwilds.UITests.xctrunner <installed >:0>"
+)
+2026-12-19 09:03:55.203 Df runningboardd[3924:f0cf] [com.apple.appinstallation:TransactionLog] com.dionite.shatteredwilds.UITests.xctrunner/Unknown Persona:5:8:3:1:applicationsDidInstall <LSApplicationProxy: 0x6000037086c0> com.dionite.shatteredwilds.UITests.xctrunner file:///Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Bundle/Application/E2C11021-3F85-4EB9-B669-9358EA1D501C/DioniteUITests-Runner.app/ <com.dionite.shatteredwilds.UITests.xctrunner <installed >:0>
+2026-12-19 09:03:55.761 Df CoreSimulatorBridge[3952:ece7] [com.apple.FrontBoard:Common] FBSSystemAppProxy: Sending request to terminate application com.dionite.shatteredwilds.UITests.xctrunner
+2026-12-19 09:03:55.761 Df SpringBoard[3920:f375] [com.apple.FrontBoard:Common] [FBSystemService] Request received from CoreSimulatorBr.3952 to terminate application com.dionite.shatteredwilds.UITests.xctrunner: "Termination requested by simulator host"
+2026-12-19 09:03:55.799 E  CoreSimulatorBridge[3952:f338] [com.apple.FrontBoard:Common] FBSSystemAppProxy: Error reported for termination request: <NSError: 0x600000c15aa0; domain: NSPOSIXErrorDomain; code: 3 ("No such process"); "The request to terminate "com.dionite.shatteredwilds.UITests.xctrunner" failed. found nothing to terminate">
+2026-12-19 09:03:55.814 Df SpringBoard[3920:3b08] [com.apple.SpringBoard:Common] SBWorkspaceTerminateApplication: com.dionite.shatteredwilds.UITests.xctrunner: "terminate for debugging launch request"
+2026-12-19 09:03:55.847 Df runningboardd[3924:f32c] [com.apple.runningboard:ttl] Acquiring assertion targeting app<com.dionite.shatteredwilds.UITests.xctrunner((null))> from originator [osservice<com.apple.SpringBoard>:3920] with description <RBSAssertionDescriptor| "FBApplicationProcess" ID:3924-3920-887 target:app<com.dionite.shatteredwilds.UITests.xctrunner((null))> attributes:[
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"Bootstrap-BackgroundUserInitiated" sourceEnvironment:"(null)">
+	]>
+2026-12-19 09:03:55.847 Df runningboardd[3924:f32c] [com.apple.runningboard:ttl] Assertion 3924-3920-887 (target:app<com.dionite.shatteredwilds.UITests.xctrunner((null))>) will be created as active
+2026-12-19 09:03:55.847 Df runningboardd[3924:f32c] [com.apple.runningboard:job] Creating and launching job for: app<com.dionite.shatteredwilds.UITests.xctrunner((null))>
+2026-12-19 09:03:55.848 Df runningboardd[3924:f32c] [com.apple.runningboard:general] _mutateContextIfNeeded called for com.dionite.shatteredwilds.UITests.xctrunner
+2026-12-19 09:03:55.852 Df runningboardd[3924:f32c] [com.apple.runningboard:job] 'app<com.dionite.shatteredwilds.UITests.xctrunner((null))>' Skipping container path lookup because containerization was prevented (<RBSLaunchContext: 0x104e16b60>)
+2026-12-19 09:03:55.852 Df runningboardd[3924:ec77] [com.apple.runningboard:job_oversize] 'app<com.dionite.shatteredwilds.UITests.xctrunner((null))>' Constructed job description:
+<dictionary: 0x600002636040> { count = 22, transaction: 0, voucher = 0x0, contents =
+	"ProcessType" => <string: 0x600000c5b210> { length = 3, contents = "App" }
+	"EnableTransactions" => <bool: 0x7ff840004ec0>: false
+	"_ManagedBy" => <string: 0x600000c59d40> { length = 22, contents = "com.apple.runningboard" }
+	"RootedSimulatorPath" => <bool: 0x7ff840004ea0>: true
+	"StandardOutPath" => <string: 0x600000c59320> { length = 12, contents = "/dev/ttys000" }
+	"CFBundleIdentifier" => <string: 0x600000c59500> { length = 44, contents = "com.dionite.shatteredwilds.UITests.xctrunner" }
+	"_ResourceCoalition" => <string: 0x600000c5aa30> { length = 57, contents = "app<com.dionite.shatteredwilds.UITests.xctrunner((null))>" }
+	"ThrottleInterval" => <int64: 0xdc0f229b888cb71f>: 2147483647
+	"StandardErrorPath" => <string: 0x600000c5b7e0> { length = 12, contents = "/dev/ttys000" }
+	"MachServices" => <dictionary: 0x600002637b40> { count = 0, transaction: 0, voucher = 0x0, contents =
+	}
+	"EnablePressuredExit" => <bool: 0x7ff840004ec0>: false
+	"InitialTaskRole" => <int64: 0xdc0f229bf77348e4>: 4
+	"UserName" => <string: 0x600000c59b00> { length = 6, contents = "mobile" }
+	"EnvironmentVariables" => <dictionary: 0x600002636220> { count = 26, transaction: 0, voucher = 0x0, contents =
+		"TMPDIR" => <string: 0x600000c5a340> { length = 164, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Data/Application/37B010F8-BA44-49E4-8B1A-A1E87F5C4B1D/tmp" }
+		"XCODE_SCHEME_NAME" => <string: 0x600000c58db0> { length = 7, contents = "Dionite" }
+		"DYLD_FRAMEWORK_PATH" => <string: 0x600000c59860> { length = 431, contents = "/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator:/Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks:/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator:/Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks" }
+		"CA_DEBUG_TRANSACTIONS" => <string: 0x600000c5b960> { length = 1, contents = "0" }
+		"HOME" => <string: 0x600000c59ad0> { length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Data/Application/37B010F8-BA44-49E4-8B1A-A1E87F5C4B1D" }
+		"OS_ACTIVITY_DT_MODE" => <string: 0x600000c5be70> { length = 3, contents = "YES" }
+		"SQLITE_ENABLE_THREAD_ASSERTIONS" => <string: 0x600000c5a3a0> { length = 1, contents = "1" }
+		"XCTestConfigurationFilePath" => <string: 0x600000c5b540> { length = 0, contents = "" }
+		"__XPC_DYLD_FRAMEWORK_PATH" => <string: 0x600000c59470> { length = 207, contents = "/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator:/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator" }
+		"CFFIXED_USER_HOME" => <string: 0x600000c5b930> { length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Data/Application/37B010F8-BA44-49E4-8B1A-A1E87F5C4B1D" }
+		"APP_DISTRIBUTOR_ID_OVERRIDE" => <string: 0x600000c59170> { length = 18, contents = "com.apple.AppStore" }
+		"TERM" => <string: 0x600000c5a910> { length = 4, contents = "dumb" }
+		"__XPC_LLVM_PROFILE_FILE" => <string: 0x600000c5bf60> { length = 9, contents = "/dev/null" }
+		"NSUnbufferedIO" => <string: 0x600000c5bed0> { length = 3, contents = "YES" }
+		"__XPC_DYLD_LIBRARY_PATH" => <string: 0x600000c5bf00> { length = 207, contents = "/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator:/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator" }
+		"XCTestSessionIdentifier" => <string: 0x600000c58e10> { length = 36, contents = "63BFE6F3-96DB-43CB-AE1A-109399AAC12B" }
+		"MTC_CRASH_ON_REPORT" => <string: 0x600000c59d10> { length = 1, contents = "1" }
+		"DYLD_INSERT_LIBRARIES" => <string: 0x600000c5a550> { length = 373, contents = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib" }
+		"__XCODE_BUILT_PRODUCTS_DIR_PATHS" => <string: 0x600000c590e0> { length = 103, contents = "/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator" }
+		"RUN_DESTINATION_DEVICE_UDID" => <string: 0x600000c59c50> { length = 36, contents = "73BCBBCA-3BD9-453F-BEE1-F065638E54C6" }
+		"RUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER" => <string: 0x600000c5aa90> { length = 34, contents = "com.apple.platform.iphonesimulator" }
+		"XCTestBundlePath" => <string: 0x600000c5a190> { length = 29, contents = "PlugIns/DioniteUITests.xctest" }
+		"DYLD_LIBRARY_PATH" => <string: 0x600000c5b750> { length = 409, contents = "/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator:/Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib:/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator:/Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib" }
+		"LLVM_PROFILE_FILE" => <string: 0x600000c5ac70> { length = 9, contents = "/dev/null" }
+		"CA_ASSERT_MAIN_THREAD_TRANSACTIONS" => <string: 0x600000c59920> { length = 1, contents = "0" }
+		"RUN_DESTINATION_DEVICE_NAME" => <string: 0x600000c58ed0> { length = 13, contents = "Dionite Small" }
+	}
+	"_AdditionalProperties" => <dictionary: 0x600002637360> { count = 1, transaction: 0, voucher = 0x0, contents =
+		"RunningBoard" => <dictionary: 0x600002636dc0> { count = 3, transaction: 0, voucher = 0x0, contents =
+			"Managed" => <bool: 0x7ff840004ea0>: true
+			"RunningBoardLaunchedIdentity" => <dictionary: 0x600002635560> { count = 2, transaction: 0, voucher = 0x0, contents =
+				"TYPE" => <int64: 0xdc0f229bf77348e2>: 2
+				"EAI" => <string: 0x600000c59620> { length = 44, contents = "com.dionite.shatteredwilds.UITests.xctrunner" }
+			}
+			"RunningBoardLaunched" => <bool: 0x7ff840004ea0>: true
+		}
+	}
+	"ExitTimeOut" => <int64: 0xdc0f229bf77348e1>: 1
+	"Label" => <string: 0x600000c5bea0> { length = 78, contents = "UIKitApplication:com.dionite.shatteredwilds.UITests.xctrunner[f875][rb-legacy]" }
+	"WaitForDebugger" => <bool: 0x7ff840004ea0>: true
+	"MaterializeDatalessFiles" => <bool: 0x7ff840004ea0>: true
+	"_LaunchType" => <int64: 0xdc0f229bf77348e3>: 3
+	"ProgramArguments" => <array: 0x600000c5bf90> { count = 1, capacity = 8, contents =
+		0: <string: 0x600000c5bc00> { length = 210, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Bundle/Application/E2C11021-3F85-4EB9-B669-9358EA1D501C/DioniteUITests-Runner.app/DioniteUITests-Runner" }
+	}
+	"Program" => <string: 0x600000c5b780> { length = 210, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Bundle/Application/E2C11021-3F85-4EB9-B669-9358EA1D501C/DioniteUITests-Runner.app/DioniteUITests-Runner" }
+}
+2026-12-19 09:03:56.029 Df runningboardd[3924:f32c] [com.apple.runningboard:general] Full encoding handle [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875], with data ee4b012a00005573, and pid 21875
+2026-12-19 09:03:56.030 Df runningboardd[3924:f32c] [com.apple.runningboard:process] [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] Memory Limits: active 0 inactive 0
+ <RBJetsamProperties| tasklimit=0
+(null)>
+2026-12-19 09:03:56.030 Df runningboardd[3924:f32c] [com.apple.runningboard:process] [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] This process will be managed.
+2026-12-19 09:03:56.030 E  runningboardd[3924:f32c] [com.apple.runningboard:process] [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] Memorystatus failed with unexpected error: Operation not permitted (1)
+2026-12-19 09:03:56.031 Df runningboardd[3924:f32c] [com.apple.runningboard:process] [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] is not freezer eligible, disabling freezing.
+2026-12-19 09:03:56.032 E  runningboardd[3924:f32c] [com.apple.runningboard:process] [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] Memorystatus failed with unexpected error: Invalid argument (22)
+2026-12-19 09:03:56.032 E  runningboardd[3924:f32c] [com.apple.runningboard:process] [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] Memorystatus failed with unexpected error: Operation not permitted (1)
+2026-12-19 09:03:56.033 Df runningboardd[3924:f32c] [com.apple.runningboard:ttl] Now tracking process: [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]
+2026-12-19 09:03:56.036 Df runningboardd[3924:f32c] [com.apple.runningboard:assertion] [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]: applying persistent assertion '3924-3920-887 (target:app<com.dionite.shatteredwilds.UITests.xctrunner((null))>)'
+2026-12-19 09:03:56.039 Df runningboardd[3924:f32c] [com.apple.runningboard:assertion] Using default underlying assertion for app: [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]
+2026-12-19 09:03:56.040 Df runningboardd[3924:f32c] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] from originator [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] with description <RBSAssertionDescriptor| "RB Underlying Assertion" ID:3924-3924-888 target:21875 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.underlying" name:"defaultUnderlyingAppAssertion" sourceEnvironment:"(null)">,
+	<RBSAcquisitionCompletionAttribute| policy:AfterApplication>
+	]>
+2026-12-19 09:03:56.040 Df runningboardd[3924:f32c] [com.apple.runningboard:ttl] Assertion 3924-3924-888 (target:[app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]) will be created as active
+2026-12-19 09:03:56.042 Df runningboardd[3924:ec7b] [com.apple.runningboard:ttl] [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] Resuming task.
+2026-12-19 09:03:56.044 Df runningboardd[3924:db07] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds.UITests.xctrunner((null))>: running-active (role: UserInteractiveNonFocal) (endowments: (null))
+2026-12-19 09:03:56.047 Df runningboardd[3924:f0cf] [com.apple.runningboard:general] [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] reported to RB as running
+2026-12-19 09:03:56.056 Df runningboardd[3924:f32c] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds.UITests.xctrunner((null))>: running-active (role: UserInteractiveNonFocal) (endowments: (null))
+2026-12-19 09:03:56.059 Df runningboardd[3924:ec7b] [com.apple.runningboard:ttl] [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] Set darwin role to: UserInteractiveNonFocal
+2026-12-19 09:03:56.060 E  runningboardd[3924:ec7b] [com.apple.runningboard:process] [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] Error 1 setting Carplay mode to 0: Operation not permitted
+2026-12-19 09:03:56.062 Df runningboardd[3924:f0cf] [com.apple.runningboard:assertion] Successfully acquired underlying assertion for [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]
+2026-12-19 09:04:00.512 Df runningboardd[3924:ec77] [com.apple.runningboard:connection] Setting client for [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] as ready
+2026-12-19 09:04:00.523 Df runningboardd[3924:ec7b] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] from originator [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] with description <RBSAssertionDescriptor| "Shared Background Assertion 0 for com.dionite.shatteredwilds.UITests.xctrunner" ID:3924-21875-892 target:21875 attributes:[
+	<RBSLegacyAttribute| requestedReason:FinishTask reason:FinishTask flags:( PreventTaskSuspend )>,
+	<RBSAcquisitionCompletionAttribute| policy:AfterValidation>
+	]>
+2026-12-19 09:04:00.523 Df runningboardd[3924:ec7b] [com.apple.runningboard:ttl] Assertion 3924-21875-892 (target:[app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]) will be created as inactive as start-time-defining assertions exist
+2026-12-19 09:04:00.576 Df runningboardd[3924:ec77] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] from originator [osservice<com.apple.SpringBoard>:3920] with description <RBSAssertionDescriptor| "com.apple.frontboard.after-life.interrupted" ID:3924-3920-893 target:21875 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"AfterLife-Interrupted" sourceEnvironment:"(null)">
+	]>
+2026-12-19 09:04:00.576 Df runningboardd[3924:ec77] [com.apple.runningboard:ttl] Assertion 3924-3920-893 (target:[app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]) will be created as inactive as originator process has not exited
+2026-12-19 09:04:00.651 Df runningboardd[3924:db07] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] from originator [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] with description <RBSAssertionDescriptor| "XCTRunner Initialization" ID:3924-21875-894 target:21875 attributes:[
+	<RBSLegacyAttribute| requestedReason:FinishTask reason:FinishTask flags:( PreventTaskSuspend )>,
+	<RBSAcquisitionCompletionAttribute| policy:AfterValidation>
+	]>
+2026-12-19 09:04:00.651 Df runningboardd[3924:db07] [com.apple.runningboard:ttl] Assertion 3924-21875-894 (target:[app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]) will be created as inactive as start-time-defining assertions exist
+2026-12-19 09:04:01.151 Df runningboardd[3924:f32c] [com.apple.runningboard:ttl] Invalidating assertion 3924-21875-892 (target:[app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]) from originator [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]
+2026-12-19 09:04:01.227 Df runningboardd[3924:ec77] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] from originator [osservice<com.apple.testmanagerd>:21190] with description <RBSAssertionDescriptor| "Developer testing" ID:3924-21190-896 target:21875 attributes:[
+	<RBSLegacyAttribute| requestedReason:BackgroundUI reason:BackgroundUI flags:( PreventTaskSuspend PreventTaskThrottleDown WantsForegroundResourcePriority )>,
+	<RBSAcquisitionCompletionAttribute| policy:AfterValidation>
+	]>
+2026-12-19 09:04:01.228 Df runningboardd[3924:ec77] [com.apple.runningboard:ttl] Assertion 3924-21190-896 (target:[app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]) will be created as active
+2026-12-19 09:04:01.232 Df runningboardd[3924:f390] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds.UITests.xctrunner((null))>: running-active (role: UserInteractiveNonFocal) (endowments: (null))
+2026-12-19 09:04:01.232 Df runningboardd[3924:f32c] [com.apple.runningboard:ttl] Attempting to rename power assertion 65535 for target app<com.dionite.shatteredwilds.UITests.xctrunner((null))> to app<com.dionite.shatteredwilds.UITests.xctrunner((null))>;3924-21190-896:Developer testing(BackgroundUI);3924-3920-887:FBApplicationProcess
+2026-12-19 09:04:01.595 Df runningboardd[3924:f32c] [com.apple.runningboard:ttl] Invalidating assertion 3924-3920-887 (target:app<com.dionite.shatteredwilds.UITests.xctrunner((null))>) from originator [osservice<com.apple.SpringBoard>:3920]
+2026-12-19 09:04:01.697 Df runningboardd[3924:f390] [com.apple.runningboard:ttl] Attempting to rename power assertion 65535 for target app<com.dionite.shatteredwilds.UITests.xctrunner((null))> to app<com.dionite.shatteredwilds.UITests.xctrunner((null))>3924-21190-896:Developer testing(BackgroundUI)
+2026-12-19 09:04:01.697 Df runningboardd[3924:f32c] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds.UITests.xctrunner((null))>: running-active (role: NonUserInteractive) (endowments: (null))
+2026-12-19 09:04:01.698 Df runningboardd[3924:ec77] [com.apple.runningboard:ttl] [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] Set darwin role to: NonUserInteractive
+2026-12-19 09:04:16.143 Df runningboardd[3924:db07] [com.apple.runningboard:ttl] Invalidating assertion 3924-21190-896 (target:[app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]) from originator [osservice<com.apple.testmanagerd>:21190]
+2026-12-19 09:04:16.144 Df runningboardd[3924:fb36] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] from originator [osservice<com.apple.testmanagerd>:21190] with description <RBSAssertionDescriptor| "Developer testing" ID:3924-21190-897 target:21875 attributes:[
+	<RBSLegacyAttribute| requestedReason:BackgroundUI reason:BackgroundUI flags:( PreventTaskSuspend PreventTaskThrottleDown WantsForegroundResourcePriority )>,
+	<RBSAcquisitionCompletionAttribute| policy:AfterValidation>
+	]>
+2026-12-19 09:04:16.145 Df runningboardd[3924:fb36] [com.apple.runningboard:ttl] Assertion 3924-21190-897 (target:[app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]) will be created as active
+2026-12-19 09:04:16.148 Df runningboardd[3924:fb37] [com.apple.runningboard:ttl] Attempting to rename power assertion 65535 for target app<com.dionite.shatteredwilds.UITests.xctrunner((null))> to app<com.dionite.shatteredwilds.UITests.xctrunner((null))>;3924-21190-896:Developer testing(BackgroundUI);3924-21190-897:Developer testing(BackgroundUI)
+2026-12-19 09:04:16.250 Df runningboardd[3924:fb37] [com.apple.runningboard:ttl] Attempting to rename power assertion 65535 for target app<com.dionite.shatteredwilds.UITests.xctrunner((null))> to app<com.dionite.shatteredwilds.UITests.xctrunner((null))>3924-21190-897:Developer testing(BackgroundUI)
+2026-12-19 09:04:17.320 Df runningboardd[3924:fb37] [com.apple.runningboard:ttl] Invalidating assertion 3924-21875-894 (target:[app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]) from originator [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]
+2026-12-19 09:04:20.177 Df installcoordinationd[5739:ed0a] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_acquireAssertionAndInstallPlaceholder]: Acquiring termination assertion to install placeholder for [com.dionite.shatteredwilds/Invalid]
+2026-12-19 09:04:20.187 Df runningboardd[3924:fb36] [com.apple.runningboard:connection] Received termination request from [osservice<com.apple.installcoordinationd>:5739] on <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.dionite.shatteredwilds">> with context <RBSTerminateContext| explanation:installcoordinationd app:[com.dionite.shatteredwilds/Invalid] uuid:3E3606B9-14FA-48D1-8239-6053286831B5 isPlaceholder:Y reportType:None maxTerminationResistance:Absolute attrs:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.dionite.shatteredwilds">> allow:(null)>
+	]>
+2026-12-19 09:04:20.188 Df runningboardd[3924:fb36] [com.apple.runningboard:general] failed to get LSApplicationRecord for com.dionite.shatteredwilds - probably OK
+2026-12-19 09:04:20.189 Df runningboardd[3924:fb36] [com.apple.runningboard:connection] skipping plugin hold for uninstalled proxy com.dionite.shatteredwilds
+2026-12-19 09:04:20.191 Df runningboardd[3924:fb36] [com.apple.runningboard:ttl] Acquiring assertion targeting system from originator [osservice<com.apple.installcoordinationd>:5739] with description <RBSAssertionDescriptor| "installcoordinationd app:[com.dionite.shatteredwilds/Invalid] uuid:3E3606B9-14FA-48D1-8239-6053286831B5 isPlaceholder:Y" ID:3924-5739-900 target:system attributes:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.dionite.shatteredwilds">> allow:(null)>
+	]>
+2026-12-19 09:04:20.197 Df runningboardd[3924:fb36] [com.apple.runningboard:process] Executing termination request for: <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.dionite.shatteredwilds">>
+2026-12-19 09:04:20.198 Df SpringBoard[3920:3b08] [com.apple.SpringBoard:Common] termination assertion acquired for com.dionite.shatteredwilds (app not found)
+2026-12-19 09:04:20.200 Df installcoordinationd[5739:fb82] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall assertionTargetProcessDidExit:]: RBS termination assertion observer called for <IXSCoordinatedAppInstall<0x102006a60> [P=CoreSimulatorBridge (pid 3952)] identifier:[com.dionite.shatteredwilds/Invalid] uuid:3E3606B9-14FA-48D1-8239-6053286831B5 intent:IXCoordinatorIntentInitiating creator/appDRI:InstallCoordination Simple SPI importance:UserWaiting state:IXAppCoordinationStateWaitingForPlaceholderAssertion promise-state:PA2I4>
+2026-12-19 09:04:20.203 Df installcoordinationd[5739:fb80] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_installPlaceholder]: Acquired termination assertion for placeholder [com.dionite.shatteredwilds/Invalid]; proceeding with install.
+2026-12-19 09:04:20.326 Df runningboardd[3924:db07] [com.apple.launchservices:appinstallation] LaunchServices observer: InstallsStarted (
+    "<LSApplicationProxy: 0x6000037067c0> com.dionite.shatteredwilds file:///Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Bundle/Application/06D3BA55-9301-4EE4-8A80-3D9E54341548/Dionite.app/ <com.dionite.shatteredwilds <placeholder >:1>"
+)
+2026-12-19 09:04:20.353 Df SpringBoard[3920:3b08] [com.apple.SpringBoard:Common] termination assertion released for com.dionite.shatteredwilds (app not found)
+2026-12-19 09:04:20.373 Df installcoordinationd[5739:fb82] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_acquireAssertionAndDoInstall]: Acquiring termination assertion to install [com.dionite.shatteredwilds/Invalid]
+2026-12-19 09:04:20.390 Df runningboardd[3924:fb36] [com.apple.runningboard:connection] Received termination request from [osservice<com.apple.installcoordinationd>:5739] on <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.dionite.shatteredwilds">> with context <RBSTerminateContext| explanation:installcoordinationd app:[com.dionite.shatteredwilds/Invalid] uuid:3E3606B9-14FA-48D1-8239-6053286831B5 isPlaceholder:N reportType:None maxTerminationResistance:Absolute attrs:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.dionite.shatteredwilds">> allow:(null)>
+	]>
+2026-12-19 09:04:20.401 Df runningboardd[3924:fb36] [com.apple.runningboard:general] failed to get LSApplicationRecord for com.dionite.shatteredwilds - probably OK
+2026-12-19 09:04:20.406 Df runningboardd[3924:fb36] [com.apple.runningboard:connection] skipping plugin hold for uninstalled proxy com.dionite.shatteredwilds
+2026-12-19 09:04:20.410 Df runningboardd[3924:fb36] [com.apple.runningboard:ttl] Acquiring assertion targeting system from originator [osservice<com.apple.installcoordinationd>:5739] with description <RBSAssertionDescriptor| "installcoordinationd app:[com.dionite.shatteredwilds/Invalid] uuid:3E3606B9-14FA-48D1-8239-6053286831B5 isPlaceholder:N" ID:3924-5739-903 target:system attributes:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.dionite.shatteredwilds">> allow:(null)>
+	]>
+2026-12-19 09:04:20.450 Df runningboardd[3924:fb37] [com.apple.launchservices:appinstallation] LaunchServices observer: InstallsStarted (
+    "<LSApplicationProxy: 0x6000037067c0> com.dionite.shatteredwilds file:///Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Bundle/Application/06D3BA55-9301-4EE4-8A80-3D9E54341548/Dionite.app/ <com.dionite.shatteredwilds <placeholder >:1>"
+)
+2026-12-19 09:04:20.504 Df runningboardd[3924:fb36] [com.apple.runningboard:process] Executing termination request for: <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.dionite.shatteredwilds">>
+2026-12-19 09:04:20.507 Df installcoordinationd[5739:fbb2] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall assertionTargetProcessDidExit:]: RBS termination assertion observer called for <IXSCoordinatedAppInstall<0x102006a60> [P=CoreSimulatorBridge (pid 3952)] identifier:[com.dionite.shatteredwilds/Invalid] uuid:3E3606B9-14FA-48D1-8239-6053286831B5 intent:IXCoordinatorIntentInitiating creator/appDRI:InstallCoordination Simple SPI importance:UserWaiting state:IXAppCoordinationStateWaitingForInstallAssertion promise-state:PA2I4>
+2026-12-19 09:04:20.512 Df installcoordinationd[5739:fb82] [com.apple.installcoordination:daemon] -[IXSCoordinatedAppInstall _onQueue_doInstall]: Acquired termination assertion for [com.dionite.shatteredwilds/Invalid]; proceeding with install.
+2026-12-19 09:04:20.519 Df SpringBoard[3920:3b08] [com.apple.SpringBoard:Common] termination assertion acquired for com.dionite.shatteredwilds (app not found)
+2026-12-19 09:04:20.961 Df SpringBoard[3920:3b08] [com.apple.SpringBoard:Common] termination assertion released for com.dionite.shatteredwilds (app not found)
+2026-12-19 09:04:21.035 Df runningboardd[3924:fb36] [com.apple.launchservices:appinstallation] Received applicationsDidInstall:(
+    "<LSApplicationProxy: 0x600003701ec0> com.dionite.shatteredwilds file:///Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Bundle/Application/ED5CED74-BFC4-44E3-80B4-215B4435E8AA/Dionite.app/ <com.dionite.shatteredwilds <installed >:0>"
+)
+2026-12-19 09:04:21.092 Df runningboardd[3924:fb36] [com.apple.appinstallation:TransactionLog] com.dionite.shatteredwilds/Unknown Persona:5:8:3:1:applicationsDidInstall <LSApplicationProxy: 0x6000037067c0> com.dionite.shatteredwilds file:///Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Bundle/Application/ED5CED74-BFC4-44E3-80B4-215B4435E8AA/Dionite.app/ <com.dionite.shatteredwilds <installed >:0>
+2026-12-19 09:04:21.782 Df CoreSimulatorBridge[3952:fb84] Requesting launch of com.dionite.shatteredwilds with options: {
+    "activate_suspended" = 0;
+    arguments =     (
+    );
+    environment =     {
+        "APP_DISTRIBUTOR_ID_OVERRIDE" = "com.apple.AppStore";
+        "CA_ASSERT_MAIN_THREAD_TRANSACTIONS" = 0;
+        "CA_DEBUG_TRANSACTIONS" = 0;
+        "DYLD_FRAMEWORK_PATH" = "/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator";
+        "DYLD_INSERT_LIBRARIES" = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib";
+        "DYLD_LIBRARY_PATH" = "/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator";
+        "LLVM_PROFILE_FILE" = "/dev/null";
+        "MTC_CRASH_ON_REPORT" = 1;
+        NSUnbufferedIO = YES;
+        "OS_ACTIVITY_DT_MODE" = YES;
+        "OS_ACTIVITY_MODE" = info;
+        TERM = dumb;
+        "XCODE_SCHEME_NAME" = Dionite;
+2026-12-19 09:04:21.786 Df CoreSimulatorBridge[3952:fb84] [com.apple.FrontBoard:Common] FBSSystemAppProxy: Sending request to terminate application com.dionite.shatteredwilds
+2026-12-19 09:04:21.786 Df SpringBoard[3920:f35f] [com.apple.FrontBoard:Common] [FBSystemService] Request received from CoreSimulatorBr.3952 to terminate application com.dionite.shatteredwilds: "Termination requested by simulator host"
+2026-12-19 09:04:21.787 E  CoreSimulatorBridge[3952:fb83] [com.apple.FrontBoard:Common] FBSSystemAppProxy: Error reported for termination request: <NSError: 0x600000c19b30; domain: NSPOSIXErrorDomain; code: 3 ("No such process"); "The request to terminate "com.dionite.shatteredwilds" failed. found nothing to terminate">
+2026-12-19 09:04:21.792 Df SpringBoard[3920:3b08] [com.apple.SpringBoard:Common] SBWorkspaceTerminateApplication: com.dionite.shatteredwilds: "terminate for debugging launch request"
+2026-12-19 09:04:21.814 Df runningboardd[3924:fbb3] [com.apple.runningboard:ttl] Acquiring assertion targeting app<com.dionite.shatteredwilds((null))> from originator [osservice<com.apple.SpringBoard>:3920] with description <RBSAssertionDescriptor| "FBApplicationProcess" ID:3924-3920-908 target:app<com.dionite.shatteredwilds((null))> attributes:[
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"Bootstrap-Foreground" sourceEnvironment:"(null)">,
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"Visibility" sourceEnvironment:"(null)">
+	]>
+2026-12-19 09:04:21.814 Df runningboardd[3924:fbb3] [com.apple.runningboard:ttl] Assertion 3924-3920-908 (target:app<com.dionite.shatteredwilds((null))>) will be created as active
+2026-12-19 09:04:21.814 Df runningboardd[3924:fbb4] [com.apple.runningboard:job] Creating and launching job for: app<com.dionite.shatteredwilds((null))>
+2026-12-19 09:04:21.814 Df runningboardd[3924:fbb4] [com.apple.runningboard:general] _mutateContextIfNeeded called for com.dionite.shatteredwilds
+2026-12-19 09:04:21.817 Df runningboardd[3924:fbb4] [com.apple.runningboard:job] 'app<com.dionite.shatteredwilds((null))>' Skipping container path lookup because containerization was prevented (<RBSLaunchContext: 0x10601e640>)
+2026-12-19 09:04:21.817 Df runningboardd[3924:fbb3] [com.apple.runningboard:job_oversize] 'app<com.dionite.shatteredwilds((null))>' Constructed job description:
+<dictionary: 0x600002635a40> { count = 22, transaction: 0, voucher = 0x0, contents =
+	"ProcessType" => <string: 0x600000c3c9f0> { length = 3, contents = "App" }
+	"EnableTransactions" => <bool: 0x7ff840004ec0>: false
+	"_ManagedBy" => <string: 0x600000c3e400> { length = 22, contents = "com.apple.runningboard" }
+	"RootedSimulatorPath" => <bool: 0x7ff840004ea0>: true
+	"StandardOutPath" => <string: 0x600000c3e130> { length = 12, contents = "/dev/ttys001" }
+	"CFBundleIdentifier" => <string: 0x600000c3c480> { length = 26, contents = "com.dionite.shatteredwilds" }
+	"_ResourceCoalition" => <string: 0x600000c3fdb0> { length = 39, contents = "app<com.dionite.shatteredwilds((null))>" }
+	"ThrottleInterval" => <int64: 0xdc0f229b888cb71f>: 2147483647
+	"StandardErrorPath" => <string: 0x600000c3c240> { length = 12, contents = "/dev/ttys001" }
+	"MachServices" => <dictionary: 0x600002637b40> { count = 0, transaction: 0, voucher = 0x0, contents =
+	}
+	"EnablePressuredExit" => <bool: 0x7ff840004ec0>: false
+	"InitialTaskRole" => <int64: 0xdc0f229bf77348e1>: 1
+	"UserName" => <string: 0x600000c3c360> { length = 6, contents = "mobile" }
+	"EnvironmentVariables" => <dictionary: 0x600002635ec0> { count = 20, transaction: 0, voucher = 0x0, contents =
+		"TMPDIR" => <string: 0x600000c3c6f0> { length = 164, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Data/Application/81FB0638-5DCF-41EA-A0B0-C125A17CCC3A/tmp" }
+		"XCODE_SCHEME_NAME" => <string: 0x600000c3cd80> { length = 7, contents = "Dionite" }
+		"DYLD_FRAMEWORK_PATH" => <string: 0x600000c3e250> { length = 103, contents = "/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator" }
+		"CA_DEBUG_TRANSACTIONS" => <string: 0x600000c3f8d0> { length = 1, contents = "0" }
+		"HOME" => <string: 0x600000c3d260> { length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Data/Application/81FB0638-5DCF-41EA-A0B0-C125A17CCC3A" }
+		"OS_ACTIVITY_DT_MODE" => <string: 0x600000c3d530> { length = 3, contents = "YES" }
+		"__XPC_DYLD_FRAMEWORK_PATH" => <string: 0x600000c3ca80> { length = 103, contents = "/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator" }
+		"CFFIXED_USER_HOME" => <string: 0x600000c3fbd0> { length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Data/Application/81FB0638-5DCF-41EA-A0B0-C125A17CCC3A" }
+		"APP_DISTRIBUTOR_ID_OVERRIDE" => <string: 0x600000c3fa80> { length = 18, contents = "com.apple.AppStore" }
+		"TERM" => <string: 0x600000c3f600> { length = 4, contents = "dumb" }
+		"__XPC_LLVM_PROFILE_FILE" => <string: 0x600000c3c0c0> { length = 9, contents = "/dev/null" }
+		"NSUnbufferedIO" => <string: 0x600000c3fc30> { length = 3, contents = "YES" }
+		"__XPC_DYLD_LIBRARY_PATH" => <string: 0x600000c3e6d0> { length = 103, contents = "/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator" }
+		"MTC_CRASH_ON_REPORT" => <string: 0x600000c3e190> { length = 1, contents = "1" }
+		"DYLD_INSERT_LIBRARIES" => <string: 0x600000c3f9f0> { length = 186, contents = "/Library/Developer/CoreSimulator/Volumes/iOS_22F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 18.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib" }
+		"__XCODE_BUILT_PRODUCTS_DIR_PATHS" => <string: 0x600000c3f180> { length = 103, contents = "/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator" }
+		"OS_ACTIVITY_MODE" => <string: 0x600000c3c390> { length = 4, contents = "info" }
+		"DYLD_LIBRARY_PATH" => <string: 0x600000c3e430> { length = 103, contents = "/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator" }
+		"LLVM_PROFILE_FILE" => <string: 0x600000c3c060> { length = 9, contents = "/dev/null" }
+		"CA_ASSERT_MAIN_THREAD_TRANSACTIONS" => <string: 0x600000c3d470> { length = 1, contents = "0" }
+	}
+	"_AdditionalProperties" => <dictionary: 0x6000026379c0> { count = 1, transaction: 0, voucher = 0x0, contents =
+		"RunningBoard" => <dictionary: 0x600002635fe0> { count = 3, transaction: 0, voucher = 0x0, contents =
+			"Managed" => <bool: 0x7ff840004ea0>: true
+			"RunningBoardLaunchedIdentity" => <dictionary: 0x600002635b60> { count = 2, transaction: 0, voucher = 0x0, contents =
+				"TYPE" => <int64: 0xdc0f229bf77348e2>: 2
+				"EAI" => <string: 0x600000c3e1c0> { length = 26, contents = "com.dionite.shatteredwilds" }
+			}
+			"RunningBoardLaunched" => <bool: 0x7ff840004ea0>: true
+		}
+	}
+	"ExitTimeOut" => <int64: 0xdc0f229bf77348e1>: 1
+	"Label" => <string: 0x600000c3ff00> { length = 60, contents = "UIKitApplication:com.dionite.shatteredwilds[8d1e][rb-legacy]" }
+	"WaitForDebugger" => <bool: 0x7ff840004ea0>: true
+	"MaterializeDatalessFiles" => <bool: 0x7ff840004ea0>: true
+	"_LaunchType" => <int64: 0xdc0f229bf77348e3>: 3
+	"ProgramArguments" => <array: 0x600000c3d1a0> { count = 1, capacity = 8, contents =
+		0: <string: 0x600000c3eac0> { length = 182, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Bundle/Application/ED5CED74-BFC4-44E3-80B4-215B4435E8AA/Dionite.app/Dionite" }
+	}
+	"Program" => <string: 0x600000c3e8b0> { length = 182, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Bundle/Application/ED5CED74-BFC4-44E3-80B4-215B4435E8AA/Dionite.app/Dionite" }
+}
+2026-12-19 09:04:23.307 Df runningboardd[3924:fbb4] [com.apple.runningboard:general] Full encoding handle [app<com.dionite.shatteredwilds((null))>:22616], with data ece04bec00005858, and pid 22616
+2026-12-19 09:04:23.307 Df runningboardd[3924:fbb4] [com.apple.runningboard:process] [app<com.dionite.shatteredwilds((null))>:22616] Memory Limits: active 0 inactive 0
+ <RBJetsamProperties| tasklimit=0
+(null)>
+2026-12-19 09:04:23.307 Df runningboardd[3924:fbb4] [com.apple.runningboard:process] [app<com.dionite.shatteredwilds((null))>:22616] This process will be managed.
+2026-12-19 09:04:23.307 E  runningboardd[3924:fbb4] [com.apple.runningboard:process] [app<com.dionite.shatteredwilds((null))>:22616] Memorystatus failed with unexpected error: Operation not permitted (1)
+2026-12-19 09:04:23.307 Df runningboardd[3924:fbb4] [com.apple.runningboard:process] [app<com.dionite.shatteredwilds((null))>:22616] is not freezer eligible, disabling freezing.
+2026-12-19 09:04:23.308 E  runningboardd[3924:fbb4] [com.apple.runningboard:process] [app<com.dionite.shatteredwilds((null))>:22616] Memorystatus failed with unexpected error: Invalid argument (22)
+2026-12-19 09:04:23.309 E  runningboardd[3924:fbb4] [com.apple.runningboard:process] [app<com.dionite.shatteredwilds((null))>:22616] Memorystatus failed with unexpected error: Operation not permitted (1)
+2026-12-19 09:04:23.311 Df runningboardd[3924:fbb4] [com.apple.runningboard:ttl] Now tracking process: [app<com.dionite.shatteredwilds((null))>:22616]
+2026-12-19 09:04:23.314 Df runningboardd[3924:fbb4] [com.apple.runningboard:assertion] [app<com.dionite.shatteredwilds((null))>:22616]: applying persistent assertion '3924-3920-908 (target:app<com.dionite.shatteredwilds((null))>)'
+2026-12-19 09:04:23.317 Df runningboardd[3924:fbb4] [com.apple.runningboard:assertion] Using default underlying assertion for app: [app<com.dionite.shatteredwilds((null))>:22616]
+2026-12-19 09:04:23.318 Df runningboardd[3924:fbb4] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds((null))>:22616] from originator [app<com.dionite.shatteredwilds((null))>:22616] with description <RBSAssertionDescriptor| "RB Underlying Assertion" ID:3924-3924-909 target:22616 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.underlying" name:"defaultUnderlyingAppAssertion" sourceEnvironment:"(null)">,
+	<RBSAcquisitionCompletionAttribute| policy:AfterApplication>
+	]>
+2026-12-19 09:04:23.319 Df runningboardd[3924:fbb4] [com.apple.runningboard:ttl] Assertion 3924-3924-909 (target:[app<com.dionite.shatteredwilds((null))>:22616]) will be created as active
+2026-12-19 09:04:23.321 Df runningboardd[3924:db07] [com.apple.runningboard:ttl] [app<com.dionite.shatteredwilds((null))>:22616] Resuming task.
+2026-12-19 09:04:23.323 Df runningboardd[3924:fb36] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>
+)})
+2026-12-19 09:04:23.328 Df runningboardd[3924:fb37] [com.apple.runningboard:general] [app<com.dionite.shatteredwilds((null))>:22616] reported to RB as running
+2026-12-19 09:04:23.335 Df runningboardd[3924:db07] [com.apple.runningboard:ttl] [app<com.dionite.shatteredwilds((null))>:22616] Set darwin role to: UserInteractiveFocal
+2026-12-19 09:04:23.335 Df runningboardd[3924:fbb4] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>
+)})
+2026-12-19 09:04:23.339 E  runningboardd[3924:db07] [com.apple.runningboard:process] [app<com.dionite.shatteredwilds((null))>:22616] Error 1 setting Carplay mode to 0: Operation not permitted
+2026-12-19 09:04:23.340 Df runningboardd[3924:db07] [com.apple.runningboard:ttl] [app<com.dionite.shatteredwilds((null))>:22616] visiblity is yes
+2026-12-19 09:04:23.342 Df runningboardd[3924:fb37] [com.apple.runningboard:assertion] Successfully acquired underlying assertion for [app<com.dionite.shatteredwilds((null))>:22616]
+2026-12-19 09:04:23.363 Df runningboardd[3924:fbb3] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds((null))>:22616] from originator [osservice<com.apple.SpringBoard>:3920] with description <RBSAssertionDescriptor| "com.apple.frontboard.after-life.interrupted" ID:3924-3920-910 target:22616 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"AfterLife-Interrupted" sourceEnvironment:"(null)">
+	]>
+2026-12-19 09:04:23.363 Df runningboardd[3924:fbb3] [com.apple.runningboard:ttl] Assertion 3924-3920-910 (target:[app<com.dionite.shatteredwilds((null))>:22616]) will be created as inactive as originator process has not exited
+2026-12-19 09:04:23.394 Df SpringBoard[3920:3b08] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11541b3b0; type: MainTransition; transitionID: 87A21DF4-37AB-4D08-8CFD-D7AAD2687F97; phase: Prepare; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x600002d27e00; primary: com.dionite.shatteredwilds:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined>
+2026-12-19 09:04:23.524 Df SpringBoard[3920:3b08] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11541b3b0; type: MainTransition; transitionID: 87A21DF4-37AB-4D08-8CFD-D7AAD2687F97; phase: Animate; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x600002d27e00; primary: com.dionite.shatteredwilds:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined>
+2026-12-19 09:04:24.082 Df runningboardd[3924:fbb3] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds((null))>:22616] from originator [osservice<com.apple.testmanagerd>:21190] with description <RBSAssertionDescriptor| "Developer testing" ID:3924-21190-911 target:22616 attributes:[
+	<RBSLegacyAttribute| requestedReason:BackgroundUI reason:BackgroundUI flags:( PreventTaskSuspend PreventTaskThrottleDown WantsForegroundResourcePriority )>,
+	<RBSAcquisitionCompletionAttribute| policy:AfterValidation>
+	]>
+2026-12-19 09:04:24.082 Df runningboardd[3924:fbb3] [com.apple.runningboard:ttl] Assertion 3924-21190-911 (target:[app<com.dionite.shatteredwilds((null))>:22616]) will be created as active
+2026-12-19 09:04:24.083 Df runningboardd[3924:fb37] [com.apple.runningboard:ttl] Attempting to rename power assertion 65535 for target app<com.dionite.shatteredwilds((null))> to app<com.dionite.shatteredwilds((null))>;3924-21190-911:Developer testing(BackgroundUI);3924-3920-908:FBApplicationProcess
+2026-12-19 09:04:24.083 Df runningboardd[3924:fbb3] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>
+)})
+2026-12-19 09:04:24.231 Df SpringBoard[3920:3b08] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x1042ae4e0; type: MainTransition; transitionID: 87A21DF4-37AB-4D08-8CFD-D7AAD2687F97; phase: Complete; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x600002d27e00; primary: com.dionite.shatteredwilds:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromOrientation: UIInterfaceOrientationPortrait; toOrientation: UIInterfaceOrientationLandscapeRight; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined>
+2026-12-19 09:04:25.247 Df runningboardd[3924:fb37] [com.apple.runningboard:connection] Setting client for [app<com.dionite.shatteredwilds((null))>:22616] as ready
+2026-12-19 09:04:25.249 Df runningboardd[3924:fb37] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds((null))>:22616] from originator [app<com.dionite.shatteredwilds((null))>:22616] with description <RBSAssertionDescriptor| "Shared Background Assertion 0 for com.dionite.shatteredwilds" ID:3924-22616-912 target:22616 attributes:[
+	<RBSLegacyAttribute| requestedReason:FinishTask reason:FinishTask flags:( PreventTaskSuspend )>,
+	<RBSAcquisitionCompletionAttribute| policy:AfterValidation>
+	]>
+2026-12-19 09:04:25.250 Df runningboardd[3924:fb37] [com.apple.runningboard:ttl] Assertion 3924-22616-912 (target:[app<com.dionite.shatteredwilds((null))>:22616]) will be created as inactive as start-time-defining assertions exist
+2026-12-19 09:04:26.335 Df runningboardd[3924:fb37] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds((null))>:22616] from originator [osservice<com.apple.SpringBoard>:3920] with description <RBSAssertionDescriptor| "FBWorkspace (ForegroundFocal)" ID:3924-3920-913 target:22616 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"Workspace-ForegroundFocal" sourceEnvironment:"(null)">,
+	<RBSAcquisitionCompletionAttribute| policy:AfterApplication>,
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"Visibility" sourceEnvironment:"(null)">
+	]>
+2026-12-19 09:04:26.335 Df runningboardd[3924:fb37] [com.apple.runningboard:ttl] Assertion 3924-3920-913 (target:[app<com.dionite.shatteredwilds((null))>:22616]) will be created as active
+2026-12-19 09:04:26.336 Df runningboardd[3924:fb37] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>
+)})
+2026-12-19 09:04:26.343 Df runningboardd[3924:fbb3] [com.apple.runningboard:ttl] Invalidating assertion 3924-3920-908 (target:app<com.dionite.shatteredwilds((null))>) from originator [osservice<com.apple.SpringBoard>:3920]
+2026-12-19 09:04:26.449 Df runningboardd[3924:fb37] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>
+)})
+2026-12-19 09:04:26.449 Df runningboardd[3924:fbb4] [com.apple.runningboard:ttl] Attempting to rename power assertion 65535 for target app<com.dionite.shatteredwilds((null))> to app<com.dionite.shatteredwilds((null))>3924-21190-911:Developer testing(BackgroundUI)
+2026-12-19 09:04:26.503 Df runningboardd[3924:fbb4] [com.apple.runningboard:ttl] Invalidating assertion 3924-22616-912 (target:[app<com.dionite.shatteredwilds((null))>:22616]) from originator [app<com.dionite.shatteredwilds((null))>:22616]
+2026-12-19 09:04:27.079 Df runningboardd[3924:fb37] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds((null))>:22616] from originator [app<com.dionite.shatteredwilds((null))>:22616] with description <RBSAssertionDescriptor| "Shared Background Assertion 1 for com.dionite.shatteredwilds" ID:3924-22616-915 target:22616 attributes:[
+	<RBSLegacyAttribute| requestedReason:FinishTask reason:FinishTask flags:( PreventTaskSuspend )>,
+	<RBSAcquisitionCompletionAttribute| policy:AfterValidation>
+	]>
+2026-12-19 09:04:27.079 Df runningboardd[3924:fb37] [com.apple.runningboard:ttl] Assertion 3924-22616-915 (target:[app<com.dionite.shatteredwilds((null))>:22616]) will be created as inactive as start-time-defining assertions exist
+2026-12-19 09:04:27.586 Df runningboardd[3924:fb37] [com.apple.runningboard:ttl] Invalidating assertion 3924-22616-915 (target:[app<com.dionite.shatteredwilds((null))>:22616]) from originator [app<com.dionite.shatteredwilds((null))>:22616]
+2026-12-19 09:04:32.154 Df runningboardd[3924:fbb4] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds((null))>:22616](UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default) from originator [osservice<com.apple.SpringBoard>:3920] with description <RBSAssertionDescriptor| "injecting inherited from "UIScene:com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard" to 22616<UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default>" ID:3924-3920-921 target:22616<UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default> attributes:[
+	<RBSHereditaryGrant| endowmentNamespace:com.apple.boardservices.endpoint-injection UIScene:com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard>,
+	<RBSHereditaryGrant| endowmentNamespace:com.apple.frontboard.visibility UIScene:com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard>
+	]>
+2026-12-19 09:04:32.155 Df runningboardd[3924:fbb4] [com.apple.runningboard:ttl] Assertion 3924-3920-921 (target:[app<com.dionite.shatteredwilds((null))>:22616](UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default)) will be created as active
+2026-12-19 09:04:32.155 Df runningboardd[3924:fbb4] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>,
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default payload: 13846621376465547066>
+)})
+2026-12-19 09:04:32.157 Df runningboardd[3924:fb37] [com.apple.runningboard:connection] Inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+    <RBSInheritance| environment:UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default name:com.apple.frontboard.visibility origID:3924-3920-921 payload 13846621376465547066>
+)} lost:{(
+)}>
+2026-12-19 09:04:32.162 Df runningboardd[3924:fb37] [com.apple.runningboard:ttl] Invalidating assertion 3924-3920-921 (target:[app<com.dionite.shatteredwilds((null))>:22616](UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default)) from originator [osservice<com.apple.SpringBoard>:3920]
+2026-12-19 09:04:32.163 Df runningboardd[3924:fb37] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds((null))>:22616](UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default) from originator [osservice<com.apple.SpringBoard>:3920] with description <RBSAssertionDescriptor| "injecting inherited from "UIScene:com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard" to 22616<UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default>" ID:3924-3920-922 target:22616<UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default> attributes:[
+	<RBSHereditaryGrant| endowmentNamespace:com.apple.boardservices.endpoint-injection UIScene:com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard>,
+	<RBSHereditaryGrant| endowmentNamespace:com.apple.frontboard.visibility UIScene:com.apple.frontboard.systemappservices/FBSceneManager:com.apple.springboard>
+	]>
+2026-12-19 09:04:32.163 Df runningboardd[3924:fb37] [com.apple.runningboard:ttl] Assertion 3924-3920-922 (target:[app<com.dionite.shatteredwilds((null))>:22616](UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default)) will be created as active
+2026-12-19 09:04:32.164 Df runningboardd[3924:fb37] [com.apple.runningboard:connection] Inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+    <RBSInheritance| environment:UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default name:com.apple.frontboard.visibility origID:3924-3920-922 payload 13846621376465547066>
+)} lost:{(
+)}>
+2026-12-19 09:04:39.460 Df runningboardd[3924:db07] [com.apple.runningboard:connection] Inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+)} lost:{(
+    <RBSInheritance| environment:UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default name:com.apple.frontboard.visibility origID:3924-3920-921 payload 13846621376465547066>
+)}>
+2026-12-19 09:05:05.937 Df runningboardd[3924:10a30] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds((null))>:22616] from originator [app<com.dionite.shatteredwilds((null))>:22616] with description <RBSAssertionDescriptor| "AudioRecording" ID:3924-22616-928 target:22616 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.mediaexperience" name:"AudioRecording" sourceEnvironment:"(null)">
+	]>
+2026-12-19 09:05:05.937 Df runningboardd[3924:10a30] [com.apple.runningboard:ttl] Assertion 3924-22616-928 (target:[app<com.dionite.shatteredwilds((null))>:22616]) will be created as active
+2026-12-19 09:05:05.939 Df runningboardd[3924:10a30] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>,
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default payload: 13846621376465547066>
+)})
+2026-12-19 09:05:05.939 Df runningboardd[3924:104e6] [com.apple.runningboard:ttl] Attempting to rename power assertion 65535 for target app<com.dionite.shatteredwilds((null))> to app<com.dionite.shatteredwilds((null))>;3924-21190-911:Developer testing(BackgroundUI);3924-22616-928:AudioRecording
+2026-12-19 09:05:05.940 Df runningboardd[3924:10989] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds((null))>:22616] from originator [app<com.dionite.shatteredwilds((null))>:22616] with description <RBSAssertionDescriptor| "MediaPlayback" ID:3924-22616-929 target:22616 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.mediaexperience" name:"MediaPlayback" sourceEnvironment:"(null)">
+	]>
+2026-12-19 09:05:05.941 Df runningboardd[3924:10989] [com.apple.runningboard:ttl] Assertion 3924-22616-929 (target:[app<com.dionite.shatteredwilds((null))>:22616]) will be created as active
+2026-12-19 09:05:05.943 Df runningboardd[3924:10989] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>,
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default payload: 13846621376465547066>
+)})
+2026-12-19 09:05:05.944 Df runningboardd[3924:104e6] [com.apple.runningboard:ttl] Attempting to rename power assertion 65535 for target app<com.dionite.shatteredwilds((null))> to app<com.dionite.shatteredwilds((null))>;3924-21190-911:Developer testing(BackgroundUI);3924-22616-928:AudioRecording;3924-22616-929:MediaPlayback
+2026-12-19 09:05:22.925 Df SpringBoard[3920:3b08] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x1042aced0; type: MainTransition; transitionID: B8EC886D-005F-424C-A664-859D76C0969B; phase: Prepare; animated: YES; fromAppLayout: <SBAppLayout: 0x600002d27e00; primary: com.dionite.shatteredwilds:default; environment: main>; toAppLayout: 0x0; fromEnvironmentMode: application; toEnvironmentMode: home-screen; fromSpaceConfiguration: full; toSpaceConfiguration: undefined; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined>
+2026-12-19 09:05:22.965 Df SpringBoard[3920:3b08] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11eb0ce90; type: MainTransition; transitionID: B8EC886D-005F-424C-A664-859D76C0969B; phase: Animate; animated: YES; fromAppLayout: <SBAppLayout: 0x600002d27e00; primary: com.dionite.shatteredwilds:default; environment: main>; toAppLayout: 0x0; fromEnvironmentMode: application; toEnvironmentMode: home-screen; fromSpaceConfiguration: full; toSpaceConfiguration: undefined; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined>
+2026-12-19 09:05:23.588 Df SpringBoard[3920:3b08] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11eb04f30; type: MainTransition; transitionID: B8EC886D-005F-424C-A664-859D76C0969B; phase: Complete; animated: YES; fromAppLayout: <SBAppLayout: 0x600002d27e00; primary: com.dionite.shatteredwilds:default; environment: main>; toAppLayout: 0x0; fromEnvironmentMode: application; toEnvironmentMode: home-screen; fromSpaceConfiguration: full; toSpaceConfiguration: undefined; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined>
+2026-12-19 09:05:23.657 Df runningboardd[3924:10a31] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds((null))>:22616] from originator [osservice<com.apple.SpringBoard>:3920] with description <RBSAssertionDescriptor| "FBSceneSnapshotAction:sceneID:com.dionite.shatteredwilds-default" ID:3924-3920-933 target:22616 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"SceneSnapshotAction" sourceEnvironment:"(null)">,
+	<RBSDurationAttribute| invalidationDuration:5.00 warningDuration:0.00 startPolicy:Fixed endPolicy:Invalidate>
+	]>
+2026-12-19 09:05:23.657 Df runningboardd[3924:10a31] [com.apple.runningboard:ttl] Assertion 3924-3920-933 (target:[app<com.dionite.shatteredwilds((null))>:22616]) will be created as active
+2026-12-19 09:05:23.664 Df runningboardd[3924:10a30] [com.apple.runningboard:ttl] Invalidating assertion 3924-3920-922 (target:[app<com.dionite.shatteredwilds((null))>:22616](UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default)) from originator [osservice<com.apple.SpringBoard>:3920]
+2026-12-19 09:05:23.664 Df runningboardd[3924:11450] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>,
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default payload: 13846621376465547066>
+)})
+2026-12-19 09:05:23.664 Df runningboardd[3924:10a31] [com.apple.runningboard:ttl] Attempting to rename power assertion 65535 for target app<com.dionite.shatteredwilds((null))> to app<com.dionite.shatteredwilds((null))>;3924-21190-911:Developer testing(BackgroundUI);3924-22616-928:AudioRecording;3924-22616-929:MediaPlayback;3924-3920-933:FBSceneSnapshotAction:sceneID:com.dionite.shatteredwilds-default
+2026-12-19 09:05:23.665 Df runningboardd[3924:10a30] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds((null))>:22616] from originator [osservice<com.apple.SpringBoard>:3920] with description <RBSAssertionDescriptor| "FBWorkspace (ForegroundNonFocal)" ID:3924-3920-934 target:22616 attributes:[
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"Workspace-ForegroundActive" sourceEnvironment:"(null)">,
+	<RBSAcquisitionCompletionAttribute| policy:AfterApplication>,
+	<RBSDomainAttribute| domain:"com.apple.frontboard" name:"Visibility" sourceEnvironment:"(null)">
+	]>
+2026-12-19 09:05:23.666 Df runningboardd[3924:10a30] [com.apple.runningboard:ttl] Assertion 3924-3920-934 (target:[app<com.dionite.shatteredwilds((null))>:22616]) will be created as active
+2026-12-19 09:05:23.671 Df runningboardd[3924:11450] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>,
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default payload: 13846621376465547066>
+)})
+2026-12-19 09:05:23.768 Df runningboardd[3924:10a31] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds((null))>: running-active (role: UserInteractiveFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>
+)})
+2026-12-19 09:05:24.524 Df runningboardd[3924:104e6] [com.apple.runningboard:connection] Inheritance changeset: <RBSInheritanceChangeSet| gained:{(
+)} lost:{(
+    <RBSInheritance| environment:UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Acom.dionite.shatteredwilds-default name:com.apple.frontboard.visibility origID:3924-3920-922 payload 13846621376465547066>
+)}>
+2026-12-19 09:05:24.525 Df runningboardd[3924:1094a] [com.apple.runningboard:ttl] Invalidating assertion 3924-3920-913 (target:[app<com.dionite.shatteredwilds((null))>:22616]) from originator [osservice<com.apple.SpringBoard>:3920]
+2026-12-19 09:05:24.568 Df runningboardd[3924:10a30] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.dionite.shatteredwilds((null))>:22616] from originator [app<com.dionite.shatteredwilds((null))>:22616] with description <RBSAssertionDescriptor| "Shared Background Assertion 2 for com.dionite.shatteredwilds" ID:3924-22616-935 target:22616 attributes:[
+	<RBSLegacyAttribute| requestedReason:FinishTask reason:FinishTask flags:( PreventTaskSuspend )>,
+	<RBSAcquisitionCompletionAttribute| policy:AfterValidation>
+	]>
+2026-12-19 09:05:24.568 Df runningboardd[3924:10a30] [com.apple.runningboard:ttl] Assertion 3924-22616-935 (target:[app<com.dionite.shatteredwilds((null))>:22616]) will be created as inactive as start-time-defining assertions exist
+2026-12-19 09:05:24.635 Df runningboardd[3924:10a31] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds((null))>: running-active (role: UserInteractiveNonFocal) (endowments: {(
+    <RBSProcessEndowmentInfo| namespace:com.apple.frontboard.visibility env:(null)  0>
+)})
+2026-12-19 09:05:24.635 Df runningboardd[3924:1094a] [com.apple.runningboard:ttl] [app<com.dionite.shatteredwilds((null))>:22616] Set darwin role to: UserInteractiveNonFocal
+2026-12-19 09:05:24.857 Df runningboardd[3924:10a30] [com.apple.runningboard:ttl] Invalidating assertion 3924-3920-933 (target:[app<com.dionite.shatteredwilds((null))>:22616]) from originator [osservice<com.apple.SpringBoard>:3920]
+2026-12-19 09:05:24.884 Df runningboardd[3924:10a30] [com.apple.runningboard:ttl] Invalidating assertion 3924-3920-934 (target:[app<com.dionite.shatteredwilds((null))>:22616]) from originator [osservice<com.apple.SpringBoard>:3920]
+2026-12-19 09:05:24.969 Df runningboardd[3924:104e6] [com.apple.runningboard:ttl] Attempting to rename power assertion 65535 for target app<com.dionite.shatteredwilds((null))> to app<com.dionite.shatteredwilds((null))>;3924-21190-911:Developer testing(BackgroundUI);3924-22616-928:AudioRecording;3924-22616-929:MediaPlayback
+2026-12-19 09:05:24.969 Df runningboardd[3924:1094a] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds((null))>: running-active (role: NonUserInteractive) (endowments: (null))
+2026-12-19 09:05:24.970 Df runningboardd[3924:10a30] [com.apple.runningboard:ttl] [app<com.dionite.shatteredwilds((null))>:22616] Set darwin role to: NonUserInteractive
+2026-12-19 09:05:24.970 Df runningboardd[3924:10a30] [com.apple.runningboard:ttl] [app<com.dionite.shatteredwilds((null))>:22616] visiblity is no
+2026-12-19 09:05:25.887 Df runningboardd[3924:10a30] [com.apple.runningboard:ttl] Invalidating assertion 3924-22616-935 (target:[app<com.dionite.shatteredwilds((null))>:22616]) from originator [app<com.dionite.shatteredwilds((null))>:22616]
+2026-12-19 09:05:28.170 Df runningboardd[3924:1145b] [com.apple.runningboard:ttl] [app<com.dionite.shatteredwilds((null))>:22616] termination reported by launchd (2, 15, 15)
+2026-12-19 09:05:28.171 Df runningboardd[3924:1145b] [com.apple.runningboard:process] Removing process: [app<com.dionite.shatteredwilds((null))>:22616]
+2026-12-19 09:05:28.260 Df runningboardd[3924:104e6] [com.apple.runningboard:ttl] [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] termination reported by launchd (0, 0, 0)
+2026-12-19 09:05:28.260 Df runningboardd[3924:104e6] [com.apple.runningboard:process] Removing process: [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]
+2026-12-19 09:05:28.268 Df runningboardd[3924:104e6] [com.apple.runningboard:job] Removing launch job for: [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]
+2026-12-19 09:05:28.268 Df runningboardd[3924:10a30] [com.apple.runningboard:process] XPC connection invalidated: [app<com.dionite.shatteredwilds((null))>:22616]
+2026-12-19 09:05:28.268 Df runningboardd[3924:10a30] [com.apple.runningboard:process] XPC connection invalidated: [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]
+2026-12-19 09:05:28.270 Df runningboardd[3924:104e6] [com.apple.runningboard:job] Removed job for [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]
+2026-12-19 09:05:28.274 Df runningboardd[3924:104e6] [com.apple.runningboard:process] Removing assertions for terminated process: [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875]
+2026-12-19 09:05:28.274 Df runningboardd[3924:104e6] [com.apple.runningboard:assertion] Removed last relative-start-date-defining assertion for process app<com.dionite.shatteredwilds.UITests.xctrunner((null))>
+2026-12-19 09:05:28.282 Df runningboardd[3924:104e6] [com.apple.runningboard:process] Notifying connection [osservice<com.apple.SpringBoard>:3920] that process [app<com.dionite.shatteredwilds.UITests.xctrunner((null))>:21875] exited with context <RBSProcessExitContext| voluntary>
+2026-12-19 09:05:28.287 Df runningboardd[3924:10a31] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds.UITests.xctrunner((null))>: none (role: None) (endowments: (null))
+2026-12-19 09:05:28.287 Df runningboardd[3924:10a31] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds.UITests.xctrunner((null))>: none (role: None) (endowments: (null))
+2026-12-19 09:05:28.288 Df runningboardd[3924:1145b] [com.apple.runningboard:job] Removing launch job for: [app<com.dionite.shatteredwilds((null))>:22616]
+2026-12-19 09:05:28.289 Df runningboardd[3924:1145b] [com.apple.runningboard:job] Removed job for [app<com.dionite.shatteredwilds((null))>:22616]
+2026-12-19 09:05:28.289 Df runningboardd[3924:1145b] [com.apple.runningboard:process] Removing assertions for terminated process: [app<com.dionite.shatteredwilds((null))>:22616]
+2026-12-19 09:05:28.290 Df runningboardd[3924:1145b] [com.apple.runningboard:assertion] Removed last relative-start-date-defining assertion for process app<com.dionite.shatteredwilds((null))>
+2026-12-19 09:05:28.295 Df locationd[3947:10e99] [com.apple.locationd.Core:Core] {"msg":"#dic AppMonitor received Termination", "pid":21875, "bundleId":com.dionite.shatteredwilds.UITests.xctrunner, "isUserKill":0}
+2026-12-19 09:05:28.295 Df locationd[3947:10e99] [com.apple.locationd.Core:Core] {"msg":"Not Posting Application State Change Notification via legacy path", "notification":Terminated, "pid":21875, "bundleId":com.dionite.shatteredwilds.UITests.xctrunner}
+2026-12-19 09:05:28.303 Df locationd[3947:10e99] [com.apple.locationd.Core:Core] {"msg":"RBS #dic AppMonitor received Termination", "pid":21875, "bundleId":com.dionite.shatteredwilds.UITests.xctrunner, "isUserKill":0}
+2026-12-19 09:05:28.303 Df locationd[3947:10e99] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor Post Application State Change Notification", "notification":Terminated, "pid":21875, "bundleId":com.dionite.shatteredwilds.UITests.xctrunner}
+2026-12-19 09:05:28.309 Df runningboardd[3924:10a31] [com.apple.runningboard:process] Notifying connection [osservice<com.apple.SpringBoard>:3920] that process [app<com.dionite.shatteredwilds((null))>:22616] exited with context <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGTERM(15)>>
+2026-12-19 09:05:28.309 Df SpringBoard[3920:11442] [com.apple.FrontBoard:Process] [app<com.dionite.shatteredwilds>:22616] Process exited: <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGTERM(15)>>.
+2026-12-19 09:05:28.310 Df SpringBoard[3920:3b08] [com.apple.SpringBoard:Workspace] Process exited: <FBApplicationProcess: 0x116123c80; app<com.dionite.shatteredwilds>:22616(vB36D)> -> <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGTERM(15)>>
+2026-12-19 09:05:28.313 Df runningboardd[3924:10a31] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds((null))>: none (role: None) (endowments: (null))
+2026-12-19 09:05:28.313 Df runningboardd[3924:10a31] [com.apple.runningboard:monitor] Calculated state for app<com.dionite.shatteredwilds((null))>: none (role: None) (endowments: (null))
+2026-12-19 09:05:28.316 Df locationd[3947:112cc] [com.apple.locationd.Core:Core] {"msg":"#dic AppMonitor received Termination", "pid":22616, "bundleId":com.dionite.shatteredwilds, "isUserKill":0}
+2026-12-19 09:05:28.316 Df locationd[3947:112cc] [com.apple.locationd.Core:Core] {"msg":"Not Posting Application State Change Notification via legacy path", "notification":Terminated, "pid":22616, "bundleId":com.dionite.shatteredwilds}
+2026-12-19 09:05:28.317 Df locationd[3947:112cc] [com.apple.locationd.Core:Core] {"msg":"RBS #dic AppMonitor received Termination", "pid":22616, "bundleId":com.dionite.shatteredwilds, "isUserKill":0}
+2026-12-19 09:05:28.317 Df locationd[3947:112cc] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor Post Application State Change Notification", "notification":Terminated, "pid":22616, "bundleId":com.dionite.shatteredwilds}

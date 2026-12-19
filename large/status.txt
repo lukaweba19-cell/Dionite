@@ -1,0 +1,3 @@
+booted=1 after 0s
+xcodebuild attempt=1 exit=0 elapsed=270s
+app_data=/Users/runner/Library/Developer/CoreSimulator/Devices/B456754A-4A54-4B78-A495-24ACD1F48ACD/data/Containers/Data/Application/4A82473E-A561-40B1-86B3-F41C30A8D040

@@ -1,0 +1,2 @@
+Detected file type 'PNG' from extension
+Wrote screenshot to: build/ios-simulator/evidence/large/screenshots/08-hero-attack.png

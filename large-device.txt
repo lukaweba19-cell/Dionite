@@ -1,0 +1,3 @@
+udid=B456754A-4A54-4B78-A495-24ACD1F48ACD
+type=com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro-Max
+label=iPhone 16 Pro Max

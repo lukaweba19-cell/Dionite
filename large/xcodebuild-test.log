@@ -1,0 +1,276 @@
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild test -project Dionite.xcodeproj -scheme Dionite -configuration Debug -destination "platform=iOS Simulator,id=B456754A-4A54-4B78-A495-24ACD1F48ACD" -derivedDataPath build/ios-simulator/DerivedData -resultBundlePath build/ios-simulator/large.xcresult -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 300 ONLY_ACTIVE_ARCH=YES GCC_OPTIMIZATION_LEVEL=0 SWIFT_OPTIMIZATION_LEVEL=-Onone SWIFT_COMPILATION_MODE=singlefile CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=-
+
+Build settings from command line:
+    CODE_SIGN_IDENTITY = -
+    CODE_SIGNING_ALLOWED = YES
+    CODE_SIGNING_REQUIRED = NO
+    GCC_OPTIMIZATION_LEVEL = 0
+    ONLY_ACTIVE_ARCH = YES
+    SWIFT_COMPILATION_MODE = singlefile
+    SWIFT_OPTIMIZATION_LEVEL = -Onone
+
+Writing result bundle at path:
+	/Users/runner/work/Dionite/Dionite/build/ios-simulator/large.xcresult
+
+note: Using codesigning identity override: -
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (2 targets)
+    Target 'DioniteUITests' in project 'Dionite'
+        ➜ Explicit dependency on target 'Dionite' in project 'Dionite'
+    Target 'Dionite' in project 'Dionite' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch x86_64 -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -x c++ -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch x86_64 -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/Dionite/Dionite/platforms/ios/Dionite/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+Build description signature: b414b642ae6da4e1280190982bf0fe17
+Build description path: /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/XCBuildData/b414b642ae6da4e1280190982bf0fe17.xcbuilddata
+ProcessProductPackaging "" /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Dionite.app-Simulated.xcent (in target 'Dionite' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    
+    Entitlements:
+    
+    {
+    "application-identifier" = "FAKETEAMID.com.dionite.shatteredwilds";
+}
+    
+    builtin-productPackagingUtility -entitlements -format xml -o /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Dionite.app-Simulated.xcent
+
+ProcessProductPackagingDER /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Dionite.app-Simulated.xcent /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Dionite.app-Simulated.xcent.der (in target 'Dionite' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    /usr/bin/derq query -f xml -i /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Dionite.app-Simulated.xcent -o /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Dionite.app-Simulated.xcent.der --raw
+
+ClangStatCache /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache
+    cd /Users/runner/work/Dionite/Dionite/Dionite.xcodeproj
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -o /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache
+
+Ld /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Dionite.debug.dylib normal (in target 'Dionite' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang++ -Xlinker -reproducible -target x86_64-apple-ios15.0-simulator -dynamiclib -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -O0 -L/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator -F/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator -filelist /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Objects-normal/x86_64/Dionite.LinkFileList -install_name @rpath/Dionite.debug.dylib -Xlinker -rpath -Xlinker @executable_path/Frameworks -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Objects-normal/x86_64/Dionite_lto.o -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Objects-normal/x86_64/Dionite_dependency_info.dat -stdlib\=libc++ -fobjc-link-runtime -L/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Objects-normal/x86_64/Dionite.swiftmodule -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -Xlinker -no_adhoc_codesign -o /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Dionite.debug.dylib
+
+ConstructStubExecutorLinkFileList /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Dionite-ExecutorLinkFileList-normal-x86_64.txt (in target 'Dionite' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    construct-stub-executor-link-file-list /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Dionite.debug.dylib /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Dionite-ExecutorLinkFileList-normal-x86_64.txt
+note: Using stub executor library with Swift entry point. (in target 'Dionite' from project 'Dionite')
+
+Ld /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Dionite normal (in target 'Dionite' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang++ -Xlinker -reproducible -target x86_64-apple-ios15.0-simulator -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -O0 -L/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator -F/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Dionite-DebugDylibPath-normal-x86_64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Dionite-DebugDylibInstallName-normal-x86_64.txt -Xlinker -filelist -Xlinker /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Dionite-ExecutorLinkFileList-normal-x86_64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Dionite.app-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Dionite.app-Simulated.xcent.der /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Dionite.debug.dylib -Xlinker -no_adhoc_codesign -o /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Dionite
+
+CompileAssetCatalogVariant thinned /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app /Users/runner/work/Dionite/Dionite/platforms/ios/Dionite/Assets.xcassets (in target 'Dionite' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool /Users/runner/work/Dionite/Dionite/platforms/ios/Dionite/Assets.xcassets --compile /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/assetcatalog_dependencies_thinned --output-partial-info-plist /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --filter-for-thinning-device-configuration iPhone17,2 --filter-for-device-os-version 18.5 --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 15.0 --platform iphonesimulator
+/* com.apple.actool.compilation-results */
+/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/assetcatalog_generated_info.plist_thinned
+/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/assetcatalog_output/thinned/AppIcon60x60@2x.png
+/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/assetcatalog_output/thinned/AppIcon76x76@2x~ipad.png
+/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/assetcatalog_output/thinned/Assets.car
+
+
+LinkAssetCatalog /Users/runner/work/Dionite/Dionite/platforms/ios/Dionite/Assets.xcassets (in target 'Dionite' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    builtin-linkAssetCatalog --thinned /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/assetcatalog_output/thinned --thinned-dependencies /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/assetcatalog_generated_info.plist_thinned --unthinned /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/assetcatalog_output/unthinned --unthinned-dependencies /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/assetcatalog_generated_info.plist_unthinned --output /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app --plist-output /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/assetcatalog_generated_info.plist
+note: Emplaced /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/AppIcon60x60@2x.png (in target 'Dionite' from project 'Dionite')
+note: Emplaced /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/AppIcon76x76@2x~ipad.png (in target 'Dionite' from project 'Dionite')
+note: Emplaced /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Assets.car (in target 'Dionite' from project 'Dionite')
+
+ExtractAppIntentsMetadata (in target 'Dionite' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name Dionite --sdk-root /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk --xcode-version 16F6 --platform-family iOS --deployment-target 15.0 --bundle-identifier com.dionite.shatteredwilds --output /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app --target-triple x86_64-apple-ios15.0-simulator --binary-file /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Dionite --dependency-file /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Objects-normal/x86_64/Dionite_dependency_info.dat --stringsdata-file /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Objects-normal/x86_64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Objects-normal/x86_64/Dionite.SwiftFileList --metadata-file-list /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Dionite.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Dionite.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/Objects-normal/x86_64/Dionite.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-19 09:13:37.871 appintentsmetadataprocessor[40882:112178] Starting appintentsmetadataprocessor export
+2026-12-19 09:13:37.908 appintentsmetadataprocessor[40882:112178] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+ProcessInfoPlistFile /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Info.plist /Users/runner/work/Dionite/Dionite/platforms/ios/Dionite/Info.plist (in target 'Dionite' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    builtin-infoPlistUtility /Users/runner/work/Dionite/Dionite/platforms/ios/Dionite/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/assetcatalog_generated_info.plist -o /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Info.plist
+
+ProcessProductPackaging "" /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/DioniteUITests.xctest-Simulated.xcent (in target 'DioniteUITests' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    
+    Entitlements:
+    
+    {
+    "application-identifier" = "FAKETEAMID.com.dionite.shatteredwilds.UITests.xctrunner";
+    "keychain-access-groups" =     (
+        "FAKETEAMID.com.dionite.shatteredwilds.UITests.xctrunner"
+    );
+}
+    
+    builtin-productPackagingUtility -entitlements -format xml -o /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/DioniteUITests.xctest-Simulated.xcent
+
+ProcessProductPackagingDER /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/DioniteUITests.xctest-Simulated.xcent /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/DioniteUITests.xctest-Simulated.xcent.der (in target 'DioniteUITests' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    /usr/bin/derq query -f xml -i /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/DioniteUITests.xctest-Simulated.xcent -o /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/DioniteUITests.xctest-Simulated.xcent.der --raw
+
+CopySwiftLibs /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app (in target 'Dionite' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Dionite.debug.dylib --scan-folder /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Frameworks --scan-folder /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/PlugIns --scan-folder /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/SystemExtensions --scan-folder /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Extensions --platform iphonesimulator --toolchain /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/Dionite.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+GenerateDSYMFile /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app.dSYM /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Dionite.debug.dylib (in target 'Dionite' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/dsymutil /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Dionite.debug.dylib -o /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app.dSYM
+
+GenerateDSYMFile /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app.dSYM /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Dionite (in target 'Dionite' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/dsymutil -q /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Dionite -o /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app.dSYM
+
+CodeSign /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Dionite.debug.dylib (in target 'Dionite' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app/Dionite.debug.dylib
+
+CodeSign /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app (in target 'Dionite' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app
+
+Validate /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app (in target 'Dionite' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    builtin-validationUtility /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/Dionite.app -infoplist-subpath Info.plist
+
+Ld /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest/DioniteUITests normal (in target 'DioniteUITests' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target x86_64-apple-ios15.0-simulator -bundle -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -O0 -L/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator -L/Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator -iframework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk/Developer/Library/Frameworks -filelist /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/Objects-normal/x86_64/DioniteUITests.LinkFileList -Xlinker -rpath -Xlinker @loader_path/Frameworks -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/Objects-normal/x86_64/DioniteUITests_lto.o -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/Objects-normal/x86_64/DioniteUITests_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/Objects-normal/x86_64/DioniteUITests.swiftmodule -framework XCTest -lXCTestSwiftSupport -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/DioniteUITests.xctest-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/DioniteUITests.xctest-Simulated.xcent.der -Xlinker -no_adhoc_codesign -o /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest/DioniteUITests
+
+ProcessInfoPlistFile /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest/Info.plist /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/empty-DioniteUITests.plist (in target 'DioniteUITests' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    builtin-infoPlistUtility /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/empty-DioniteUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/ProductTypeInfoPlistAdditions.plist -o /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest/Info.plist
+
+ExtractAppIntentsMetadata (in target 'DioniteUITests' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name DioniteUITests --sdk-root /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk --xcode-version 16F6 --platform-family iOS --deployment-target 15.0 --bundle-identifier com.dionite.shatteredwilds.UITests --output /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest --target-triple x86_64-apple-ios15.0-simulator --binary-file /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest/DioniteUITests --dependency-file /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/Objects-normal/x86_64/DioniteUITests_dependency_info.dat --stringsdata-file /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/Objects-normal/x86_64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/Objects-normal/x86_64/DioniteUITests.SwiftFileList --metadata-file-list /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/DioniteUITests.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/DioniteUITests.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/Objects-normal/x86_64/DioniteUITests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-19 09:13:59.974 appintentsmetadataprocessor[41677:114366] Starting appintentsmetadataprocessor export
+2026-12-19 09:13:59.978 appintentsmetadataprocessor[41677:114366] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CopySwiftLibs /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest (in target 'DioniteUITests' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest/DioniteUITests --scan-folder /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest/Frameworks --scan-folder /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest/PlugIns --scan-folder /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest/SystemExtensions --scan-folder /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest/Extensions --platform iphonesimulator --toolchain /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Intermediates.noindex/Dionite.build/Debug-iphonesimulator/DioniteUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+GenerateDSYMFile /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest.dSYM /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest/DioniteUITests (in target 'DioniteUITests' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/dsymutil /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest/DioniteUITests -o /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest.dSYM
+
+CodeSign /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest (in target 'DioniteUITests' from project 'Dionite')
+    cd /Users/runner/work/Dionite/Dionite
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/Dionite/Dionite/build/ios-simulator/DerivedData/Build/Products/Debug-iphonesimulator/DioniteUITests-Runner.app/PlugIns/DioniteUITests.xctest
+
+2026-12-19 09:14:27.432309+0000 DioniteUITests-Runner[42726:116934] [Default] Running tests...
+2026-12-19 09:14:27.472749+0000 DioniteUITests-Runner[42726:117427] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-19 09:14:27.514588+0000 DioniteUITests-Runner[42726:117433] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-19 09:14:53.312.
+Test Suite 'DioniteUITests.xctest' started at 2026-12-19 09:14:53.314.
+Test Suite 'ClassSelectUITests' started at 2026-12-19 09:14:53.315.
+Test Case '-[DioniteUITests.ClassSelectUITests testOfflineClassSelectBootsGame]' started.
+    t =     0.00s Start Test at 2026-12-19 09:14:53.318
+    t =    16.55s Set Up
+    t =    16.57s Open com.dionite.shatteredwilds
+    t =    16.57s     Launch com.dionite.shatteredwilds
+    t =    26.12s         Interface orientation changed to Landscape Right
+    t =    26.14s         Setting up automation session
+    t =    32.59s         Wait for com.dionite.shatteredwilds to idle
+    t =    53.76s Waiting 60.0s for Button (First Match) to exist
+    t =    54.79s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    54.79s         Checking existence of `Button (First Match)`
+    t =    55.57s Added attachment named '01-auth'
+    t =    55.58s Tap Button (First Match)
+    t =    55.58s     Wait for com.dionite.shatteredwilds to idle
+    t =    55.58s     Find the Button (First Match)
+    t =    55.79s     Check for interrupting elements affecting "PLAY OFFLINE" Button
+    t =    55.91s     Synthesize event
+    t =    56.42s     Wait for com.dionite.shatteredwilds to idle
+    t =    57.43s Waiting 60.0s for "class-card-0" Any to exist
+    t =    58.49s     Checking `Expect predicate `existsNoRetry == 1` for object "class-card-0" Any`
+    t =    58.49s         Checking existence of `"class-card-0" Any`
+    t =    59.73s Added attachment named '02-class-top'
+    t =    59.81s Checking existence of `"class-card-0" Any`
+    t =    59.98s Checking existence of `"class-card-1" Any`
+    t =    60.13s Checking existence of `"class-card-2" Any`
+    t =    60.26s Checking existence of `"class-card-3" Any`
+    t =    60.39s Checking existence of `"class-card-4" Any`
+    t =    60.51s Checking existence of `"class-card-5" Any`
+    t =    60.66s Checking existence of `"class-card-6" Any`
+    t =    60.77s Checking existence of `"class-card-7" Any`
+    t =    60.86s Checking existence of `"class-card-8" Any`
+    t =    60.98s Checking existence of `"class-card-9" Any`
+    t =    61.10s Checking existence of `"class-card-10" Any`
+    t =    61.26s Checking existence of `"class-card-11" Any`
+    t =    61.36s Checking existence of `"class-select-scroll" ScrollView`
+    t =    61.45s Find the "class-select-scroll" ScrollView
+    t =    61.55s Find the "class-card-0" Any
+    t =    61.70s Find the "class-card-11" Any
+    t =    61.82s Find the "class-card-11" Button
+DIAG grid: scroll=(0.0, 0.0, 956.0, 440.0) first=(76.0, 59.0, 195.0, 92.0) last=(685.0, 259.0, 195.0, 92.0) lastHittable=true
+    t =    61.94s Find the "class-card-11" Button
+    t =    62.05s Find the "class-select-scroll" ScrollView
+    t =    62.32s Added attachment named '03-class-bottom'
+    t =    62.33s Find the "class-card-11" Button
+    t =    62.42s Find the "class-select-scroll" ScrollView
+    t =    62.50s Find the "class-card-11" Button
+    t =    62.59s Find the "class-card-11" Button
+DIAG before tap: gestures=0 last=(685.0, 259.0, 195.0, 92.0) visible=true hittable=true
+    t =    62.71s Find the "class-card-11" Button
+    t =    62.82s Tap "class-card-11" Button
+    t =    62.82s     Wait for com.dionite.shatteredwilds to idle
+    t =    62.83s     Find the "class-card-11" Button
+    t =    62.92s     Check for interrupting elements affecting "class-card-11" Button
+    t =    63.01s     Synthesize event
+    t =    63.34s     Wait for com.dionite.shatteredwilds to idle
+    t =    66.96s Waiting 60.0s for "FIRE" Button to exist
+    t =    68.03s     Checking `Expect predicate `existsNoRetry == 1` for object "FIRE" Button`
+    t =    68.03s         Checking existence of `"FIRE" Button`
+    t =    72.74s Checking existence of `"FIRE" Button`
+    t =    73.94s Added attachment named '04-gameplay'
+    t =    73.99s Pressing Home button
+    t =    74.32s     Interface orientation changed to Portrait
+    t =    76.49s Tear Down
+Test Case '-[DioniteUITests.ClassSelectUITests testOfflineClassSelectBootsGame]' passed (77.858 seconds).
+Test Suite 'ClassSelectUITests' passed at 2026-12-19 09:16:11.174.
+	 Executed 1 test, with 0 failures (0 unexpected) in 77.858 (77.859) seconds
+Test Suite 'DioniteUITests.xctest' passed at 2026-12-19 09:16:11.175.
+	 Executed 1 test, with 0 failures (0 unexpected) in 77.858 (77.861) seconds
+Test Suite 'All tests' passed at 2026-12-19 09:16:11.176.
+	 Executed 1 test, with 0 failures (0 unexpected) in 77.858 (77.864) seconds
+2026-12-19 09:16:11.797 xcodebuild[34749:97636] [MT] IDETestOperationsObserverDebug: 131.217 elapsed -- Testing started completed.
+2026-12-19 09:16:11.797 xcodebuild[34749:97636] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-19 09:16:11.797 xcodebuild[34749:97636] [MT] IDETestOperationsObserverDebug: 131.217 sec, +131.217 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/Dionite/Dionite/build/ios-simulator/large.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

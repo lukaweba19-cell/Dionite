@@ -1,0 +1,21 @@
+OK log: App launched
+OK log: Showing class select
+OK log: Class select layout
+OK log: Class selected: id=11
+OK log: dionite_boot OK
+OK log: Boot OK; starting simulation
+OK log: First tick OK
+OK log: First audio pump OK
+OK log: First frame snapshot OK
+OK log: First Metal encode OK
+OK log: HUD update OK
+OK log: First HUD refresh complete
+OK log: App entered background; saving
+OK crash.log has no crash marker
+OK log: small phone class grid scrolled
+OK save JSON: version=6 classId=11 region=0 level=1 playSeconds=14.63 keys=52
+OK screenshot: 01-auth.png (105804 bytes)
+OK screenshot: 02-class-top.png (150809 bytes)
+OK screenshot: 03-class-bottom.png (140745 bytes)
+OK screenshot: 04-gameplay.png (1278175 bytes)
+OK app Info.plist file-sharing keys

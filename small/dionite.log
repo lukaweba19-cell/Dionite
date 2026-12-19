@@ -1,0 +1,33 @@
+2026-12-19 09:04:27.113 [INFO] ===== Dionite 1.0.0 (3) | iOS 18.5 | iPhone =====
+2026-12-19 09:04:27.124 [INFO] Documents: /Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Data/Application/81FB0638-5DCF-41EA-A0B0-C125A17CCC3A/Documents
+2026-12-19 09:04:27.126 [INFO] Log file: /Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Data/Application/81FB0638-5DCF-41EA-A0B0-C125A17CCC3A/Documents/Logs/dionite.log
+2026-12-19 09:04:27.142 [INFO] App launched
+2026-12-19 09:04:31.586 [INFO] GameRenderer ready
+2026-12-19 09:04:31.916 [INFO] beginSession signedIn=false offline=false saveDir=/Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Data/Application/81FB0638-5DCF-41EA-A0B0-C125A17CCC3A/Documents/ saveExists=false
+2026-12-19 09:04:31.918 [INFO] Showing auth
+2026-12-19 09:04:32.769 [INFO] App became active
+2026-12-19 09:04:36.512 [INFO] continueWithLocalSave hasSave=false
+2026-12-19 09:04:36.517 [INFO] Showing class select
+2026-12-19 09:04:36.540 [INFO] Class select layout 667x375 cols=3 rows=4 content=461
+2026-12-19 09:04:45.783 [INFO] Class select scroll y=11.5 content=461.0 visible=375.0
+2026-12-19 09:04:45.821 [INFO] Class select scroll y=38.0 content=461.0 visible=375.0
+2026-12-19 09:04:45.868 [INFO] Class select scroll y=66.0 content=461.0 visible=375.0
+2026-12-19 09:04:45.941 [INFO] Class select scroll y=90.5 content=461.0 visible=375.0
+2026-12-19 09:04:46.016 [INFO] Class select scroll y=113.5 content=461.0 visible=375.0
+2026-12-19 09:04:46.366 [INFO] Class select scroll y=93.5 content=461.0 visible=375.0
+2026-12-19 09:04:53.569 [INFO] Class card tapped: id=11
+2026-12-19 09:04:53.571 [INFO] Class selected: id=11
+2026-12-19 09:04:53.574 [INFO] Booting classId=11 hasSave=false drawable=1334x750
+2026-12-19 09:04:53.575 [INFO] dionite_boot class=11 hasSave=false seed=0 slot=0 size=1334x750 saveDir=/Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Data/Application/81FB0638-5DCF-41EA-A0B0-C125A17CCC3A/Documents/ contentDir=/Users/runner/Library/Developer/CoreSimulator/Devices/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/data/Containers/Bundle/Application/ED5CED74-BFC4-44E3-80B4-215B4435E8AA/Dionite.app/assets/data
+2026-12-19 09:04:56.179 [INFO] dionite_boot OK
+2026-12-19 09:04:56.180 [INFO] Boot OK; starting simulation
+2026-12-19 09:04:56.185 [INFO] First tick OK playSeconds=0.0 error=
+2026-12-19 09:05:00.412 [INFO] First audio pump OK
+2026-12-19 09:05:00.419 [INFO] First frame snapshot OK opaque=10849 translucent=644 additive=50
+2026-12-19 09:05:00.421 [INFO] First draw: requesting drawable (bounds 667.0x375.0 drawable 1334.0x750.0)
+2026-12-19 09:05:00.657 [INFO] First Metal encode OK
+2026-12-19 09:05:04.238 [INFO] HUD update OK
+2026-12-19 09:05:04.240 [INFO] Event pop OK count=3
+2026-12-19 09:05:04.244 [INFO] First HUD refresh complete
+2026-12-19 09:05:22.824 [INFO] App resigning active
+2026-12-19 09:05:24.562 [INFO] App entered background; saving

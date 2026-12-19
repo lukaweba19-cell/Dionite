@@ -1,0 +1,2 @@
+Detected file type 'PNG' from extension
+Wrote screenshot to: build/ios-simulator/evidence/large/screenshots/11-boar-bite.png

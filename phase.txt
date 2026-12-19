@@ -1,0 +1,20 @@
+08:54:01 1797670441 generating project
+08:54:03 1797670443 xcodegen done
+08:54:11 1797670451 small: waiting for boot
+08:54:46 1797670486 small: boot poll finished (booted=1, 0s)
+08:56:32 1797670592 small: xcodebuild test starting (attempt 1/3)
+09:05:39 1797671139 small: xcodebuild exit=0 after 450s (attempt 1)
+09:07:21 1797671241 small: done
+09:07:29 1797671249 large: waiting for boot
+09:08:06 1797671286 large: boot poll finished (booted=1, 0s)
+09:09:59 1797671399 large: xcodebuild test starting (attempt 1/3)
+09:16:18 1797671778 large: xcodebuild exit=0 after 270s (attempt 1)
+09:17:01 1797671821 large: model preview hero captured after 6s
+09:17:31 1797671851 large: model preview boar captured after 4s
+09:18:09 1797671889 large: model preview hero_walk captured after 6s
+09:18:48 1797671928 large: model preview hero_attack captured after 4s
+09:19:27 1797671967 large: model preview hero_cast captured after 6s
+09:20:11 1797672011 large: model preview boar_walk captured after 4s
+09:20:55 1797672055 large: model preview boar_bite captured after 6s
+09:22:07 1797672127 large: done
+09:22:15 1797672135 all profiles finished (fail=0)

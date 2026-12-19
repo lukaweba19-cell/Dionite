@@ -1,0 +1,13 @@
+/Users/runner/Library/Logs/DiagnosticReports/TypeToSiriWidgetExtension-2026-12-19-090540.ips
+/Users/runner/Library/Logs/DiagnosticReports/TypeToSiriWidgetExtension-2026-12-19-090545.ips
+/Users/runner/Library/Logs/DiagnosticReports/TypeToSiriWidgetExtension-2026-12-19-090111.ips
+/Users/runner/Library/Logs/CoreSimulator/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/asl/2026.12.19.G80.asl
+/Users/runner/Library/Logs/CoreSimulator/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/asl/Logs/aslmanager.20261219T085936+00
+/Users/runner/Library/Logs/CoreSimulator/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/asl/BB.2027.12.31.G80.asl
+/Users/runner/Library/Logs/CoreSimulator/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/asl/StoreData
+/Users/runner/Library/Logs/CoreSimulator/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/com.apple.itunesstored/itunesstored.log
+/Users/runner/Library/Logs/CoreSimulator/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/AppConduit/AppConduit.log.0
+/Users/runner/Library/Logs/CoreSimulator/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/system.log
+/Users/runner/Library/Logs/CoreSimulator/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/MobileInstallation/mobile_installation.log.0
+/Users/runner/Library/Logs/CoreSimulator/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/com.apple.assetsd/PhotosSearch.aapbz
+/Users/runner/Library/Logs/CoreSimulator/73BCBBCA-3BD9-453F-BEE1-F065638E54C6/com.apple.assetsd/PhotosUpgrade.aapbz
