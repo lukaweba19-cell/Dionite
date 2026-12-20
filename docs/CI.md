@@ -29,12 +29,19 @@ Artifacts: `build/bench/core.json`, `build/bench/api.json` (benchmark), and
 The `iOS IPA` workflow (`.github/workflows/ios-ipa.yml`) runs `sh scripts/ci/ios.sh`
 on a `macos-15-intel` runner: it downloads the official XcodeGen 2.49.1 and
 SwiftLint 0.65.1 release archives, generates `Dionite.xcodeproj`, builds the
-unsigned Release device app (`CODE_SIGNING_ALLOWED=NO`), checks that the app
-bundle contains `assets/data/manifest.json`, the executable, the compiled
-`Assets.car`, `CFBundleIconName=AppIcon`, `UIFileSharingEnabled` and
-`LSSupportsOpeningDocumentsInPlace` in `Info.plist`, packages
-`dist/Dionite.ipa`, uploads it as the `Dionite-ipa` artifact, verifies the zip
-listing, and runs `swiftlint lint --strict`. The two file-sharing keys make the
+Release device app with Xcode signing disabled (`CODE_SIGNING_ALLOWED=NO`),
+checks that the app bundle contains `assets/data/manifest.json`, the executable,
+the compiled `Assets.car`, `CFBundleIconName=AppIcon`, `UIFileSharingEnabled` and
+`LSSupportsOpeningDocumentsInPlace` in `Info.plist`, then ad-hoc signs the app
+with `codesign --force --sign -` so the executable and `CodeResources` carry a
+real signature without any certificate or team. It packages `dist/Dionite.ipa`
+with no macOS metadata, verifies the archive, the ad-hoc signature
+(`Signature=adhoc`) and the arm64 executable, uploads it as the `Dionite-ipa`
+artifact, publishes it on the `latest-ipa` GitHub release for direct download
+(https://github.com/lukaweba19-cell/Dionite/releases/download/latest-ipa/Dionite.ipa),
+and runs `swiftlint lint --strict`. `CFBundleVersion` is 4 and
+`CFBundleShortVersionString` is 1.0.1. The `Dionite-symbols` artifact holds the
+dSYM separately. The two file-sharing keys make the
 app's `Documents` folder appear under Files → On My iPhone → Dionite, which is
 where the offline save (`dionite_save_slot_0.json`) and the on-device logs
 (`Logs/dionite.log`, `Logs/dionite.previous.log`, `Logs/crash.log`) live. Compiler diagnostics are posted as

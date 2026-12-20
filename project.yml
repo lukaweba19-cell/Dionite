@@ -5,8 +5,8 @@
 #
 # The target compiles every C++ translation unit under src/ (except the
 # platform shims, which own a `main()`), the Swift/Metal host under
-# platforms/ios/Dionite, and bundles assets/. Signing is disabled so CI can
-# produce an unsigned .ipa without any certificates.
+# platforms/ios/Dionite, and bundles assets/. Xcode signing is disabled; CI
+# ad-hoc signs the built app and packages the .ipa without any certificates.
 # ============================================================================
 name: Dionite
 
@@ -64,8 +64,8 @@ targets:
         PRODUCT_NAME: Dionite
         PRODUCT_BUNDLE_IDENTIFIER: com.dionite.shatteredwilds
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "1.0.0"
-        CURRENT_PROJECT_VERSION: "3"
+        MARKETING_VERSION: "1.0.1"
+        CURRENT_PROJECT_VERSION: "4"
         INFOPLIST_FILE: platforms/ios/Dionite/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         SWIFT_OBJC_BRIDGING_HEADER: platforms/ios/Dionite/Dionite-Bridging-Header.h

@@ -1,11 +1,12 @@
 #!/usr/bin/env sh
 # ============================================================================
-# Dionite — build an unsigned .ipa with no certificates or provisioning.
+# Dionite — build a .ipa with no certificates or provisioning.
 #
 # Generates the Xcode project with XcodeGen (unless SKIP_GENERATE=1, used when
 # CI has already generated and validated it), builds for device, checks the app
-# bundle contents, and packages the .app into dist/Dionite.ipa with a Payload/
-# folder.
+# bundle contents, ad-hoc signs the app (codesign --sign -) so the executable
+# and resources carry a real signature, and packages it into dist/Dionite.ipa
+# with a clean Payload/ folder.
 # ============================================================================
 set -eu
 cd "$(dirname "$0")/.."
@@ -80,6 +81,14 @@ if [ "$FILE_SHARING" != "true" ] || [ "$OPEN_IN_PLACE" != "true" ]; then
     exit 1
 fi
 
+# Ad-hoc sign the bundle. This needs no certificate, team or provisioning
+# profile and gives the executable an LC_CODE_SIGNATURE plus a sealed
+# _CodeSignature/CodeResources, so installers do not reject it as unsigned.
+echo "Ad-hoc signing Dionite.app..."
+xattr -cr "$APP"
+codesign --force --sign - --timestamp=none "$APP"
+codesign --verify --strict --verbose=2 "$APP"
+
 rm -rf dist/Payload dist/symbols
 mkdir -p dist/Payload dist/symbols
 cp -R "$APP" dist/Payload/
@@ -90,7 +99,18 @@ fi
 (
     cd dist
     rm -f Dionite.ipa
-    zip -qry Dionite.ipa Payload
+    # -X and COPYFILE_DISABLE keep macOS metadata out of the archive.
+    COPYFILE_DISABLE=1 zip -qryX Dionite.ipa Payload
 )
+
+# A clean IPA has one top-level Payload/ folder and no AppleDouble metadata.
+if unzip -Z1 dist/Dionite.ipa | grep -Eq '(^|/)(__MACOSX|\._)'; then
+    echo "error: IPA contains macOS metadata entries"
+    exit 1
+fi
+if unzip -Z1 dist/Dionite.ipa | grep -qv '^Payload/'; then
+    echo "error: IPA has entries outside Payload/"
+    exit 1
+fi
 
 echo "OK: $(du -h dist/Dionite.ipa | cut -f1) -> dist/Dionite.ipa"

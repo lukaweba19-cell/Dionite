@@ -2,9 +2,11 @@
 # Dionite — iOS unsigned IPA workflow.
 #
 # Runs on a GitHub-hosted macOS runner with Xcode + XcodeGen, builds the
-# Release device app with signing disabled, verifies the bundled content packs
-# are inside the .app, uploads dist/Dionite.ipa as an artifact, then runs the
-# strict SwiftLint gate over the Swift host.
+# Release device app with Xcode signing disabled, ad-hoc signs the app with
+# codesign (no certificate or provisioning profile needed), verifies the
+# bundled content packs and the signature, uploads dist/Dionite.ipa as an
+# artifact, publishes it on the latest-ipa release for direct download, then
+# runs the strict SwiftLint gate over the Swift host.
 #
 # Failure diagnostics are emitted as workflow annotations by
 # scripts/ci/xcode_diagnostics.py so compiler errors are readable from the
@@ -29,7 +31,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ios-ipa-${{ github.ref }}
@@ -86,15 +88,28 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Dionite-ipa
-          path: |
-            dist/Dionite.ipa
-            dist/symbols/**
+          path: dist/Dionite.ipa
           if-no-files-found: error
+
+      - name: Upload dSYM symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dionite-symbols
+          path: dist/symbols/**
+          if-no-files-found: ignore
 
       - name: Verify packaged IPA
         run: |
           set -eu
           test -f dist/Dionite.ipa
+          if unzip -Z1 dist/Dionite.ipa | grep -Eq '(^|/)(__MACOSX|\._)'; then
+            echo 'error: IPA contains macOS metadata entries'
+            exit 1
+          fi
+          if unzip -Z1 dist/Dionite.ipa | grep -qv '^Payload/'; then
+            echo 'error: IPA has entries outside Payload/'
+            exit 1
+          fi
           unzip -l dist/Dionite.ipa | grep -q 'Payload/Dionite.app/Dionite'
           unzip -l dist/Dionite.ipa | grep -q 'Payload/Dionite.app/assets/data/manifest.json'
           unzip -l dist/Dionite.ipa | grep -q 'Payload/Dionite.app/assets/models/manifest.json'
@@ -103,8 +118,37 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' dist/ipa-info.plist | grep -qx 'AppIcon'
           /usr/libexec/PlistBuddy -c 'Print :UIFileSharingEnabled' dist/ipa-info.plist | grep -qx 'true'
           /usr/libexec/PlistBuddy -c 'Print :LSSupportsOpeningDocumentsInPlace' dist/ipa-info.plist | grep -qx 'true'
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' dist/ipa-info.plist | grep -qx '4'
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' dist/ipa-info.plist | grep -qx '1.0.1'
+          rm -rf build/ipa-verify
+          mkdir -p build/ipa-verify
+          unzip -q dist/Dionite.ipa -d build/ipa-verify
+          APP=build/ipa-verify/Payload/Dionite.app
+          test -f "$APP/_CodeSignature/CodeResources"
+          codesign --verify --strict --verbose=2 "$APP"
+          codesign -dvv "$APP" 2> dist/codesign.txt
+          cat dist/codesign.txt
+          grep -q '^Signature=adhoc' dist/codesign.txt
+          grep -q '^Identifier=com.dionite.shatteredwilds' dist/codesign.txt
+          lipo -archs "$APP/Dionite" | tee dist/ipa-archs.txt
+          grep -q 'arm64' dist/ipa-archs.txt
           unzip -l dist/Dionite.ipa | tee dist/ipa-listing.txt | tail -25
           ls -lh dist/Dionite.ipa
+
+      - name: Publish Dionite.ipa release asset
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          if ! gh release view latest-ipa >/dev/null 2>&1; then
+            gh release create latest-ipa \
+              --target "$GITHUB_SHA" \
+              --title "Latest Dionite IPA" \
+              --notes "Direct download of the newest build from main. The app is ad-hoc signed; re-sign it with your own certificate to install."
+          fi
+          gh release upload latest-ipa dist/Dionite.ipa --clobber
+          echo "Download: https://github.com/${GITHUB_REPOSITORY}/releases/download/latest-ipa/Dionite.ipa"
 
       - name: SwiftLint (strict)
         run: |
