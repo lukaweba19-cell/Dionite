@@ -1,0 +1,4 @@
+/Library/Logs/DiagnosticReports exists
+/Users/runner/Library/Logs/DiagnosticReports exists
+/Users/runner/Library/Developer/CoreSimulator/Devices/5FEB8F4A-59EE-40C1-A63B-F553436094F0/data/Library/Logs/CrashReporter exists
+/Users/runner/Library/Logs/CoreSimulator/5FEB8F4A-59EE-40C1-A63B-F553436094F0 exists

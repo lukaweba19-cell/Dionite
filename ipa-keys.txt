@@ -1,0 +1,4 @@
+CFBundleIconName=AppIcon
+UIFileSharingEnabled=true
+LSSupportsOpeningDocumentsInPlace=true
+CFBundleVersion=4

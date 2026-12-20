@@ -1,0 +1,3 @@
+./dionite_save_slot_0.json
+./Logs/crash.log
+./Logs/dionite.log

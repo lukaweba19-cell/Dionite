@@ -1,0 +1,3 @@
+UIFileSharingEnabled=true
+LSSupportsOpeningDocumentsInPlace=true
+CFBundleVersion=4

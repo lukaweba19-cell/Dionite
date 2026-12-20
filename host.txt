@@ -1,0 +1,1 @@
+Darwin sat12-jr307-d7dffc2a-a692-4b35-84e7-aa21a6deff53-5AA8B7C5027B.local 24.6.0 Darwin Kernel Version 24.6.0: Sun Oct 11 23:36:58 PDT 2026; root:xnu-11417.140.69.713.47~2/RELEASE_X86_64 x86_64

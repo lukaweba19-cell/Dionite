@@ -1,0 +1,27 @@
+2026-12-20 12:40:56.720 [INFO] ===== Dionite 1.0.1 (4) | iOS 18.5 | iPhone =====
+2026-12-20 12:40:56.730 [INFO] Documents: /Users/runner/Library/Developer/CoreSimulator/Devices/0D144B1B-FC26-4965-9E3B-79400BF84EE5/data/Containers/Data/Application/7CC0703F-8F42-4EAF-BF41-8C94ED099254/Documents
+2026-12-20 12:40:56.770 [INFO] Log file: /Users/runner/Library/Developer/CoreSimulator/Devices/0D144B1B-FC26-4965-9E3B-79400BF84EE5/data/Containers/Data/Application/7CC0703F-8F42-4EAF-BF41-8C94ED099254/Documents/Logs/dionite.log
+2026-12-20 12:40:56.771 [INFO] App launched
+2026-12-20 12:41:00.826 [INFO] GameRenderer ready
+2026-12-20 12:41:01.246 [INFO] beginSession signedIn=false offline=false saveDir=/Users/runner/Library/Developer/CoreSimulator/Devices/0D144B1B-FC26-4965-9E3B-79400BF84EE5/data/Containers/Data/Application/7CC0703F-8F42-4EAF-BF41-8C94ED099254/Documents/ saveExists=false
+2026-12-20 12:41:01.247 [INFO] Showing auth
+2026-12-20 12:41:02.162 [INFO] App became active
+2026-12-20 12:41:05.699 [INFO] continueWithLocalSave hasSave=false
+2026-12-20 12:41:05.702 [INFO] Showing class select
+2026-12-20 12:41:05.718 [INFO] Class select layout 956x440 cols=4 rows=3 content=380
+2026-12-20 12:41:13.446 [INFO] Class card tapped: id=11
+2026-12-20 12:41:13.497 [INFO] Class selected: id=11
+2026-12-20 12:41:13.500 [INFO] Booting classId=11 hasSave=false drawable=2868x1320
+2026-12-20 12:41:13.516 [INFO] dionite_boot class=11 hasSave=false seed=0 slot=0 size=2868x1320 saveDir=/Users/runner/Library/Developer/CoreSimulator/Devices/0D144B1B-FC26-4965-9E3B-79400BF84EE5/data/Containers/Data/Application/7CC0703F-8F42-4EAF-BF41-8C94ED099254/Documents/ contentDir=/Users/runner/Library/Developer/CoreSimulator/Devices/0D144B1B-FC26-4965-9E3B-79400BF84EE5/data/Containers/Bundle/Application/4B88531E-1F32-45E9-A0A8-2E46D662D7A4/Dionite.app/assets/data
+2026-12-20 12:41:14.900 [INFO] dionite_boot OK
+2026-12-20 12:41:14.903 [INFO] Boot OK; starting simulation
+2026-12-20 12:41:14.910 [INFO] First tick OK playSeconds=0.0 error=
+2026-12-20 12:41:15.112 [INFO] First audio pump OK
+2026-12-20 12:41:15.116 [INFO] First frame snapshot OK opaque=11148 translucent=728 additive=50
+2026-12-20 12:41:15.117 [INFO] First draw: requesting drawable (bounds 956.0x440.0 drawable 2868.0x1320.0)
+2026-12-20 12:41:15.396 [INFO] First Metal encode OK
+2026-12-20 12:41:15.406 [INFO] HUD update OK
+2026-12-20 12:41:15.411 [INFO] Event pop OK count=3
+2026-12-20 12:41:15.418 [INFO] First HUD refresh complete
+2026-12-20 12:41:22.349 [INFO] App resigning active
+2026-12-20 12:41:23.436 [INFO] App entered background; saving

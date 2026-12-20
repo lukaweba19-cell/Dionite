@@ -1,0 +1,44 @@
+OK log: App launched
+OK log: Showing class select
+OK log: Class select layout
+OK log: Class selected: id=11
+OK log: dionite_boot OK
+OK log: Boot OK; starting simulation
+OK log: First tick OK
+OK log: First audio pump OK
+OK log: First frame snapshot OK
+OK log: First Metal encode OK
+OK log: HUD update OK
+OK log: First HUD refresh complete
+OK log: App entered background; saving
+OK crash.log has no crash marker
+OK save JSON: version=6 classId=11 region=0 level=1 playSeconds=4.6 keys=52
+OK screenshot: 01-auth.png (201059 bytes)
+OK screenshot: 02-class-top.png (315764 bytes)
+OK screenshot: 03-class-bottom.png (315764 bytes)
+OK screenshot: 04-gameplay.png (4788364 bytes)
+OK screenshot: 05-hero-closeup.png (5257052 bytes)
+OK log: model preview hero active
+OK screenshot: 06-boar-closeup.png (4778550 bytes)
+OK log: model preview boar active
+OK screenshot: 07-hero-walk.png (5471429 bytes)
+OK log: model preview hero_walk active
+OK log: model preview hero_walk mid-motion pose simulated
+2026-12-20 12:43:16.837 [INFO] Model preview pose: hero_walk walkBlend=1.00 stride=-1.00 attack=0.00 cast=0.00 hop=0.000 lunge=0.00 moved=2.56 dist=0.00
+OK screenshot: 08-hero-attack.png (5876356 bytes)
+OK log: model preview hero_attack active
+OK log: model preview hero_attack mid-motion pose simulated
+2026-12-20 12:43:51.563 [INFO] Model preview pose: hero_attack walkBlend=0.00 stride=+0.00 attack=1.00 cast=0.00 hop=0.000 lunge=0.00 moved=0.00 dist=0.00
+OK screenshot: 09-hero-cast.png (5687572 bytes)
+OK log: model preview hero_cast active
+OK log: model preview hero_cast mid-motion pose simulated
+2026-12-20 12:44:23.466 [INFO] Model preview pose: hero_cast walkBlend=0.00 stride=+0.00 attack=0.00 cast=1.00 hop=0.000 lunge=0.00 moved=0.00 dist=0.00
+OK screenshot: 10-boar-walk.png (5588427 bytes)
+OK log: model preview boar_walk active
+OK log: model preview boar_walk mid-motion pose simulated
+2026-12-20 12:45:02.390 [INFO] Model preview pose: boar_walk walkBlend=1.00 stride=+0.95 attack=0.00 cast=0.00 hop=0.043 lunge=0.00 moved=2.03 dist=2.87
+OK screenshot: 11-boar-bite.png (5690784 bytes)
+OK log: model preview boar_bite active
+OK log: model preview boar_bite mid-motion pose simulated
+2026-12-20 12:45:36.613 [INFO] Model preview pose: boar_bite walkBlend=0.00 stride=+0.00 attack=1.00 cast=0.00 hop=0.222 lunge=0.45 moved=0.00 dist=1.90
+OK app Info.plist file-sharing keys

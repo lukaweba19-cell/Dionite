@@ -1,0 +1,94 @@
+2026-12-20 12:34:08.572528+0000 DioniteUITests-Runner[25040:69485] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-20 12:34:17.785.
+Test Suite 'DioniteUITests.xctest' started at 2026-12-20 12:34:17.786.
+Test Suite 'ClassSelectUITests' started at 2026-12-20 12:34:17.786.
+Test Case '-[DioniteUITests.ClassSelectUITests testOfflineClassSelectBootsGame]' started.
+    t =     0.00s Start Test at 2026-12-20 12:34:17.788
+    t =     0.57s Set Up
+    t =     0.58s Open com.dionite.shatteredwilds
+    t =     0.58s     Launch com.dionite.shatteredwilds
+    t =     3.07s         Setting up automation session
+    t =     3.20s             Interface orientation changed to Landscape Right
+    t =     5.19s         Wait for com.dionite.shatteredwilds to idle
+    t =    10.45s Waiting 60.0s for Button (First Match) to exist
+    t =    11.50s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    11.50s         Checking existence of `Button (First Match)`
+    t =    11.82s Added attachment named '01-auth'
+    t =    11.82s Tap Button (First Match)
+    t =    11.82s     Wait for com.dionite.shatteredwilds to idle
+    t =    11.83s     Find the Button (First Match)
+    t =    11.99s     Check for interrupting elements affecting "PLAY OFFLINE" Button
+    t =    12.10s     Synthesize event
+    t =    12.54s     Wait for com.dionite.shatteredwilds to idle
+    t =    13.52s Waiting 60.0s for "class-card-0" Any to exist
+    t =    14.58s     Checking `Expect predicate `existsNoRetry == 1` for object "class-card-0" Any`
+    t =    14.58s         Checking existence of `"class-card-0" Any`
+    t =    15.54s Added attachment named '02-class-top'
+    t =    15.55s Checking existence of `"class-card-0" Any`
+    t =    15.63s Checking existence of `"class-card-1" Any`
+    t =    15.72s Checking existence of `"class-card-2" Any`
+    t =    15.80s Checking existence of `"class-card-3" Any`
+    t =    15.88s Checking existence of `"class-card-4" Any`
+    t =    15.96s Checking existence of `"class-card-5" Any`
+    t =    16.04s Checking existence of `"class-card-6" Any`
+    t =    16.12s Checking existence of `"class-card-7" Any`
+    t =    16.20s Checking existence of `"class-card-8" Any`
+    t =    16.28s Checking existence of `"class-card-9" Any`
+    t =    16.37s Checking existence of `"class-card-10" Any`
+    t =    16.45s Checking existence of `"class-card-11" Any`
+    t =    16.53s Checking existence of `"class-select-scroll" ScrollView`
+    t =    16.62s Find the "class-select-scroll" ScrollView
+    t =    16.71s Find the "class-card-0" Any
+    t =    16.80s Find the "class-card-11" Any
+    t =    16.92s Find the "class-card-11" Button
+DIAG grid: scroll=(0.0, 0.0, 667.0, 375.0) first=(20.0, 59.0, 203.0, 92.0) last=(442.0, 359.0, 203.0, 92.0) lastHittable=true
+    t =    17.04s Find the "class-card-11" Button
+    t =    17.13s Find the "class-select-scroll" ScrollView
+    t =    17.23s Press "class-select-scroll" ScrollView[0.50, 0.72] for 0.1 seconds, then drag to "class-select-scroll" ScrollView[0.50, 0.25] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    17.23s     Wait for com.dionite.shatteredwilds to idle
+    t =    17.24s     Find the "class-select-scroll" ScrollView
+    t =    17.31s     Check for interrupting elements affecting "class-select-scroll" ScrollView
+    t =    17.39s     Synthesize event
+    t =    17.39s         Find the "class-select-scroll" ScrollView
+    t =    17.48s         Find the "class-select-scroll" ScrollView
+    t =    17.58s         Find the "class-select-scroll" ScrollView
+    t =    17.68s         Find the "class-select-scroll" ScrollView
+    t =    17.85s         Find the "class-select-scroll" ScrollView
+    t =    18.71s     Wait for com.dionite.shatteredwilds to idle
+    t =    20.17s Find the "class-card-11" Button
+    t =    20.36s Find the "class-card-11" Button
+    t =    20.49s Find the "class-select-scroll" ScrollView
+    t =    20.58s Find the "class-card-11" Button
+DIAG after gesture 1: last=(442.0, 273.0, 203.0, 92.0) visible=true lastHittable=true
+    t =    21.75s Added attachment named '02b-class-mid'
+    t =    21.76s Find the "class-card-11" Button
+    t =    21.89s Find the "class-select-scroll" ScrollView
+    t =    22.09s Added attachment named '03-class-bottom'
+    t =    22.10s Find the "class-card-11" Button
+    t =    22.21s Find the "class-select-scroll" ScrollView
+    t =    22.31s Find the "class-card-11" Button
+    t =    22.48s Find the "class-card-11" Button
+DIAG before tap: gestures=1 last=(442.0, 273.0, 203.0, 92.0) visible=true hittable=true
+    t =    22.62s Find the "class-card-11" Button
+    t =    22.74s Tap "class-card-11" Button
+    t =    22.74s     Wait for com.dionite.shatteredwilds to idle
+    t =    22.75s     Find the "class-card-11" Button
+    t =    22.89s     Check for interrupting elements affecting "class-card-11" Button
+    t =    23.02s     Synthesize event
+    t =    23.34s     Wait for com.dionite.shatteredwilds to idle
+    t =    25.01s Waiting 60.0s for "FIRE" Button to exist
+    t =    26.03s     Checking `Expect predicate `existsNoRetry == 1` for object "FIRE" Button`
+    t =    26.03s         Checking existence of `"FIRE" Button`
+    t =    30.29s Checking existence of `"FIRE" Button`
+    t =    30.58s Added attachment named '04-gameplay'
+    t =    30.59s Pressing Home button
+    t =    30.92s     Interface orientation changed to Portrait
+    t =    33.06s Tear Down
+Test Case '-[DioniteUITests.ClassSelectUITests testOfflineClassSelectBootsGame]' passed (33.663 seconds).
+Test Suite 'ClassSelectUITests' passed at 2026-12-20 12:34:51.451.
+	 Executed 1 test, with 0 failures (0 unexpected) in 33.663 (33.665) seconds
+Test Suite 'DioniteUITests.xctest' passed at 2026-12-20 12:34:51.452.
+	 Executed 1 test, with 0 failures (0 unexpected) in 33.663 (33.666) seconds
+Test Suite 'All tests' passed at 2026-12-20 12:34:51.452.
+	 Executed 1 test, with 0 failures (0 unexpected) in 33.663 (33.668) seconds

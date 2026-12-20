@@ -1,0 +1,77 @@
+2026-12-20 12:40:36.261702+0000 DioniteUITests-Runner[37454:104301] [Default] Running tests...
+2026-12-20 12:40:36.301020+0000 DioniteUITests-Runner[37454:105280] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-20 12:40:36.341057+0000 DioniteUITests-Runner[37454:105280] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-20 12:40:46.422.
+Test Suite 'DioniteUITests.xctest' started at 2026-12-20 12:40:46.424.
+Test Suite 'ClassSelectUITests' started at 2026-12-20 12:40:46.425.
+Test Case '-[DioniteUITests.ClassSelectUITests testOfflineClassSelectBootsGame]' started.
+    t =     0.00s Start Test at 2026-12-20 12:40:46.427
+    t =     0.28s Set Up
+    t =     0.29s Open com.dionite.shatteredwilds
+    t =     0.29s     Launch com.dionite.shatteredwilds
+    t =     6.38s         Interface orientation changed to Landscape Right
+    t =     7.87s         Setting up automation session
+    t =    10.29s         Wait for com.dionite.shatteredwilds to idle
+    t =    16.79s Waiting 60.0s for Button (First Match) to exist
+    t =    17.84s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    17.84s         Checking existence of `Button (First Match)`
+    t =    18.45s Added attachment named '01-auth'
+    t =    18.46s Tap Button (First Match)
+    t =    18.46s     Wait for com.dionite.shatteredwilds to idle
+    t =    18.47s     Find the Button (First Match)
+    t =    18.91s     Check for interrupting elements affecting "PLAY OFFLINE" Button
+    t =    19.04s     Synthesize event
+    t =    19.49s     Wait for com.dionite.shatteredwilds to idle
+    t =    20.44s Waiting 60.0s for "class-card-0" Any to exist
+    t =    21.49s     Checking `Expect predicate `existsNoRetry == 1` for object "class-card-0" Any`
+    t =    21.49s         Checking existence of `"class-card-0" Any`
+    t =    23.89s Added attachment named '02-class-top'
+    t =    23.89s Checking existence of `"class-card-0" Any`
+    t =    23.97s Checking existence of `"class-card-1" Any`
+    t =    24.06s Checking existence of `"class-card-2" Any`
+    t =    24.14s Checking existence of `"class-card-3" Any`
+    t =    24.21s Checking existence of `"class-card-4" Any`
+    t =    24.30s Checking existence of `"class-card-5" Any`
+    t =    24.39s Checking existence of `"class-card-6" Any`
+    t =    24.48s Checking existence of `"class-card-7" Any`
+    t =    24.57s Checking existence of `"class-card-8" Any`
+    t =    24.66s Checking existence of `"class-card-9" Any`
+    t =    24.74s Checking existence of `"class-card-10" Any`
+    t =    24.85s Checking existence of `"class-card-11" Any`
+    t =    24.93s Checking existence of `"class-select-scroll" ScrollView`
+    t =    25.01s Find the "class-select-scroll" ScrollView
+    t =    25.10s Find the "class-card-0" Any
+    t =    25.23s Find the "class-card-11" Any
+    t =    25.37s Find the "class-card-11" Button
+DIAG grid: scroll=(0.0, 0.0, 956.0, 440.0) first=(76.0, 59.0, 195.0, 92.0) last=(685.0, 259.0, 195.0, 92.0) lastHittable=true
+    t =    25.50s Find the "class-card-11" Button
+    t =    25.60s Find the "class-select-scroll" ScrollView
+    t =    25.90s Added attachment named '03-class-bottom'
+    t =    25.91s Find the "class-card-11" Button
+    t =    26.02s Find the "class-select-scroll" ScrollView
+    t =    26.12s Find the "class-card-11" Button
+    t =    26.23s Find the "class-card-11" Button
+DIAG before tap: gestures=0 last=(685.0, 259.0, 195.0, 92.0) visible=true hittable=true
+    t =    26.36s Find the "class-card-11" Button
+    t =    26.52s Tap "class-card-11" Button
+    t =    26.52s     Wait for com.dionite.shatteredwilds to idle
+    t =    26.53s     Find the "class-card-11" Button
+    t =    26.73s     Check for interrupting elements affecting "class-card-11" Button
+    t =    26.86s     Synthesize event
+    t =    27.22s     Wait for com.dionite.shatteredwilds to idle
+    t =    28.49s Waiting 60.0s for "FIRE" Button to exist
+    t =    29.53s     Checking `Expect predicate `existsNoRetry == 1` for object "FIRE" Button`
+    t =    29.54s         Checking existence of `"FIRE" Button`
+    t =    34.00s Checking existence of `"FIRE" Button`
+    t =    35.50s Added attachment named '04-gameplay'
+    t =    35.53s Pressing Home button
+    t =    35.92s     Interface orientation changed to Portrait
+    t =    38.02s Tear Down
+Test Case '-[DioniteUITests.ClassSelectUITests testOfflineClassSelectBootsGame]' passed (40.052 seconds).
+Test Suite 'ClassSelectUITests' passed at 2026-12-20 12:41:26.478.
+	 Executed 1 test, with 0 failures (0 unexpected) in 40.052 (40.053) seconds
+Test Suite 'DioniteUITests.xctest' passed at 2026-12-20 12:41:26.479.
+	 Executed 1 test, with 0 failures (0 unexpected) in 40.052 (40.055) seconds
+Test Suite 'All tests' passed at 2026-12-20 12:41:26.480.
+	 Executed 1 test, with 0 failures (0 unexpected) in 40.052 (40.058) seconds

@@ -1,0 +1,16 @@
+/Library/Logs/DiagnosticReports/STExtractionService_2026-12-20-123607_sat12-jr307-d7dffc2a-a692-4b35-84e7-aa21a6deff53-5AA8B7C5027B.diag
+/Library/Logs/DiagnosticReports/SpringBoard_2026-12-20-124358_sat12-jr307-d7dffc2a-a692-4b35-84e7-aa21a6deff53-5AA8B7C5027B.diag
+/Users/runner/Library/Logs/DiagnosticReports/TypeToSiriWidgetExtension-2026-12-20-123127.ips
+/Users/runner/Library/Logs/DiagnosticReports/TypeToSiriWidgetExtension-2026-12-20-123829.ips
+/Users/runner/Library/Logs/DiagnosticReports/TypeToSiriWidgetExtension-2026-12-20-123829.000.ips
+/Users/runner/Library/Logs/DiagnosticReports/activityawardsd-2026-12-20-123202.ips
+/Users/runner/Library/Logs/CoreSimulator/0D144B1B-FC26-4965-9E3B-79400BF84EE5/asl/Logs/aslmanager.20261220T124131+00
+/Users/runner/Library/Logs/CoreSimulator/0D144B1B-FC26-4965-9E3B-79400BF84EE5/asl/BB.2027.12.31.G80.asl
+/Users/runner/Library/Logs/CoreSimulator/0D144B1B-FC26-4965-9E3B-79400BF84EE5/asl/StoreData
+/Users/runner/Library/Logs/CoreSimulator/0D144B1B-FC26-4965-9E3B-79400BF84EE5/asl/2026.12.20.G80.asl
+/Users/runner/Library/Logs/CoreSimulator/0D144B1B-FC26-4965-9E3B-79400BF84EE5/com.apple.itunesstored/itunesstored.log
+/Users/runner/Library/Logs/CoreSimulator/0D144B1B-FC26-4965-9E3B-79400BF84EE5/AppConduit/AppConduit.log.0
+/Users/runner/Library/Logs/CoreSimulator/0D144B1B-FC26-4965-9E3B-79400BF84EE5/system.log
+/Users/runner/Library/Logs/CoreSimulator/0D144B1B-FC26-4965-9E3B-79400BF84EE5/MobileInstallation/mobile_installation.log.0
+/Users/runner/Library/Logs/CoreSimulator/0D144B1B-FC26-4965-9E3B-79400BF84EE5/com.apple.assetsd/PhotosSearch.aapbz
+/Users/runner/Library/Logs/CoreSimulator/0D144B1B-FC26-4965-9E3B-79400BF84EE5/com.apple.assetsd/PhotosUpgrade.aapbz

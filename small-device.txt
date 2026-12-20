@@ -1,0 +1,3 @@
+udid=5FEB8F4A-59EE-40C1-A63B-F553436094F0
+type=com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation
+label=iPhone SE (3rd generation)
